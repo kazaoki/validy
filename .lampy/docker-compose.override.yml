@@ -1,0 +1,21 @@
+# services:
+#   httpd:
+#   php:
+
+#   ftp:
+#     image: fauria/vsftpd
+#     container_name: Lampy-PRJ-master_ftp_test
+#     ports:
+#       - "21:21"
+#       - "30000-30009:30000-30009"
+#     environment:
+#       FTP_USER: "user1"
+#       FTP_PASS: "pass1"
+#       PASV_ADDRESS: "ftp"
+#       PASV_MIN_PORT: 30000
+#       PASV_MAX_PORT: 30009
+#       FILE_OPEN_MODE: 0666
+#       LOCAL_UMASK: 022
+#       REVERSE_LOOKUP_ENABLE: "NO"
+#     volumes:
+#       - '../ftp-test:/home/vsftpd'

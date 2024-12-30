@@ -1,0 +1,50 @@
+services:
+  httpd:
+    image: 'kazaoki/lampy-httpd:latest'
+    container_name: lampy-vd2-test_httpd
+    labels:
+      - jp.kazaoki.lampy.project=lampy-vd2-test
+    ports:
+      - '80:80'
+      - '443:443'
+      - '9981:9981'
+    volumes:
+      - './:/lampy'
+      - '../html:/WORKING/html'
+    environment:
+      LAMPY_MODE: default
+      MOUNTS: '../html:/var/www/html'
+      START_MAILDEV: '1'
+      START_ADMINER: ''
+      ENABLE_SSI: ''
+      RUN_ON_HTML: ''
+      MIRROR_FTP_HOST: '${MIRROR_FTP_HOST:-}'
+      MIRROR_FTP_USER: '${MIRROR_FTP_USER:-}'
+      MIRROR_FTP_PASS: '${MIRROR_FTP_PASS:-}'
+    entrypoint: >-
+      sh -c "/lampy/web/httpd/lampy-init.sh && exec
+      /usr/local/bin/httpd-foreground"
+  php:
+    image: 'kazaoki/php:8.3.10-fpm-alpine'
+    container_name: lampy-vd2-test_php
+    labels:
+      - jp.kazaoki.lampy.project=lampy-vd2-test
+    volumes:
+      - './:/lampy'
+      - '../html:/WORKING/html'
+    entrypoint: sh -c "/lampy/web/php/lampy-init.sh && exec docker-php-entrypoint php-fpm"
+    environment:
+      LAMPY_MODE: default
+      MOUNTS: '../html:/var/www/html'
+      RUN_ON_HTML: ''
+      START_DISPLAY_ERROR: '1'
+      START_XDEBUG: ''
+      START_MAILDEV: '1'
+  maildev:
+    image: 'kazaoki/maildev:latest'
+    container_name: lampy-vd2-test_maildev
+    labels:
+      - jp.kazaoki.lampy.project=lampy-vd2-test
+networks:
+  default:
+    name: lampy-vd2-test-networks
