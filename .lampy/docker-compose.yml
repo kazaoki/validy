@@ -7,14 +7,13 @@ services:
     ports:
       - '80:80'
       - '443:443'
-      - '9981:9981'
     volumes:
       - './:/lampy'
       - '../html:/WORKING/html'
     environment:
       LAMPY_MODE: default
       MOUNTS: '../html:/var/www/html'
-      START_MAILDEV: '1'
+      START_MAILDEV: ''
       START_ADMINER: ''
       ENABLE_SSI: ''
       RUN_ON_HTML: ''
@@ -39,12 +38,7 @@ services:
       RUN_ON_HTML: ''
       START_DISPLAY_ERROR: '1'
       START_XDEBUG: ''
-      START_MAILDEV: '1'
-  maildev:
-    image: 'kazaoki/maildev:latest'
-    container_name: lampy-vd2-test_maildev
-    labels:
-      - jp.kazaoki.lampy.project=lampy-vd2-test
+      START_MAILDEV: ''
 networks:
   default:
     name: lampy-vd2-test-networks
