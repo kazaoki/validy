@@ -10,6 +10,17 @@ window.addEventListener('DOMContentLoaded', () => {
 		form.validator_url = form.getAttribute('data-validon');
 		form.is_processing = false;
 
+		// フック関数定義
+		form.hook_run = (hook, data, option)=>{
+			const func = form.getAttribute(`data-validon-hook-${hook}`);
+			if(func) {
+				const result = eval(`(${func})`)(data);
+				if(result) data = result;
+			}
+			if('error'===hook) console.error('Validon PHP: ', option, data);
+			return data;
+		};
+
 		// エラータグの用意（手動で用意されているものはそれ使う）
 		form.querySelectorAll('[name]').forEach(element => {
 			const name = element.getAttribute('data-validon-group') || element.getAttribute('name');
@@ -27,12 +38,19 @@ window.addEventListener('DOMContentLoaded', () => {
 
 		// 全体送信の処理(submit)
 		form.addEventListener('submit', event => {
+
+			// フック関数実行：before
+			form.hook_run('before');
+
 			event.preventDefault();
 			event.stopPropagation();
 			if (form.is_processing) return;
 			form.is_processing = true;
 			const formdata = Array.from(new FormData(form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
 			const data = { formdata };
+
+			// フック関数実行：validate
+			form.hook_run('validate', data);
 
 			// バリデーションPHPに送信
 			fetch(form.validator_url, {
@@ -41,10 +59,26 @@ window.addEventListener('DOMContentLoaded', () => {
 				body: JSON.stringify(data),
 			})
 				.then(response => response.json())
-				.then(data => {
+				.then(data_result => {
+
+					// フック関数実行：validate
+					form.hook_run('validated', data_result);
+
 					form.is_processing = false;
-					result_proc(data, form);
+					result_proc(data_result, form);
 				})
+				.catch(error => {
+
+					// フック関数実行：error
+					form.hook_run('error', data, error);
+				})
+				.finally(() => {
+
+					form.is_processing = false;
+
+					// フック関数実行：after
+					form.hook_run('after', data);
+				});
 			;
 		});
 
@@ -66,6 +100,8 @@ window.addEventListener('DOMContentLoaded', () => {
 			});
 		}
 
+		// フック関数実行：loaded
+		form.hook_run('loaded');
 	});
 
 	// 個別バリデーション実行関数用意
@@ -143,4 +179,13 @@ window.addEventListener('DOMContentLoaded', () => {
 		return element;
 	}
 
+	// フック関数実行
+	function hook_run(hook, form, data) {
+		const func = form.getAttribute(`data-validon-hook-${hook}`);
+		if (func) {
+			const dynamicFunction = eval(`(${func})`);
+			dynamicFunction({form, data});
+		}
+	}
+	
 });
