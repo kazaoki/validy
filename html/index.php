@@ -12,8 +12,8 @@
     Vue.createApp({
       data() {
         return {
-          form_data: new Object(),
           age_list: [10, 20, 30, 40, 50, 60, 70, 80, 90],
+          hopes: 3,
         };
       },
     }).mount('#app');
@@ -83,6 +83,32 @@
         <dd>
           <input type="text" name="tel">
         </dd>
+        <v-template v-for="i in hopes">
+          <dt>Hope{{i}}:</dt>
+          <dd>
+            <select :name="`hope_year[${i}]`" :data-validon-group="`hopedate_${i}`">
+              <option value="">-</option>
+              <option v-for="year in Array.from({length: 100}, (v, k) => k+1920).reverse()" :value="year">{{year}}</option>
+            </select>
+            <select :name="`hope_month[${i}]`" :data-validon-group="`hopedate_${i}`">
+              <option value="">-</option>
+              <option v-for="month in Array.from({length: 12}, (v, k) => k+1)" :value="month">{{month}}</option>
+            </select>
+            <select :name="`hope_day[${i}]`" :data-validon-group="`hopedate_${i}`">
+              <option value="">-</option>
+              <option v-for="day in Array.from({length: 31}, (v, k) => k+1)" :value="day">{{day}}</option>
+            </select>
+          </dd>
+        </v-template>
+
+
+
+
+
+
+
+
+
       </dl>
       <button>send</button>
     </form>

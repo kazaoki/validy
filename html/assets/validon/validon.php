@@ -59,17 +59,31 @@ class VD
 	{
 
 		global $validations;
-		// error_log(print_r($validations,1));
-		
-		if(@$validations[$key]) {
+		$error_message = '';
+
+		if(isset($validations[$key])) {
+			// キー文字列がルールキーそのものなら、そのまま実行
 			$error_message = $validations[$key](
 				$validata['formdata'][$key],
 				$validata['formdata'],
 				$validata['errors'],
+				null,
 			);
-			if(@strlen($error_message)) {
-				$validata['errors'][$key] = $error_message;
+		} else {
+			// なければ正規表現キーにマッチするものを探して実行
+			foreach($validations as $pattern => $validation) {
+				if('/'===$pattern[0] && preg_match($pattern, $key, $matches)) {
+					$error_message = $validation(
+						// null, // 関連するデータが持ってこれたらいいのだけど・・
+						$validata['formdata'],
+						$validata['errors'],
+						$matches,
+					);
+				}
 			}
+		}
+		if(@strlen($error_message)) {
+			$validata['errors'][$key] = $error_message;
 		}
 
 		return $validata;
