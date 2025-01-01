@@ -23,7 +23,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
 		// エラータグの用意（手動で用意されているものはそれ使う）
 		form.querySelectorAll('[name]').forEach(element => {
-			const name = element.getAttribute('data-validon-group') || element.getAttribute('name');
+			if(element.getAttribute('data-validon-set')) return;
+			const name = element.getAttribute('name');
 			if(!form.querySelector(`[data-validon-error="${name}"]`)) {
 				const error_element = document.createElement('div');
 				error_element.setAttribute('data-validon-error', name);
@@ -59,13 +60,13 @@ window.addEventListener('DOMContentLoaded', () => {
 				body: JSON.stringify(data),
 			})
 				.then(response => response.json())
-				.then(data_result => {
+				.then(data => {
 
 					// フック関数実行：validate
-					form.hook_run('validated', data_result);
+					form.hook_run('validated', data);
 
 					form.is_processing = false;
-					result_proc(data_result, form);
+					result_proc(data, form);
 				})
 				.catch(error => {
 
@@ -85,15 +86,12 @@ window.addEventListener('DOMContentLoaded', () => {
 		// 個別要素バリデーションの処理(partial)
 		if('no'!==form.getAttribute('data-validon-partial')) {
 			form.querySelectorAll('[name]').forEach(element => {
-				if(element.getAttribute('data-validon-group')) {
-					// data-validon-group が設定されているか
-					const group = element.getAttribute('data-validon-group');
-					if(Array.from(form.querySelectorAll(`[data-validon-group="${group}"]`)).filter(el=>el!==element).length) {
-						// 他に data-validon-group を持つ要素がある場合は blur で発動
-						element.addEventListener('blur', event=>valid_func(event, form));
-					}
-				} else {
-					// data-validon-group が設定されていない場合は change または blur で発動
+				// data-validon-set がある、または他の要素から data-validon-set に指定されている場合は blur で発動
+				if(element.getAttribute('data-validon-set') || document.querySelectorAll(`[data-validon-set="${element.name}"]`).length) {
+					element.addEventListener('blur', event=>valid_func(event, form));
+				}
+				// それ以外は change 及び blur で発動
+				else {
 					element.addEventListener('change', event=>valid_func(event, form));
 					element.addEventListener('blur', event=>valid_func(event, form));
 				}
@@ -107,20 +105,20 @@ window.addEventListener('DOMContentLoaded', () => {
 	// 個別バリデーション実行関数用意
 	function valid_func (event, form) {
 		const element = event.target;
-		const group = element.getAttribute('data-validon-group') || '';
-		const name = element.getAttribute('name');
+		const name = element.name;
+		const set = element.getAttribute('data-validon-set') || name;
 
 		setTimeout(() => {
 			
-			// 他に同じ group 名を持つ要素にフォーカスが移った場合は発動しない。
-			if(Array.from(form.querySelectorAll(`[data-validon-group="${group}"]:focus`)).filter(el => el !== element).length) return;
+			// 他に同じ set 名を持つ要素（または data-validon-set に指定されている要素）にフォーカスが移った場合は発動しない。
+			if(Array.from(form.querySelectorAll(`[name="${set}"]:focus,[data-validon-set="${set}"]:focus`)).filter(el => el !== element).length) return;
 
 			// バリデーションPHPに送信
 			const formdata = Array.from(new FormData(form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
 			const data = {
 				formdata,
 				name,
-				group,
+				set,
 			};
 			fetch(form.validator_url, {
 				method: 'POST',
@@ -143,11 +141,19 @@ window.addEventListener('DOMContentLoaded', () => {
 		// TODO:
 
 		// エラー表示一旦消す
-		if(data.group || data.name) {
-			const key = data.group || data.name;
-			error_element = form.querySelector(`[data-validon-error="${key}"]`);
+		if(data.name) {
+			// 個別要素のとき
+			const error_element = form.querySelector(`[data-validon-error="${data.name}"]`);
 			if(error_element) error_element.innerHTML = '';
+			// さらに data-validon-set がある場合はセットのエラーも消す
+			const element = form.querySelector(`[name="${data.name}"]`);
+			const set = element.getAttribute('data-validon-set');
+			if(set) {
+				const error_element = form.querySelector(`[data-validon-error="${set}"]`);
+				if(error_element) error_element.innerHTML = '';
+			}
 		} else {
+			// 全体の場合はすべて消す
 			form.querySelectorAll('[data-validon-error]').forEach(error_element => {
 				error_element.innerHTML = '';
 			});
@@ -164,6 +170,16 @@ window.addEventListener('DOMContentLoaded', () => {
 				const error_element = form.querySelector(`[data-validon-error="${key}"]`);
 				if(error_element) {
 					error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
+				} else {
+					// なければ data-validon-set してる要素の方でエラー出力
+					const element = form.querySelector(`[name="${key}"]`);
+					if(element) {
+						const set = element.getAttribute('data-validon-set');
+						if(set) {
+							const error_element = form.querySelector(`[data-validon-error="${set}"]`);
+							if(error_element) error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
+						}
+					}
 				}
 			});
 		}
@@ -187,5 +203,4 @@ window.addEventListener('DOMContentLoaded', () => {
 			dynamicFunction({form, data});
 		}
 	}
-	
 });

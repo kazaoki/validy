@@ -29,7 +29,7 @@
 
     <h2>Contact</h2>
     <form action="./confirm.php" id="app"
-      data-validon="./assets/validon/validon.php?rule=contact"
+      data-validon="./assets/validon/validon.php?ruleset=contact"
       data-validon-partial=""
       data-validon-loading-formclass="validon-loading"
       data-validon-error-formclass="validon-error"
@@ -60,62 +60,55 @@
         </dd>
         <dt><sup>*</sup>Birthday:</dt>
         <dd>
-          <select name="birth_year" data-validon-group="birthday">
+          <select name="birth_year">
             <option value="">-</option>
             <option v-for="year in Array.from({length: 100}, (v, k) => k+1920).reverse()" :value="year">{{year}}</option>
           </select>
-          <select name="birth_month" data-validon-group="birthday">
+          <select name="birth_month" data-validon-set="birth_year">
             <option value="">-</option>
             <option v-for="month in Array.from({length: 12}, (v, k) => k+1)" :value="month">{{month}}</option>
           </select>
-          <select name="birth_day" data-validon-group="birthday">
+          <select name="birth_day" data-validon-set="birth_year">
             <option value="">-</option>
             <option v-for="day in Array.from({length: 31}, (v, k) => k+1)" :value="day">{{day}}</option>
           </select>
         </dd>
         <dt><sup>*</sup>Zip:</dt>
         <dd>
-          <input type="text" name="zip1" maxlength="3" size="3" data-validon-group="zip">
+          <input type="text" name="zip1" maxlength="3" size="3">
           -
-          <input type="text" name="zip2" maxlength="4" size="4" data-validon-group="zip">
+          <input type="text" name="zip2" maxlength="4" size="4" data-validon-set="zip1">
         </dd>
         <dt>Tel:</dt>
         <dd>
           <input type="text" name="tel">
         </dd>
-        <v-template v-for="i in hopes">
-          <dt>Hope{{i}}:</dt>
+        <template v-for="i in hopes">
+          <dt><sup v-if="1===i">*</sup>Hope{{i}}:</dt>
           <dd>
-            <select :name="`hope_year[${i}]`" :data-validon-group="`hopedate_${i}`">
+            <div :data-validon-error="`hope_year[${i}]`"></div>
+            <select :name="`hope_year[${i}]`">
               <option value="">-</option>
               <option v-for="year in Array.from({length: 100}, (v, k) => k+1920).reverse()" :value="year">{{year}}</option>
             </select>
-            <select :name="`hope_month[${i}]`" :data-validon-group="`hopedate_${i}`">
+            <select :name="`hope_month[${i}]`" :data-validon-set="`hope_year[${i}]`">
               <option value="">-</option>
               <option v-for="month in Array.from({length: 12}, (v, k) => k+1)" :value="month">{{month}}</option>
             </select>
-            <select :name="`hope_day[${i}]`" :data-validon-group="`hopedate_${i}`">
+            <select :name="`hope_day[${i}]`" :data-validon-set="`hope_year[${i}]`">
               <option value="">-</option>
               <option v-for="day in Array.from({length: 31}, (v, k) => k+1)" :value="day">{{day}}</option>
             </select>
           </dd>
-        </v-template>
-
-
-
-
-
-
-
-
-
+        </template>
       </dl>
       <button>send</button>
     </form>
+
     <hr>
 
     <h2>Reminder</h2>
-    <form action="./confirm2.php" id="app2" data-validon="./assets/validon/validon.php?rule=reminder"><dl>
+    <form action="./confirm2.php" id="app2" data-validon="./assets/validon/validon.php?ruleset=reminder"><dl>
         <dt><sup>*</sup>Email:</dt>
         <dd><input type="email" name="email"></dd>
       </dl>
