@@ -14,3 +14,7 @@ insert_final_newline = false
 [*.js]
 indent_style = tab
 indent_size = 4
+
+[**/validon/**/*.php]
+indent_style = tab
+indent_size = 4
