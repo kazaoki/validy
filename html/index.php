@@ -35,6 +35,7 @@
       data-validon-error-formclass="validon-error"
       data-validon-error-template='<div class="error" aria-live="{ERROR}">{ERROR}</div>'
       data-validon-error-scroll-ms="200"
+      data-validon-hook-loaded="data=>console.log({hook:'loaded hook', data})"
       data-validon-hook-before="data=>console.log({hook:'before hook', data})"
       data-validon-hook-validate="data=>console.log({hook:'validate hook', data})"
       data-validon-hook-validated="data=>console.log({hook:'validated hook', data})"
@@ -58,19 +59,26 @@
         </dd>
         <dt>Birthday:</dt>
         <dd>
-          <select name="birth_year" data-validon-name="birthday">
+          <select name="birth_year" data-validon-group="birthday">
             <option value="">-</option>
             <option v-for="year in Array.from({length: 100}, (v, k) => k+1920).reverse()" :value="year">{{year}}</option>
           </select>
-          <select name="birth_month" data-validon-name="birthday">
+          <select name="birth_month" data-validon-group="birthday">
             <option value="">-</option>
             <option v-for="month in Array.from({length: 12}, (v, k) => k+1)" :value="month">{{month}}</option>
           </select>
-          <select name="birth_day" data-validon-name="birthday">
+          <select name="birth_day" data-validon-group="birthday">
             <option value="">-</option>
             <option v-for="day in Array.from({length: 31}, (v, k) => k+1)" :value="day">{{day}}</option>
           </select>
           <div data-validon-error="birthday" class="error"></div>
+        </dd>
+        <dt>Zip:</dt>
+        <dd>
+          <input type="text" name="zip1" maxlength="3" size="3" data-validon-group="zip">
+          -
+          <input type="text" name="zip2" maxlength="4" size="4" data-validon-group="zip">
+          <div data-validon-error="zip" class="error"></div>
         </dd>
       </dl>
       <button>send</button>

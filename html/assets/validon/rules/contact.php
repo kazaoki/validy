@@ -13,3 +13,9 @@ $validations['birthday'] = function(&$form_data, &$errors)
 {
   ;
 };
+
+// for Zip
+$validations['zip'] = function(&$form_data, &$errors)
+{
+  ;
+};
