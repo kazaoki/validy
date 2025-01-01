@@ -1,3 +1,3 @@
 <?php
 
-error_log('Validation rule type: "reminder"');
+// error_log('Validation rule type: "reminder"');

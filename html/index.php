@@ -18,7 +18,7 @@
       },
     }).mount('#app');
   </script>
-
+  <style type="text/css">.error{color:red}</style>
 </head>
 
 <body>
@@ -41,9 +41,10 @@
       data-validon-hook-validated="data=>console.log({hook:'validated hook', data})"
       data-validon-hook-error="data=>console.log({hook:'error hook', data})"
       data-validon-hook-after="data=>console.log({hook:'after hook', data})"
+      data-validon-parent-block-tag="P,DIV,TD,DD"
     >
       <dl>
-        <dt>Name:</dt>
+        <dt><sup>*</sup>Name:</dt>
         <dd><input type="text" name="onamae"></dd>
         <dt>Age:</dt>
         <dd>
@@ -71,14 +72,12 @@
             <option value="">-</option>
             <option v-for="day in Array.from({length: 31}, (v, k) => k+1)" :value="day">{{day}}</option>
           </select>
-          <div data-validon-error="birthday" class="error"></div>
         </dd>
         <dt>Zip:</dt>
         <dd>
           <input type="text" name="zip1" maxlength="3" size="3" data-validon-group="zip">
           -
           <input type="text" name="zip2" maxlength="4" size="4" data-validon-group="zip">
-          <div data-validon-error="zip" class="error"></div>
         </dd>
       </dl>
       <button>send</button>
