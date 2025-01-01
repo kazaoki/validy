@@ -1,3 +1,11 @@
 <?php
 
-// error_log('Validation rule type: "reminder"');
+global $validations;
+
+// for Email
+$validations['email'] = function (&$value, &$form_data, &$errors) {
+
+	if(!@strlen($value)) {
+		return 'メールアドレスを入力してください。';
+	}
+};

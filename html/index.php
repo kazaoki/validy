@@ -18,7 +18,7 @@
       },
     }).mount('#app');
   </script>
-  <style type="text/css">.error{color:red}</style>
+  <style type="text/css">.error,sup{color:red}</style>
 </head>
 
 <body>
@@ -46,19 +46,19 @@
       <dl>
         <dt><sup>*</sup>Name:</dt>
         <dd><input type="text" name="onamae"></dd>
-        <dt>Age:</dt>
+        <dt><sup>*</sup>Age:</dt>
         <dd>
           <select name="age">
             <option value="">-</option>
             <option v-for="age in age_list" :value="age">{{age}}</option>
           </select>
         </dd>
-        <dt>Gender:</dt>
+        <dt><sup>*</sup>Gender:</dt>
         <dd>
           <label><input type="radio" name="gender" value="man">man</label>
           <label><input type="radio" name="gender" value="woman">woman</label>
         </dd>
-        <dt>Birthday:</dt>
+        <dt><sup>*</sup>Birthday:</dt>
         <dd>
           <select name="birth_year" data-validon-group="birthday">
             <option value="">-</option>
@@ -73,11 +73,15 @@
             <option v-for="day in Array.from({length: 31}, (v, k) => k+1)" :value="day">{{day}}</option>
           </select>
         </dd>
-        <dt>Zip:</dt>
+        <dt><sup>*</sup>Zip:</dt>
         <dd>
           <input type="text" name="zip1" maxlength="3" size="3" data-validon-group="zip">
           -
           <input type="text" name="zip2" maxlength="4" size="4" data-validon-group="zip">
+        </dd>
+        <dt>Tel:</dt>
+        <dd>
+          <input type="text" name="tel">
         </dd>
       </dl>
       <button>send</button>
@@ -86,7 +90,7 @@
 
     <h2>Reminder</h2>
     <form action="./confirm2.php" id="app2" data-validon="./assets/validon/validon.php?rule=reminder"><dl>
-        <dt>Email:</dt>
+        <dt><sup>*</sup>Email:</dt>
         <dd><input type="email" name="email"></dd>
       </dl>
       <button>send</button>
