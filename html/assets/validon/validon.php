@@ -2,7 +2,7 @@
 
 // error_log(print_r($_POST, true));
 
-global $validations;
+global $rules;
 
 // fetchされてきたら
 if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
@@ -24,32 +24,54 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 		$validata['fatal'] = 'Validon fatal error: ruleset contains invalid characters.';
 	} else {
 		// バリデートを実行する
-		$rulesetfile = __DIR__.'/rules/'.$validata['ruleset'].'.php';
-		if (file_exists($rulesetfile)) {
+		$ruleset_file = __DIR__.'/rules/'.$validata['ruleset'].'.php';
+		if (file_exists($ruleset_file)) {
 			// ルール読み込み
-			$validations = [];
-			include $rulesetfile;
+			$rules = [];
+			include $ruleset_file;
 
 			// 個別指定の場合
 			if(@$validata['set'] || @$validata['name']) {
-				;
+				$element_name = @$validata['set'] ?: @$validata['name'];
+				if(isset($rules[$element_name])) {
+					// 要素名のままルールが定義されていればそれを実行
+					// TODO:
+				} else {
+					// なければ正規表現として定義されてるかもしれないので探す
+					foreach(array_keys($rules) as $regex_key) {
+						if('/'!==@$regex_key[0]) continue;
+						if(preg_match($regex_key, $element_name, $matches)) {
+							// マッチしたらそれを実行
+							// TODO:
+						}
+					}
+				}
+
 			}
 			// 全体チェックの場合
 			else {
-				foreach(array_keys($validations) as $rule) {
-					$validata = VD::validate($validata, $rule);
-				}
+				// foreach(array_keys($rules) as $rule_key) {
+				// 	// $validata = VD::validate($validata, $rule);
+				// 	// ルールキーが正規表現の場合
+				// 	if('/'===@$rule_key[0]) {
+				// 		$validata = VD::validate($validata, $rule_key, $rules[$rule_key]);
+				// 	}
+				// 	// ルールキーが正規表現の場合
+				// 	else {
+				// 		;
+				// 	}
+				// }
 			}
 			
-			// バリデーション対象を決める
-			$keys = ()
-				? [@$validata['set'] ?: @$validata['name']] // 指定のキーのみチェックする場合
-				: array_keys($validations) // 全てチェックする場合
-			;
-			// バリデーションルールを実行
-			foreach($keys as $key) {
-				$validata = VD::validate($validata, $key, $set);
-			}
+			// // バリデーション対象を決める
+			// $keys = ()
+			// 	? [@$validata['set'] ?: @$validata['name']] // 指定のキーのみチェックする場合
+			// 	: array_keys($rules) // 全てチェックする場合
+			// ;
+			// // バリデーションルールを実行
+			// foreach($keys as $key) {
+			// 	$validata = VD::validate($validata, $key, $set);
+			// }
 		} else {
 			$validata['fatal'] = 'Validon fatal error: ruleset not found.';
 		}
@@ -70,13 +92,13 @@ class VD
 	public static function validate(&$validata, $target_key, $rule)
 	{
 
-		global $validations;
+		global $rules;
 		$error_message = '';
 
 		if('/'!==$target_key[0]) {
 			// キー文字列がルールキーそのものなら、そのまま実行
-			if(isset($validations[$target_key])) {
-				$error_message = $validations[$target_key](
+			if(isset($rules[$target_key])) {
+				$error_message = $rules[$target_key](
 					$validata['formdata'][$target_key],
 					$validata['formdata'],
 					$validata['errors'],
@@ -89,10 +111,10 @@ class VD
 		} else {
 			// なければ正規表現キーにマッチする要素を探して実行
 			$regex = $target_key;
-			$validation = $validations[$target_key];
+			$rule = $rules[$target_key];
 			foreach($validata['formdata'] as $k => $v) {
 				if(preg_match($regex, $k, $matches)) {
-					$error_message = $validation(
+					$error_message = $rule(
 						$v,
 						$validata['formdata'],
 						$validata['errors'],

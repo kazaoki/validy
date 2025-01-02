@@ -106,7 +106,7 @@ window.addEventListener('DOMContentLoaded', () => {
 	function valid_func (event, form) {
 		const element = event.target;
 		const name = element.name;
-		const set = element.getAttribute('data-validon-set') || name;
+		const set = element.getAttribute('data-validon-set');
 
 		setTimeout(() => {
 			
