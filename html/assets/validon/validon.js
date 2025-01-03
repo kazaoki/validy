@@ -188,8 +188,6 @@ window.addEventListener('DOMContentLoaded', () => {
 				}
 			});
 		}
-
-		console.log(data);
 	}
 
 	// 親要素が <dd><td><div> のどれかになるまで辿る関数

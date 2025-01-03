@@ -1,9 +1,10 @@
 <?php
 
-global $validations;
+global $rules;
+$rules = [];
 
 // for Email
-$validations['email'] = function (&$value, &$form_data, &$errors) {
+$rules['email'] = function ($name, &$value, &$form_data, &$errors) {
 
 	if(!@strlen($value)) {
 		return 'メールアドレスを入力してください。';
