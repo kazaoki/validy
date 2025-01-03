@@ -31,18 +31,34 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 			include $ruleset_file;
 
 			// 個別指定の場合
-			if(@$validata['set'] || @$validata['name']) {
-				$element_name = @$validata['set'] ?: @$validata['name'];
+			if(@$validata['name']) {
+				$element_name = @$validata['set'] ?: $validata['name'];
 				if(isset($rules[$element_name])) {
 					// 要素名のままルールが定義されていればそれを実行
-					// TODO:
+					// TODO: ↓あとでまとめる
+					$value = @$validata['formdata'][$validata['name']];
+					$formdata = @$validata['formdata'];
+					$errors = @$validata['errors'];
+					$error_message = $rules[$element_name]($value, $formdata, $errors);
+					$validata['formdata'] = $formdata;
+					$validata['formdata'][$validata['name']] = $value;
+					$validata['errors'] = $errors;
+					if(@strlen($error_message)) $validata['errors'][$element_name] = $error_message;
 				} else {
 					// なければ正規表現として定義されてるかもしれないので探す
 					foreach(array_keys($rules) as $regex_key) {
 						if('/'!==@$regex_key[0]) continue;
 						if(preg_match($regex_key, $element_name, $matches)) {
 							// マッチしたらそれを実行
-							// TODO:
+							// TODO: ↓あとでまとめる
+							$value = @$validata['formdata'][$validata['name']];
+							$formdata = @$validata['formdata'];
+							$errors = @$validata['errors'];
+							$error_message = $rules[$regex_key]($value, $formdata, $errors, $matches);
+							$validata['formdata'] = $formdata;
+							$validata['formdata'][$validata['name']] = $value;
+							$validata['errors'] = $errors;
+							if(@strlen($error_message)) $validata['errors'][$element_name] = $error_message;
 						}
 					}
 				}
@@ -50,6 +66,7 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 			}
 			// 全体チェックの場合
 			else {
+				//TODO:
 				// foreach(array_keys($rules) as $rule_key) {
 				// 	// $validata = VD::validate($validata, $rule);
 				// 	// ルールキーが正規表現の場合

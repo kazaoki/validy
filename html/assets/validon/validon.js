@@ -109,9 +109,14 @@ window.addEventListener('DOMContentLoaded', () => {
 		const set = element.getAttribute('data-validon-set');
 
 		setTimeout(() => {
-			
-			// 他に同じ set 名を持つ要素（または data-validon-set に指定されている要素）にフォーカスが移った場合は発動しない。
-			if(Array.from(form.querySelectorAll(`[name="${set}"]:focus,[data-validon-set="${set}"]:focus`)).filter(el => el !== element).length) return;
+
+			// 同じ name|set 名を持つ要素（または data-validon-set に指定されている要素）にフォーカスが移った場合はまだグループ内での移動なので発動しない。
+			if(form.querySelectorAll(`
+				[name="${name}"]:focus,
+				[name="${set}"]:focus,
+				[data-validon-set="${name}"]:focus,
+				[data-validon-set="${set}"]:focus
+			`).length) return;
 
 			// バリデーションPHPに送信
 			const formdata = Array.from(new FormData(form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
