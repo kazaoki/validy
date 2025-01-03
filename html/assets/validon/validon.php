@@ -1,8 +1,17 @@
 <?php
 
-global $rules;
+@session_start();
 
-// fetchされてきたら
+global $rules;
+global $_FORM;
+
+// POST通信ならHTTP生データから$_FORMにフォームデータを読み出す。この時 $_POST のようにキー名が配列に自動変換されないものとする。
+// ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] であるが、$_FORM['hoge[1][2]'] となる。
+if ('POST' === @$_SERVER['REQUEST_METHOD']) {
+	$_FORM = VD::getFormData();
+}
+
+// fetchされてきたらバリデーション実施
 if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 
 	// JSからのデータを取得
@@ -41,7 +50,9 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 	exit;
 }
 
-
+/**
+ * その他、静的メソッドの定義
+ */
 class VD
 {
 	/**
@@ -111,6 +122,27 @@ class VD
 	}
 
 	/**
+	 * getFormData
+	 */
+	public static function getFormData()
+	{
+		$rawInput = file_get_contents('php://input');
+		$formdata = [];
+		foreach (explode('&', $rawInput) as $pair) {
+			$keyValue = explode('=', $pair, 2);
+			if (count($keyValue) === 2) {
+				$key = urldecode($keyValue[0]);
+				$value = urldecode($keyValue[1]);
+				$formdata[$key] = $value;
+			}
+		}
+		var_dump($formdata);
+		error_log(print_r($formdata, 1));
+
+		return $formdata;
+	}
+
+	/**
 	 * checked
 	 */
 	public static function checked($value)
@@ -124,5 +156,36 @@ class VD
 	public static function selected($value)
 	{
 		return ' selected';
+	}
+
+	/**
+	 * HTML escape
+	 */
+	public static function h($string)
+	{
+		return htmlspecialchars($string?:'', ENT_QUOTES, 'UTF-8');
+	}
+
+	/**
+	 * CSRF対策のセッションを作成
+	 */
+	public static function csrf($session_key)
+	{
+		if(@$_SESSION['csrf'][$session_key]) return $_SESSION['csrf'][$session_key];
+		$csrf_token = bin2hex(random_bytes(32));
+		$_SESSION['csrf'][$session_key] = $csrf_token;
+		return $csrf_token;
+	}
+
+	/**
+	 * hiddenを全て出力
+	 */
+	public static function hiddens($form)
+	{
+		$hiddens = '';
+		foreach($form as $key => $value) {
+			$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+		}
+		return $hiddens;
 	}
 }

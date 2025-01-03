@@ -28,7 +28,7 @@
     <h1>validon2 test</h1>
 
     <h2>Contact</h2>
-    <form action="./confirm.php" id="app"
+    <form action="./confirm.php" method="post" id="app"
       data-validon="./assets/validon/validon.php?ruleset=contact"
       data-validon-partial=""
       data-validon-loading-formclass="validon-loading"
@@ -43,6 +43,7 @@
       data-validon-hook-after="data=>console.log({hook:'after hook', data})"
       data-validon-parent-block-tag="P,DIV,TD,DD"
     >
+      <input type="hidden" name="_csrf" value="<?= VD::csrf('contact') ?>">
       <dl>
         <dt><sup>*</sup>Name:</dt>
         <dd><input type="text" name="onamae"></dd>
@@ -89,7 +90,7 @@
             <div :data-validon-error="`hope_year[${i}]`"></div>
             <select :name="`hope_year[${i}]`">
               <option value="">-</option>
-              <option v-for="year in Array.from({length: 100}, (v, k) => k+1920).reverse()" :value="year">{{year}}</option>
+              <option v-for="year in Array.from({length: 2}, (v, k) => 2025+k)" :value="year">{{year}}</option>
             </select>
             <select :name="`hope_month[${i}]`" :data-validon-set="`hope_year[${i}]`">
               <option value="">-</option>
@@ -102,7 +103,7 @@
           </dd>
         </template>
       </dl>
-      <button>send</button>
+      <button>confirm</button>
     </form>
 
     <hr>
@@ -112,7 +113,7 @@
         <dt><sup>*</sup>Email:</dt>
         <dd><input type="email" name="email"></dd>
       </dl>
-      <button>send</button>
+      <button>confirm</button>
     </form>
 
   </main>

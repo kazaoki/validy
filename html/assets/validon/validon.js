@@ -22,7 +22,7 @@ window.addEventListener('DOMContentLoaded', () => {
 		};
 
 		// エラータグの用意（手動で用意されているものはそれ使う）
-		form.querySelectorAll('[name]').forEach(element => {
+		form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
 			if(element.getAttribute('data-validon-set')) return;
 			const name = element.getAttribute('name');
 			if(!form.querySelector(`[data-validon-error="${name}"]`)) {
@@ -43,6 +43,7 @@ window.addEventListener('DOMContentLoaded', () => {
 			// フック関数実行：before
 			form.hook_run('before');
 
+			// 処理下準備
 			event.preventDefault();
 			event.stopPropagation();
 			if (form.is_processing) return;
@@ -67,6 +68,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
 					form.is_processing = false;
 					result_proc(data, form);
+
+					// エラーなければform送信
+					if(!Object.keys(data.errors).length) form.submit();
 				})
 				.catch(error => {
 
@@ -79,6 +83,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 					// フック関数実行：after
 					form.hook_run('after', data);
+
 				});
 			;
 		});
@@ -198,12 +203,9 @@ window.addEventListener('DOMContentLoaded', () => {
 		return element;
 	}
 
-	// フック関数実行
-	function hook_run(hook, form, data) {
-		const func = form.getAttribute(`data-validon-hook-${hook}`);
-		if (func) {
-			const dynamicFunction = eval(`(${func})`);
-			dynamicFunction({form, data});
-		}
+	// 入力画面へ
+	function validon_back(to_url) {
+		// TODO: ここから
+
 	}
 });
