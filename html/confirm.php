@@ -1,4 +1,4 @@
-<?php require __DIR__ . '/assets/validon/validon.php' ?>
+<?php require __DIR__ . '/assets/validy/validy.php' ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Document</title>
-  <script src="./assets/validon/validon.js"></script>
+  <script src="./assets/validy/validy.js"></script>
   <style type="text/css">.error,sup{color:red}</style>
 </head>
 
@@ -14,11 +14,11 @@
 
 <main>
 
-<h1>validon2 test</h1>
+<h1>Validy test</h1>
 
 <h2>Contact</h2>
 <form action="./send.php" method="post" id="app"
-  data-validon="./assets/validon/validon.php?type=contact"
+  data-validy="./assets/validy/validy.php?type=contact"
 >
 <?= VD::hiddens($_FORM) ?>
 <dl>
@@ -39,14 +39,14 @@
   <dd><?= VD::h(@$_FORM["hope_year[{$num}]"]) ?>-<?= VD::h(@$_FORM["hope_month[{$num}]"]) ?>-<?= VD::h(@$_FORM["hope_day[{$num}]"]) ?></dd>
   <?php } ?>
 </dl>
-<button type="button" onclick="validon_back('./')">back</button>
+<button type="button" onclick="validy_back('./')">back</button>
 <button>send</button>
 </form>
 <hr>
 
 <h2>Reminder</h2>
 <form action="./confirm2.php" id="app2"
-  data-validon="./assets/validon/validon.php?type=reminder"
+  data-validy="./assets/validy/validy.php?type=reminder"
 >
 <dl>
   <dt>Email:</dt>

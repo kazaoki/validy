@@ -20,14 +20,14 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 		$validata['ruleset'] = @$_GET['ruleset'];
 	} else {
 		// URLに ruleset クエリがなかったら致命的エラーに
-		$validata['fatal'] = 'Validon fatal error: ruleset not defined.';
+		$validata['fatal'] = 'Validy fatal error: ruleset not defined.';
 	}
 
 	error_log(print_r($validata, 1));
 
 	// $validata['ruleset'] がファイル名として危険な文字が使われていないかチェックする
 	if (preg_match('/[^a-zA-Z0-9_]/', $validata['ruleset'])) {
-		$validata['fatal'] = 'Validon fatal error: ruleset contains invalid characters.';
+		$validata['fatal'] = 'Validy fatal error: ruleset contains invalid characters.';
 	} else {
 		// バリデートを実行する
 		$ruleset_file = __DIR__.'/rules/'.$validata['ruleset'].'.php';
@@ -42,7 +42,7 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 			$validata['formdata'] = $formdata;
 
 		} else {
-			$validata['fatal'] = 'Validon fatal error: ruleset not found.';
+			$validata['fatal'] = 'Validy fatal error: ruleset not found.';
 		}
 	}
 
