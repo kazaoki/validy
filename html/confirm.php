@@ -7,17 +7,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Document</title>
   <script src="./assets/validon/validon.js"></script>
-  <script type="module">
-    import * as Vue from 'https://cdn.jsdelivr.net/npm/vue@3.2/dist/vue.esm-browser.js';
-    Vue.createApp({
-      data() {
-        return {
-          age_list: [10, 20, 30, 40, 50, 60, 70, 80, 90],
-          hopes: 3,
-        };
-      },
-    }).mount('#app');
-  </script>
   <style type="text/css">.error,sup{color:red}</style>
 </head>
 

@@ -23,6 +23,8 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 		$validata['fatal'] = 'Validon fatal error: ruleset not defined.';
 	}
 
+	error_log(print_r($validata, 1));
+
 	// $validata['ruleset'] がファイル名として危険な文字が使われていないかチェックする
 	if (preg_match('/[^a-zA-Z0-9_]/', $validata['ruleset'])) {
 		$validata['fatal'] = 'Validon fatal error: ruleset contains invalid characters.';
@@ -136,9 +138,6 @@ class VD
 				$formdata[$key] = $value;
 			}
 		}
-		var_dump($formdata);
-		error_log(print_r($formdata, 1));
-
 		return $formdata;
 	}
 
