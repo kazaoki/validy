@@ -1,4 +1,4 @@
-<?php require __DIR__ . '/assets/validy/validy.php' ?>
+<?php require __DIR__.'/assets/validy/validy.php' ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -18,25 +18,25 @@
 
 <h2>Contact</h2>
 <form action="./send.php" method="post" id="app"
-  data-validy="./assets/validy/validy.php?type=contact"
+  data-validy="./assets/validy/validy.php?rules=contact"
 >
-<?= VD::hiddens($_FORM) ?>
+<?= \VD::hiddens($_FORM) ?>
 <dl>
   <dt><sup>*</sup>Name:</dt>
-  <dd><?= VD::h(@$_FORM['onamae']) ?></dd>
+  <dd><?= \VD::h(@$_FORM['onamae']) ?></dd>
   <dt><sup>*</sup>Age:</dt>
-  <dd><?= VD::h(@$_FORM['age']) ?></dd>
+  <dd><?= \VD::h(@$_FORM['age']) ?></dd>
   <dt><sup>*</sup>Gender:</dt>
-  <dd><?= VD::h(@$_FORM['gender']) ?></dd>
+  <dd><?= \VD::h(@$_FORM['gender']) ?></dd>
   <dt><sup>*</sup>Birthday:</dt>
-  <dd><?= VD::h(@$_FORM['birth_year']) ?>-<?= VD::h(@$_FORM['birth_month']) ?>-<?= VD::h(@$_FORM['birth_day']) ?></dd>
+  <dd><?= \VD::h(@$_FORM['birth_year']) ?>-<?= \VD::h(@$_FORM['birth_month']) ?>-<?= \VD::h(@$_FORM['birth_day']) ?></dd>
   <dt><sup>*</sup>Zip:</dt>
-  <dd><?= VD::h(@$_FORM['zip1']) ?>-<?= VD::h(@$_FORM['zip2']) ?></dd>
+  <dd><?= \VD::h(@$_FORM['zip1']) ?>-<?= \VD::h(@$_FORM['zip2']) ?></dd>
   <dt>Tel:</dt>
-  <dd><?= VD::h(@$_FORM['tel']) ?></dd>
+  <dd><?= \VD::h(@$_FORM['tel']) ?></dd>
   <?php foreach(range(1, 3) as $num) { ?>
   <dt><?php if(1===$num) { ?><sup>*</sup><?php } ?>Hope<?= $num ?>:</dt>
-  <dd><?= VD::h(@$_FORM["hope_year[{$num}]"]) ?>-<?= VD::h(@$_FORM["hope_month[{$num}]"]) ?>-<?= VD::h(@$_FORM["hope_day[{$num}]"]) ?></dd>
+  <dd><?= \VD::h(@$_FORM["hope_year[{$num}]"]) ?>-<?= \VD::h(@$_FORM["hope_month[{$num}]"]) ?>-<?= \VD::h(@$_FORM["hope_day[{$num}]"]) ?></dd>
   <?php } ?>
 </dl>
 <button type="button" data-validy-back="./">back</button>

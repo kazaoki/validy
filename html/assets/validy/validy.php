@@ -1,6 +1,6 @@
 <?php
 
-@session_start();
+@session_start(); // for csrf token
 
 global $rules;
 global $_FORM;
@@ -16,24 +16,24 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 
 	// JSからのデータを取得
 	$validata = json_decode(file_get_contents('php://input'), true);
-	if(@strlen(@$_GET['ruleset'])) {
-		$validata['ruleset'] = @$_GET['ruleset'];
+	if(@strlen(@$_GET['rules'])) {
+		$validata['rules'] = @$_GET['rules'];
 	} else {
-		// URLに ruleset クエリがなかったら致命的エラーに
-		$validata['fatal'] = 'Validy fatal error: ruleset not defined.';
+		// URLに rules クエリがなかったら致命的エラーに
+		$validata['fatal'] = 'Validy fatal error: rules not defined.';
 	}
 
 	error_log(print_r($validata, 1));
 
-	// $validata['ruleset'] がファイル名として危険な文字が使われていないかチェックする
-	if (preg_match('/[^a-zA-Z0-9_]/', $validata['ruleset'])) {
-		$validata['fatal'] = 'Validy fatal error: ruleset contains invalid characters.';
+	// $validata['rules'] がファイル名として危険な文字が使われていないかチェックする
+	if (preg_match('/[^a-zA-Z0-9_]/', $validata['rules'])) {
+		$validata['fatal'] = 'Validy fatal error: rules contains invalid characters.';
 	} else {
 		// バリデートを実行する
-		$ruleset_file = __DIR__.'/rules/'.$validata['ruleset'].'.php';
-		if (file_exists($ruleset_file)) {
+		$rules_file = __DIR__.'/rules/'.$validata['rules'].'.php';
+		if (file_exists($rules_file)) {
 			// ルール読み込み
-			include_once $ruleset_file;
+			include_once $rules_file;
 
 			// バリデーション実行
 			$formdata = $validata['formdata'];
@@ -42,7 +42,7 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 			$validata['formdata'] = $formdata;
 
 		} else {
-			$validata['fatal'] = 'Validy fatal error: ruleset not found.';
+			$validata['fatal'] = 'Validy fatal error: rules not found.';
 		}
 	}
 
@@ -65,9 +65,9 @@ class VD
 	 * @return array $errors 実行したバリデーションのエラーメッセージ
 	 * ---
 	 * ex.
-	 * $errors = VD::validate($formdata); // 全体チェック
-	 * $errors = VD::validate($formdata, 'age'); // 個別指定チェック
-	 * $errors = VD::validate($formdata, 'zip2', 'zip1'); // 個別指定チェック＋使用ルール指定
+	 * $errors = \VD::validate($formdata); // 全体チェック
+	 * $errors = \VD::validate($formdata, 'age'); // 個別指定チェック
+	 * $errors = \VD::validate($formdata, 'zip2', 'zip1'); // 個別指定チェック＋使用ルール指定
 	 */
 	public static function validate(&$formdata, $element_name=null, $element_set=null)
 	{
@@ -142,22 +142,6 @@ class VD
 	}
 
 	/**
-	 * checked
-	 */
-	public static function checked($value)
-	{
-		return ' checked';
-	}
-
-	/**
-	 * selected
-	 */
-	public static function selected($value)
-	{
-		return ' selected';
-	}
-
-	/**
 	 * HTML escape
 	 */
 	public static function h($string)
@@ -166,14 +150,22 @@ class VD
 	}
 
 	/**
-	 * CSRF対策のセッションを作成
+	 * CSRFトークンを作成して出力
 	 */
-	public static function csrf($session_key)
+	public static function gen_csrf_token($form_slug)
 	{
-		if(@$_SESSION['csrf'][$session_key]) return $_SESSION['csrf'][$session_key];
+		if(@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
 		$csrf_token = bin2hex(random_bytes(32));
-		$_SESSION['csrf'][$session_key] = $csrf_token;
+		$_SESSION['_csrf_token'][$form_slug] = $csrf_token;
 		return $csrf_token;
+	}
+
+	/**
+	 * CSRFトークンが有効かチェック
+	 */
+	public static function check_csrf_token($csrf_token, $form_slug)
+	{
+		return @$_SESSION['_csrf_token'][$form_slug]===$csrf_token;
 	}
 
 	/**

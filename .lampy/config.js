@@ -24,7 +24,7 @@ export default {
       ],
       // enable_mutagen: true,
       // enable_ssi: true,
-    //   start_maildev: true,
+      start_maildev: true,
     //   start_adminer: true,
     },
 

@@ -1,4 +1,4 @@
-<?php require __DIR__ . '/assets/validy/validy.php' ?>
+<?php require __DIR__.'/assets/validy/validy.php' ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -14,7 +14,7 @@
         return {
           age_list: [10, 20, 30, 40, 50, 60, 70, 80, 90],
           hopes: 3,
-          formdata: <?= json_encode(array_filter($_FORM, function($key){return $key!=='_csrf';}, ARRAY_FILTER_USE_KEY)) ?>
+          formdata: <?= @json_encode(@array_filter(@$_FORM?:[], function($key){return '_csrf'!==$key;}, ARRAY_FILTER_USE_KEY)) ?>
         };
       },
     }).mount('#app');
@@ -30,7 +30,7 @@
 
     <h2>Contact</h2>
     <form action="./confirm.php" method="post" id="app"
-      data-validy="./assets/validy/validy.php?ruleset=contact"
+      data-validy="./assets/validy/validy.php?rules=contact"
       data-validy-partial=""
       data-validy-loading-formclass="validy-loading"
       data-validy-error-formclass="validy-error"
@@ -44,10 +44,10 @@
       data-validy-hook-after="data=>console.log({hook:'after hook', data})"
       data-validy-parent-block-tag="P,DIV,TD,DD"
     >
-      <input type="hidden" name="_csrf" value="<?= \VD::csrf('contact') ?>">
+      <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
       <dl>
         <dt><sup>*</sup>Name:</dt>
-        <dd><input type="text" name="onamae" value="<?= \VD::h($_FORM['onamae']) ?>"></dd>
+        <dd><input type="text" name="onamae" v-model="formdata.onamae"></dd>
         <dt><sup>*</sup>Age:</dt>
         <dd>
           <select name="age" v-model="formdata.age">
@@ -110,7 +110,7 @@
     <hr>
 
     <h2>Reminder</h2>
-    <form action="./confirm2.php" id="app2" data-validy="./assets/validy/validy.php?ruleset=reminder"><dl>
+    <form action="./confirm2.php" id="app2" data-validy="./assets/validy/validy.php?rules=reminder"><dl>
         <dt><sup>*</sup>Email:</dt>
         <dd><input type="email" name="email"></dd>
       </dl>

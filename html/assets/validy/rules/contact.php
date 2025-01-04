@@ -4,36 +4,32 @@ global $rules;
 $rules = [];
 
 // for Name
-$rules['onamae'] = function ($name, &$value, &$formdata, &$errors) {
-
-	// error_log(print_r($value, 1));
-	// error_log(print_r($formdata, 1));
-	// error_log(print_r($errors, 1));
-
+$rules['onamae'] = function ($name, &$value, &$formdata, &$errors)
+{
 	if(!@strlen($value)) {
 		return 'お名前を入力してください。';
 	}
 };
 
 // for Age
-$rules['age'] = function ($name, &$value, &$formdata, &$errors) {;
-
+$rules['age'] = function ($name, &$value, &$formdata, &$errors)
+{
 	if(!@strlen($value)) {
 		return '年代を選択してください。';
 	}
 };
 
 // for Gender
-$rules['gender'] = function ($name, &$value, &$formdata, &$errors) {;
-
+$rules['gender'] = function ($name, &$value, &$formdata, &$errors)
+{
 	if(!@strlen($value)) {
 		return '性別を選択してください。';
 	}
 };
 
 // for Birthday
-$rules['birth_year'] = function ($name, &$value, &$formdata, &$errors) {;
-
+$rules['birth_year'] = function ($name, &$value, &$formdata, &$errors)
+{
 	// 必須チェック
 	if(!(
 		@strlen($formdata['birth_year']) &&
@@ -50,23 +46,23 @@ $rules['birth_year'] = function ($name, &$value, &$formdata, &$errors) {;
 };
 
 // for Zip
-$rules['zip1'] = function ($name, &$value, &$formdata, &$errors) {;
-
+$rules['zip1'] = function ($name, &$value, &$formdata, &$errors)
+{
 	if(!(@strlen($formdata['zip1']) && @strlen($formdata['zip2']))) {
 		return '郵便番号を入力してください。';
 	}
 };
 
 // for Hope
-$rules['/^hope_year\[([0-9]+)\]$/'] = function ($name, &$value, &$formdata, &$errors, $matches) {
-
+$rules['/^hope_year\[([0-9]+)\]$/'] = function ($name, &$value, &$formdata, &$errors, $matches)
+{
 	$num = $matches[1];
 	$year = $formdata["hope_year[{$num}]"];
 	$month = $formdata["hope_month[{$num}]"];
 	$day = $formdata["hope_day[{$num}]"];
 
 	// 必須チェック
-	if('1'===$num) { // Hop1 のみ必須
+	if('1'===$num) { // Hope1 のみ必須
 		if(!(
 			@strlen($year) &&
 			@strlen($month) &&
