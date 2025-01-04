@@ -1,6 +1,6 @@
 
 const VALIDY_ERROR_TEMPLATE = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
-const VALIDY_PARENT_BLOCK_TAG = 'DIV,TD,DD';
+const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
 
 window.addEventListener('DOMContentLoaded', () => {
 	// フォーム毎にValidyインスタンスを作成・セットアップ
@@ -8,20 +8,24 @@ window.addEventListener('DOMContentLoaded', () => {
 		const validy = new Validy(form);
 		validy.setup();
 	});
+	// 戻るボタンがあればクリック定義
+	document.querySelectorAll('[data-validy-back]').forEach(element => {
+		element.addEventListener('click', event => {
+			event.preventDefault();
+			event.stopPropagation();
+			const target_form = find_closest_parent(element, 'FORM');
+			target_form.setAttribute('action', element.getAttribute('data-validy-back'));
+			target_form.submit();
+		});
+	});
 });
 
 // 親要素が <dd><td><div> のどれかになるまで辿る関数
-function find_closest_block_tag(element, tags=VALIDY_PARENT_BLOCK_TAG) {
-	while (element && !tags.split(/\W+/).includes(element.tagName)) {
+function find_closest_parent(element, tags=VALIDY_ERROR_PARENT_TAG) {
+	while (element && !tags.toUpperCase().split(/\W+/).includes(element.tagName)) {
 		element = element.parentElement;
 	}
 	return element;
-}
-
-// 入力画面へ戻る関数
-function validy_back(to_url) {
-	// TODO: ここから
-	console.log('validy_back !!', to_url);
 }
 
 // Validyクラス
@@ -44,11 +48,11 @@ class Validy {
 			if(!this.form.querySelector(`[data-validy-error="${name}"]`)) {
 				const error_element = document.createElement('div');
 				error_element.setAttribute('data-validy-error', name);
-				const parent = find_closest_block_tag(element, this.form.getAttribute('data-validy-parent-block-tag') || VALIDY_PARENT_BLOCK_TAG);
+				const parent = find_closest_parent(element, this.form.getAttribute('data-validy-parent-block-tag') || VALIDY_ERROR_PARENT_TAG);
 				if(parent) {
 					parent.appendChild(error_element);
 				} else {
-					console.error('validy PHP: Not found parent block tag for error message. ' + (this.form.getAttribute('data-validy-parent-block-tag') || VALIDY_PARENT_BLOCK_TAG));
+					console.error('validy PHP: Not found parent block tag for error message. ' + (this.form.getAttribute('data-validy-parent-block-tag') || VALIDY_ERROR_PARENT_TAG));
 				}
 			}
 		});
@@ -233,5 +237,11 @@ class Validy {
 		if('error'===hook) console.error('validy PHP: ', option, data);
 		return data;
 	};
+
+	// // 入力画面へ戻る関数
+	// back(to_url) {
+	// 	// TODO: ここから
+	// 	console.log('validy_back !!', to_url);
+	// }
 
 }

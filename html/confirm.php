@@ -39,21 +39,11 @@
   <dd><?= VD::h(@$_FORM["hope_year[{$num}]"]) ?>-<?= VD::h(@$_FORM["hope_month[{$num}]"]) ?>-<?= VD::h(@$_FORM["hope_day[{$num}]"]) ?></dd>
   <?php } ?>
 </dl>
-<button type="button" onclick="validy_back('./')">back</button>
+<button type="button" data-validy-back="./">back</button>
 <button>send</button>
 </form>
-<hr>
 
-<h2>Reminder</h2>
-<form action="./confirm2.php" id="app2"
-  data-validy="./assets/validy/validy.php?type=reminder"
->
-<dl>
-  <dt>Email:</dt>
-  <dd><?= VD::h(@$_FORM['email']) ?></dd>
-</dl>
-<button>send</button>
-</form>
+<hr>
 
 </main>
 
