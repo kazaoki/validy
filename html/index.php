@@ -40,6 +40,9 @@
     .vd-ng {
       background:yellow;
     }
+    [data-validy-state-class] {
+      display: inline-block;
+    }
     form {
       .error, sup {
         color: red;
@@ -85,7 +88,7 @@
           </select>
         </dd>
         <dt><sup>*</sup>Gender:</dt>
-        <dd>
+        <dd data-validy-state-class="gender">
           <label><input type="radio" name="gender" v-model="formdata.gender" value="man">man</label>
           <label><input type="radio" name="gender" v-model="formdata.gender" value="woman">woman</label>
         </dd>
