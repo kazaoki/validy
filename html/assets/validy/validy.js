@@ -5,18 +5,28 @@ const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
 window.addEventListener('DOMContentLoaded', () => {
 	// フォーム毎にValidyインスタンスを作成・セットアップ
 	document.querySelectorAll('[data-validy]').forEach(form => {
+
+		// 初期化開始
 		const validy = new Validy(form);
+		validy.state_class_on(validy.classes.loading);
+
+		// セットアップ
 		validy.setup();
-	});
-	// 戻るボタンがあればクリック定義
-	document.querySelectorAll('[data-validy-back]').forEach(element => {
-		element.addEventListener('click', event => {
-			event.preventDefault();
-			event.stopPropagation();
-			const target_form = find_closest_parent(element, 'FORM');
-			target_form.setAttribute('action', element.getAttribute('data-validy-back'));
-			target_form.submit();
+
+		// 戻るボタンがあればクリック定義
+		form.querySelectorAll('[data-validy-back]').forEach(element => {
+			element.addEventListener('click', event => {
+				event.preventDefault();
+				event.stopPropagation();
+				form.setAttribute('action', element.getAttribute('data-validy-back'));
+				form.submit();
+			});
 		});
+
+		// 初期化終了
+		validy.state_class_off(validy.classes.loading);
+
+		validy.hook_run('loaded'); // hook
 	});
 });
 
@@ -33,14 +43,29 @@ class Validy {
 
 	// コンストラクタ
 	constructor(form) {
-		this.form = form;
-		this.validator_url = form.getAttribute('data-validy');
+		this.form             = form;
+		this.validator_url    = form.getAttribute('data-validy');
+		this.partial          = form.getAttribute('data-validy-partial');
+		this.error_template   = form.getAttribute('data-validy-error-template');
+		this.parent_block_tag = form.getAttribute('data-validy-parent-block-tag');
+		this.hooks            = {
+			loaded:    form.getAttribute('data-validy-hook-loaded'),
+			before:    form.getAttribute('data-validy-hook-before'),
+			validate:  form.getAttribute('data-validy-hook-validate'),
+			validated: form.getAttribute('data-validy-hook-validated'),
+			error:     form.getAttribute('data-validy-hook-error'),
+			after:     form.getAttribute('data-validy-hook-after'),
+		};
+		this.classes          = {
+			loading:    form.getAttribute('data-validy-class-loading')    || 'vd-loading',
+			validating: form.getAttribute('data-validy-class-validating') || 'vd-validating',
+			ng:         form.getAttribute('data-validy-class-ng')         || 'vd-ng',
+		};
 		this.is_processing = false;
 	}
 
 	// フォームのセットアップ
 	setup() {
-
 		// エラータグの用意（手動で用意されているものはそれ使う）
 		this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
 			if(element.getAttribute('data-validy-set')) return;
@@ -48,17 +73,20 @@ class Validy {
 			if(!this.form.querySelector(`[data-validy-error="${name}"]`)) {
 				const error_element = document.createElement('div');
 				error_element.setAttribute('data-validy-error', name);
-				const parent = find_closest_parent(element, this.form.getAttribute('data-validy-parent-block-tag') || VALIDY_ERROR_PARENT_TAG);
+				const parent = find_closest_parent(element, this.parent_block_tag || VALIDY_ERROR_PARENT_TAG);
 				if(parent) {
 					parent.appendChild(error_element);
 				} else {
-					console.error('validy PHP: Not found parent block tag for error message. ' + (this.form.getAttribute('data-validy-parent-block-tag') || VALIDY_ERROR_PARENT_TAG));
+					console.error('validy PHP: Not found parent block tag for error message. ' + (this.parent_block_tag || VALIDY_ERROR_PARENT_TAG));
 				}
 			}
 		});
 
 		// 全体送信の処理
 		this.form.addEventListener('submit', event => {
+
+			this.state_class_on(this.classes.validating); // form に vd-validating クラス追加
+
 			// 下準備
 			this.hook_run('before'); // hook
 			event.preventDefault();
@@ -87,26 +115,27 @@ class Validy {
 				.finally(() => {
 					this.is_processing = false;
 					this.hook_run('after', data); // hook
+					this.state_class_off(this.classes.validating); // form に vd-validating クラス追加
 				});
 			;
 		});
 
 		// 個別要素バリデーションの処理
-		if('no'!==this.form.getAttribute('data-validy-partial')) {
+		if('no'!==this.partial) {
 			this.form.querySelectorAll('[name]').forEach(element => {
 				// data-validy-set がある、または他の要素から data-validy-set に指定されている場合は blur で発動
 				if(element.getAttribute('data-validy-set') || this.form.querySelectorAll(`[data-validy-set="${element.name}"]`).length) {
 					element.addEventListener('blur', event=>this.partial_validate(event));
+					// TODO: changeしてれば、またはblur時にchangeしてれば、というイベントを作りたい
 				}
 				// それ以外は change 及び blur で発動
 				else {
 					element.addEventListener('change', event=>this.partial_validate(event));
-					// element.addEventListener('blur', event=>this.partial_validate(event));
+					element.addEventListener('blur', event=>this.partial_validate(event));
+					// TODO: changeしてれば、またはblur時にchangeしてれば、というイベントを作りたい
 				}
 			});
 		}
-
-		this.hook_run('loaded'); // hook
 	}
 
 	// 個別バリデーション実行関数
@@ -127,6 +156,7 @@ class Validy {
 				element.is_processing = false;
 				return;
 			}
+			this.state_class_on(this.classes.validating, set||name); // 要素に vd-validating クラス追加
 			// バリデーションPHPに送信
 			const data = {
 				formdata: this.formdata(),
@@ -151,6 +181,7 @@ class Validy {
 				.finally(() => {
 					element.is_processing = false;
 					this.hook_run('after', data); // hook
+					this.state_class_off(this.classes.validating, set||name); // 要素から vd-validating クラス除去
 				});
 			;
 		}, 0);
@@ -167,32 +198,42 @@ class Validy {
 		// エラー表示一旦消す
 		if(data.name) {
 			// 個別要素のとき
+			let set_or_name = data.name;
 			const error_element = this.form.querySelector(`[data-validy-error="${data.name}"]`);
 			if(error_element) error_element.innerHTML = '';
 			// さらに data-validy-set がある場合はセットのエラーも消す
 			const element = this.form.querySelector(`[name="${data.name}"]`);
 			const set = element.getAttribute('data-validy-set');
 			if(set) {
+				set_or_name = set;
 				const error_element = this.form.querySelector(`[data-validy-error="${set}"]`);
 				if(error_element) error_element.innerHTML = '';
 			}
+			this.state_class_off(this.classes.ng, set_or_name); // 要素から vd-ng クラス除去
 		} else {
 			// 全体の場合はすべて消す
 			this.form.querySelectorAll('[data-validy-error]').forEach(error_element => {
 				error_element.innerHTML = '';
 			});
+			// 全ての vd-ng を除去
+			this.form.querySelectorAll(`.${this.classes.ng}`).forEach(state_element => {
+				state_element.classList.remove(this.classes.ng);
+			});
 		}
+
+		// state_classを一旦消す
 
 		// エラー表示
 		if(data.errors && Object.keys(data.errors).length) {
 
 			// エラーテンプレート用意
-			const error_template = this.form.getAttribute('data-validy-error-template') || VALIDY_ERROR_TEMPLATE;
+			const error_template = this.error_template || VALIDY_ERROR_TEMPLATE;
 
 			// エラー表示更新
 			let first_error_element = null;
 			Object.entries(data.errors).forEach(([key, value]) => {
 				const error_element = this.form.querySelector(`[data-validy-error="${key}"]`);
+				let set_or_name = key;
 				if(error_element) {
 					error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
 					if(!first_error_element) first_error_element = error_element;
@@ -202,6 +243,7 @@ class Validy {
 					if(element) {
 						const set = element.getAttribute('data-validy-set');
 						if(set) {
+							set_or_name = set;
 							const error_element = this.form.querySelector(`[data-validy-error="${set}"]`);
 							if(error_element) {
 								error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
@@ -210,14 +252,16 @@ class Validy {
 						}
 					}
 				}
+				this.state_class_on(this.classes.ng, set_or_name); // 要素に vd-ng クラス追加
+
 			});
 
 			// 最初のエラー要素までスクロール
 			if(first_error_element) {
-				window.scroll({
-					top: (first_error_element.getBoundingClientRect().top + window.scrollY) - (window.innerHeight / 2),
-					behavior: 'smooth' 
-				})
+				first_error_element.scrollIntoView({
+					behavior: 'smooth',
+					block: 'center',
+				});
 			}
 		}
 	}
@@ -229,7 +273,7 @@ class Validy {
 
 	// フック関数定義
 	hook_run(hook, data, option) {
-		const func = this.form.getAttribute(`data-validy-hook-${hook}`);
+		const func = this.hooks[hook];
 		if(func) {
 			const result = eval(`(${func})`)(data);
 			if(result) data = result;
@@ -238,10 +282,43 @@ class Validy {
 		return data;
 	};
 
-	// // 入力画面へ戻る関数
-	// back(to_url) {
-	// 	// TODO: ここから
-	// 	console.log('validy_back !!', to_url);
-	// }
-
+	// クラス状態の切り替え
+	state_class_on(class_name, name) {
+		// 個別要素の場合
+		if(name) {
+			const state_element = this.form.querySelector(`[data-validy-state-class="${name}"]`);
+			// data-validy-state-class があればそちらにセット
+			if(state_element) {
+				state_element.classList.add(class_name);
+			}
+			// data-validy-state-class がなければ name の要素にセット
+			else {
+				const element = this.form.querySelector(`[name="${name}"]`);
+				if(element) element.classList.add(class_name);
+			}
+		}
+		// form対象
+		else {
+			this.form.classList.add(class_name);
+		}
+	}
+	state_class_off(class_name, name, with_form=false) {
+		// 個別要素の場合
+		if(name) {
+			const state_element = this.form.querySelector(`[data-validy-state-class="${name}"]`);
+			// data-validy-state-class があればそちらにセット
+			if(state_element) {
+				state_element.classList.remove(class_name);
+			}
+			// data-validy-state-class がなければ name の要素にセット
+			else {
+				const element = this.form.querySelector(`[name="${name}"]`);
+				if(element) element.classList.remove(class_name);
+			}
+		}
+		// form対象
+		else {
+			this.form.classList.remove(class_name);
+		}
+	}
 }

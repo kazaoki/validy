@@ -17,9 +17,35 @@
           formdata: <?= @json_encode(@array_filter(@$_FORM?:[], function($key){return '_csrf'!==$key;}, ARRAY_FILTER_USE_KEY)) ?>
         };
       },
+      mounted() {
+        // Vueの場合、Selectの初期値が空文字だと選択されないので、空文字の場合は初期値を設定
+        if (!this.formdata.hasOwnProperty('birth_year')) this.formdata.birth_year = '';
+        if (!this.formdata.hasOwnProperty('birth_month')) this.formdata.birth_month = '';
+        if (!this.formdata.hasOwnProperty('birth_day')) this.formdata.birth_day = '';
+        for (let i = 1; i <= this.hopes; i++) {
+          if (!this.formdata.hasOwnProperty(`hope_year[${i}]`)) this.formdata[`hope_year[${i}]`] = '';
+          if (!this.formdata.hasOwnProperty(`hope_month[${i}]`)) this.formdata[`hope_month[${i}]`] = '';
+          if (!this.formdata.hasOwnProperty(`hope_day[${i}]`)) this.formdata[`hope_day[${i}]`] = '';
+        }
+      },
     }).mount('#app');
   </script>
-  <style type="text/css">.error,sup{color:red}</style>
+  <style type="text/css">
+    .vd-loading {
+      opacity: .3;
+    }
+    .vd-validating {
+      background: #ff000033;
+    }
+    .vd-ng {
+      background:yellow;
+    }
+    form {
+      .error, sup {
+        color: red;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -35,14 +61,17 @@
       data-validy-loading-formclass="validy-loading"
       data-validy-error-formclass="validy-error"
       data-validy-error-template='<div class="error" aria-live="{ERROR}">{ERROR}</div>'
-      data-validy-error-scroll-ms="200"
-      data-validy-hook-loaded="data=>console.log({hook:'loaded hook', data})"
+      data-validy-parent-block-tag="P,DIV,TD,DD"
+      data-validy-hook-loaded="data=>console.log({hook:'loaded hook', data, validator_url:this.validator_url})"
       data-validy-hook-before="data=>console.log({hook:'before hook', data})"
       data-validy-hook-validate="data=>console.log({hook:'validate hook', data})"
       data-validy-hook-validated="data=>console.log({hook:'validated hook', data})"
       data-validy-hook-error="data=>console.log({hook:'error hook', data})"
       data-validy-hook-after="data=>console.log({hook:'after hook', data})"
-      data-validy-parent-block-tag="P,DIV,TD,DD"
+      data-validy-hook-data-validy-class-loading="vd-loading"
+      data-validy-hook-data-validy-class-validating="vd-validating"
+      data-validy-hook-data-validy-class-ng="vd-ng"
+      data-validy-hook-data-validy-class-ok="vd-ok"
     >
       <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
       <dl>
@@ -61,7 +90,7 @@
           <label><input type="radio" name="gender" v-model="formdata.gender" value="woman">woman</label>
         </dd>
         <dt><sup>*</sup>Birthday:</dt>
-        <dd>
+        <dd data-validy-state-class="birth_year">
           <select name="birth_year" v-model="formdata.birth_year">
             <option value="">-</option>
             <option v-for="year in Array.from({length: 100}, (v, k) => k+1920).reverse()" :value="year">{{year}}</option>
@@ -76,7 +105,7 @@
           </select>
         </dd>
         <dt><sup>*</sup>Zip:</dt>
-        <dd>
+        <dd data-validy-state-class="zip1">
           <input type="text" name="zip1" v-model="formdata.zip1" maxlength="3" size="3">
           -
           <input type="text" name="zip2" v-model="formdata.zip2" maxlength="4" size="4" data-validy-set="zip1">
@@ -87,7 +116,7 @@
         </dd>
         <template v-for="i in hopes">
           <dt><sup v-if="1===i">*</sup>Hope{{i}}:</dt>
-          <dd>
+          <dd :data-validy-state-class="`hope_year[${i}]`">
             <div :data-validy-error="`hope_year[${i}]`"></div>
             <select :name="`hope_year[${i}]`" v-model="formdata[`hope_year[${i}]`]">
               <option value="">-</option>

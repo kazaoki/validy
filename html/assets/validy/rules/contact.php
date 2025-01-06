@@ -57,12 +57,12 @@ $rules['zip1'] = function ($name, &$value, &$formdata, &$errors)
 $rules['/^hope_year\[([0-9]+)\]$/'] = function ($name, &$value, &$formdata, &$errors, $matches)
 {
 	$num = $matches[1];
-	$year = $formdata["hope_year[{$num}]"];
-	$month = $formdata["hope_month[{$num}]"];
-	$day = $formdata["hope_day[{$num}]"];
+	$year = @$formdata["hope_year[{$num}]"];
+	$month = @$formdata["hope_month[{$num}]"];
+	$day = @$formdata["hope_day[{$num}]"];
 
 	// 必須チェック
-	if('1'===$num) { // Hope1 のみ必須
+	if(1===intval($num)) { // Hope1 のみ必須
 		if(!(
 			@strlen($year) &&
 			@strlen($month) &&

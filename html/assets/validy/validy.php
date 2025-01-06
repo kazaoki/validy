@@ -14,6 +14,9 @@ if ('POST' === @$_SERVER['REQUEST_METHOD']) {
 // fetchされてきたらバリデーション実施
 if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 
+	// テストのためのスリープ
+	// sleep(1);
+
 	// JSからのデータを取得
 	$validata = json_decode(file_get_contents('php://input'), true);
 	if(@strlen(@$_GET['rules'])) {
