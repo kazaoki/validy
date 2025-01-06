@@ -141,9 +141,10 @@ class Validy {
 	// 個別バリデーション実行関数
 	partial_validate(event) {
 		const element = event.target;
+		if(element.is_processing) return;
+		element.is_processing = true;
 		const name = element.name;
 		const set = element.getAttribute('data-validy-set');
-		element.is_processing = true;
 		this.hook_run('before'); // hook
 		setTimeout(() => {
 			// 同じ name|set 名を持つ要素（または data-validy-set に指定されている要素）にフォーカスが移った場合はまだグループ内での移動なので発動しない。
@@ -220,8 +221,6 @@ class Validy {
 				state_element.classList.remove(this.classes.ng);
 			});
 		}
-
-		// state_classを一旦消す
 
 		// エラー表示
 		if(data.errors && Object.keys(data.errors).length) {
