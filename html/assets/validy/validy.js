@@ -30,14 +30,6 @@ window.addEventListener('DOMContentLoaded', () => {
 	});
 });
 
-// 親要素が <dd><td><div> のどれかになるまで辿る関数
-function find_closest_parent(element, tags=VALIDY_ERROR_PARENT_TAG) {
-	while (element && !tags.toUpperCase().split(/\W+/).includes(element.tagName)) {
-		element = element.parentElement;
-	}
-	return element;
-}
-
 // Validyクラス
 class Validy {
 
@@ -66,6 +58,15 @@ class Validy {
 
 	// フォームのセットアップ
 	setup() {
+
+		// 親要素が <dd><td><div> のどれかになるまで辿る関数
+		const func_find_closest_parent = (element, tags=VALIDY_ERROR_PARENT_TAG) => {
+			while (element && !tags.toUpperCase().split(/\W+/).includes(element.tagName)) {
+				element = element.parentElement;
+			}
+			return element;
+		}
+
 		// エラータグの用意（手動で用意されているものはそれ使う）
 		this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
 			if(element.getAttribute('data-validy-set')) return;
@@ -73,7 +74,7 @@ class Validy {
 			if(!this.form.querySelector(`[data-validy-error="${name}"]`)) {
 				const error_element = document.createElement('div');
 				error_element.setAttribute('data-validy-error', name);
-				const parent = find_closest_parent(element, this.parent_block_tag || VALIDY_ERROR_PARENT_TAG);
+				const parent = func_find_closest_parent(element, this.parent_block_tag || VALIDY_ERROR_PARENT_TAG);
 				if(parent) {
 					parent.appendChild(error_element);
 				} else {
@@ -85,6 +86,8 @@ class Validy {
 		// 全体送信の処理
 		this.form.addEventListener('submit', event => {
 
+			console.log('全体submit')
+			
 			this.state_class_on(this.classes.validating); // form に vd-validating クラス追加
 
 			// 下準備
@@ -126,13 +129,11 @@ class Validy {
 				// data-validy-set がある、または他の要素から data-validy-set に指定されている場合は blur で発動
 				if(element.getAttribute('data-validy-set') || this.form.querySelectorAll(`[data-validy-set="${element.name}"]`).length) {
 					element.addEventListener('blur', event=>this.partial_validate(event));
-					// TODO: changeしてれば、またはblur時にchangeしてれば、というイベントを作りたい
 				}
 				// それ以外は change 及び blur で発動
 				else {
 					element.addEventListener('change', event=>this.partial_validate(event));
 					element.addEventListener('blur', event=>this.partial_validate(event));
-					// TODO: changeしてれば、またはblur時にchangeしてれば、というイベントを作りたい
 				}
 			});
 		}
@@ -229,13 +230,13 @@ class Validy {
 			const error_template = this.error_template || VALIDY_ERROR_TEMPLATE;
 
 			// エラー表示更新
-			let first_error_element = null;
+			const error_elements = [];
 			Object.entries(data.errors).forEach(([key, value]) => {
 				const error_element = this.form.querySelector(`[data-validy-error="${key}"]`);
 				let set_or_name = key;
 				if(error_element) {
 					error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
-					if(!first_error_element) first_error_element = error_element;
+					error_elements.push(error_element);
 				} else {
 					// なければ data-validy-set してる要素の方でエラー出力
 					const element = this.form.querySelector(`[name="${key}"]`);
@@ -246,18 +247,20 @@ class Validy {
 							const error_element = this.form.querySelector(`[data-validy-error="${set}"]`);
 							if(error_element) {
 								error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
-								if(!first_error_element) first_error_element = error_element;
+								error_elements.push(error_element);
 							}
 						}
 					}
 				}
 				this.state_class_on(this.classes.ng, set_or_name); // 要素に vd-ng クラス追加
-
 			});
 
-			// 最初のエラー要素までスクロール
-			if(first_error_element) {
-				first_error_element.scrollIntoView({
+			// 最初のエラー要素までスクロール（但し全体submitのときのみ）
+			if (error_elements.length && !data.name) {
+				const first_visible_error_element = error_elements.reduce((prev, curr) => {
+					return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
+				});
+				first_visible_error_element.scrollIntoView({
 					behavior: 'smooth',
 					block: 'center',
 				});
