@@ -194,8 +194,17 @@ class Validy {
 		// 致命的エラーがあればコンソールに出力
 		if(data.fatal) console.error('validy PHP: ',data.fatal);
 
-		// 値が変わっていれば更新
-		// TODO:
+		// 返ってきたフォームデータが更新されているようであればフォーム要素に反映
+		if(JSON.stringify(this.formdata())!==JSON.stringify(data.formdata)) {
+			// フォームデータを更新
+			for (const [key, value] of Object.entries(data.formdata)) {
+				const element = this.form.querySelector(`[name="${key}"]`);
+				if (element) {
+					element.value = value;
+					element.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
+				}
+			}
+		}
 
 		// エラー表示一旦消す
 		if(data.name) {

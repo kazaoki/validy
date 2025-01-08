@@ -6,6 +6,9 @@ $rules = [];
 // for Name
 $rules['onamae'] = function ($name, &$value, &$formdata, &$errors)
 {
+	// 全角に変換
+	$value = mb_convert_kana($value, 'ASKV');
+
 	if(!@strlen($value)) {
 		return 'お名前を入力してください。';
 	}
