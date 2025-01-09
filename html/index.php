@@ -31,6 +31,10 @@
     }).mount('#app');
   </script>
   <style type="text/css">
+    aside {
+      font-size: 80%;
+      float: right;
+    }
     .vd-loading {
       opacity: .3;
     }
@@ -54,6 +58,10 @@
 <body>
 
   <main>
+
+    <aside>
+      Validy version <?php include __DIR__.'/assets/validy/VERSION' ?>
+    </aside>
 
     <h1>Validy test</h1>
 
