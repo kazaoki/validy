@@ -11,14 +11,6 @@ if(array_keys($errors)) {
   exit;
 }
 
-
-
-
-
-
-
-
-
 // CSRF対策用のトークンチェック
 if(!isset($_FORM['_csrf'])) {
   http_response_code(400);
@@ -41,4 +33,3 @@ if(!\VD::check_csrf_token($_FORM['_csrf'], 'contact')) {
 
 // 完了画面へ移動
 header('Location: ./finish.php');
-

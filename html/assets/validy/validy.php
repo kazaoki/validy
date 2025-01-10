@@ -6,9 +6,9 @@ global $rules;
 global $_FORM;
 
 // POST通信ならHTTP生データから$_FORMにフォームデータを読み出す。この時 $_POST のようにキー名が配列に自動変換されないものとする。
-// ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] であるが、$_FORM['hoge[1][2]'] となる。
-if ('POST' === @$_SERVER['REQUEST_METHOD']) {
-	$_FORM = VD::getFormData();
+// ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] であり $_FORM['hoge[1][2]'] でもある。
+if ('POST'===@$_SERVER['REQUEST_METHOD']) {
+	$_FORM = \VD::getFormData();
 }
 
 // fetchされてきたらバリデーション実施
@@ -40,7 +40,7 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 
 			// バリデーション実行
 			$formdata = $validata['formdata'];
-			$errors = VD::validate($formdata, @$validata['name'], @$validata['set']);
+			$errors = \VD::validate($formdata, @$validata['name'], @$validata['set']);
 			$validata['errors'] = array_merge(@$validata['errors']?:[], $errors);
 			$validata['formdata'] = $formdata;
 
@@ -61,7 +61,8 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 class VD
 {
 	/**
-	 * validate
+	 * Validate data
+	 * 
 	 * @param array $formdata フォームデータを変数のまま指定（書き換えるので）
 	 * @param string $element_name バリデーションの要素名があれば指定
 	 * @param string $element_set バリデーション要素のセット名（別ルール）があれば指定
@@ -127,7 +128,12 @@ class VD
 	}
 
 	/**
-	 * getFormData
+	 * Get formdata
+	 * 
+	 * @return array $formdata フォームデータを連想配列で返す
+	 * ---
+	 * ex.
+	 * $_FORM = \VD::getFormData();
 	 */
 	public static function getFormData()
 	{
@@ -146,6 +152,11 @@ class VD
 
 	/**
 	 * HTML escape
+	 * 
+	 * @param string $string エスケープしたい文字列
+	 * ---
+	 * ex.
+	 * <?= \VD::h($_FORM['onamae']) ?>
 	 */
 	public static function h($string)
 	{
@@ -154,8 +165,13 @@ class VD
 
 	/**
 	 * CSRFトークンを作成して出力
+	 * 
+	 * @param string $form_slug フォームの識別子
+	 * ---
+	 * ex.
+	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token() ?>">
 	 */
-	public static function gen_csrf_token($form_slug)
+	public static function gen_csrf_token($form_slug='form')
 	{
 		if(@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
 		$csrf_token = bin2hex(random_bytes(32));
@@ -165,19 +181,29 @@ class VD
 
 	/**
 	 * CSRFトークンが有効かチェック
+	 * 
+	 * @param string $csrf_token フォームから送られてきたトークン
+	 * ---
+	 * ex.
+	 * if(\VD::check_csrf_token($_FORM['_csrf'], 'contact')) die('CSRF token is invalid');
 	 */
-	public static function check_csrf_token($csrf_token, $form_slug)
+	public static function check_csrf_token($csrf_token, $form_slug='form')
 	{
 		return @$_SESSION['_csrf_token'][$form_slug]===$csrf_token;
 	}
 
 	/**
 	 * hiddenを全て出力
+	 * 
+	 * @param array $form フォームデータ
+	 * ---
+	 * ex.
+	 * <?= \VD::hiddens($_FORM) ?>
 	 */
 	public static function hiddens($form)
 	{
 		$hiddens = '';
-		foreach($form as $key => $value) {
+		foreach($form as $key=>$value) {
 			$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
 		}
 		return $hiddens;
