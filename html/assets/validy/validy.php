@@ -14,9 +14,6 @@ if ('POST'===@$_SERVER['REQUEST_METHOD']) {
 // fetchされてきたらバリデーション実施
 if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 
-	// テストのためのスリープ
-	// sleep(1);
-
 	// JSからのデータを取得
 	$validata = json_decode(file_get_contents('php://input'), true);
 	if(@strlen(@$_GET['rules'])) {
@@ -25,8 +22,6 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 		// URLに rules クエリがなかったら致命的エラーに
 		$validata['fatal'] = 'Validy fatal error: rules not defined.';
 	}
-
-	error_log(print_r($validata, 1));
 
 	// $validata['rules'] がファイル名として危険な文字が使われていないかチェックする
 	if (preg_match('/[^a-zA-Z0-9_]/', $validata['rules'])) {
@@ -38,8 +33,13 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 			// ルール読み込み
 			include_once $rules_file;
 
-			// バリデーション実行
+			// 値の前後トリム除去（全角などの空白文字も対象）
 			$formdata = $validata['formdata'];
+			foreach($formdata as $key=>$value) {
+				$formdata[$key] = preg_replace('/^\s+|\s+$/u', '', $value);
+			}
+
+			// バリデーション実行
 			$errors = \VD::validate($formdata, @$validata['name'], @$validata['set']);
 			$validata['errors'] = array_merge(@$validata['errors']?:[], $errors);
 			$validata['formdata'] = $formdata;

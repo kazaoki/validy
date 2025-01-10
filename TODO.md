@@ -1,6 +1,5 @@
 # TODO
 
-- [ ] バリデーション時に入力データの空白トリムを実施（OFFにもできるように？）
 - [ ] kz-fileを使わない <input type="file"> の対応
 - [ ] CKEditorとの入力欄連動
 - [ ] checkboxのテスト
