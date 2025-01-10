@@ -31,10 +31,6 @@
     }).mount('#app');
   </script>
   <style type="text/css">
-    aside {
-      font-size: 80%;
-      float: right;
-    }
     .vd-loading {
       opacity: .3;
     }
@@ -58,16 +54,13 @@
 <body>
 
   <main>
-
-    <aside>
-      Validy version <?php include __DIR__.'/assets/validy/VERSION' ?>
-    </aside>
-
+    <?php include __DIR__.'/navi.php' ?>
     <h1>Validy test</h1>
+    <hr>
+    <h2>開発用</h2>
 
-    <h2>Contact</h2>
     <form action="./confirm.php" method="post" id="app"
-      data-validy="./assets/validy/validy.php?rules=contact"
+      data-validy="./assets/validy/validy.php?rules=dev-contact"
       data-validy-partial=""
       data-validy-loading-formclass="validy-loading"
       data-validy-error-formclass="validy-error"
@@ -150,7 +143,7 @@
     <hr>
 
     <h2>Reminder</h2>
-    <form action="./confirm2.php" id="app2" data-validy="./assets/validy/validy.php?rules=reminder"><dl>
+    <form action="./confirm2.php" id="app2" data-validy="./assets/validy/validy.php?rules=dev-reminder"><dl>
         <dt><sup>*</sup>Email:</dt>
         <dd><input type="email" name="email"></dd>
       </dl>

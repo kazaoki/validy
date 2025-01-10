@@ -24,7 +24,7 @@ if ('application/json' === @$_SERVER['CONTENT_TYPE']) {
 	}
 
 	// $validata['rules'] がファイル名として危険な文字が使われていないかチェックする
-	if (preg_match('/[^a-zA-Z0-9_]/', $validata['rules'])) {
+	if (preg_match('/[^a-zA-Z0-9_\-]/', $validata['rules'])) {
 		$validata['fatal'] = 'Validy fatal error: rules contains invalid characters.';
 	} else {
 		// バリデートを実行する
