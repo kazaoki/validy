@@ -12,6 +12,15 @@
       .error, sup {
         color: red;
       }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        input {
+          padding: 5px;
+          margin: 3px;
+          font-size: 12pt;
+        }
+      }
     }
   </style>
 </head>
@@ -20,13 +29,21 @@
 
   <main>
     <?php include __DIR__.'/../navi.php' ?>
+    <?php include __DIR__.'/../debug.php' ?>
     <h1>Validy test</h1>
     <hr>
     <h2>標準フォーム</h2>
 
     <form action="send.php" data-validy="/assets/validy/validy.php?rules=default" method="post">
       <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
-      名前：<input type="text" name="name" value="<?= \VD::h(@$_FORM['name']) ?>">
+      <dl>
+        <dt>名前<sup>*</sup></dt>
+        <dd><input type="text" name="name" value="<?= \VD::h(@$_FORM['name']) ?>"></dd>
+        <dt>年齢<sup>*</sup></dt>
+        <dd><input type="text" name="age" value="<?= \VD::h(@$_FORM['age']) ?>">才</dd>
+        <dt>Eメール<sup>*</sup></dt>
+        <dd><input type="text" name="email" value="<?= \VD::h(@$_FORM['email']) ?>"></dd>
+      </dl>
       <button type="submit">送信</button>
     </form>
 
