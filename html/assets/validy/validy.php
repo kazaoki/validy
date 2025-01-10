@@ -158,9 +158,9 @@ class VD
 	 * ex.
 	 * <?= \VD::h($_FORM['onamae']) ?>
 	 */
-	public static function h(string $string)
+	public static function h(string|null $string)
 	{
-		return htmlspecialchars($string?:'', ENT_QUOTES, 'UTF-8');
+		return htmlspecialchars($string ?: '', ENT_QUOTES, 'UTF-8');
 	}
 
 	/**

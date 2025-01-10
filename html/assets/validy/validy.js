@@ -78,7 +78,7 @@ class Validy {
 				if(parent) {
 					parent.appendChild(error_element);
 				} else {
-					console.error('validy PHP: Not found parent block tag for error message. ' + (this.parent_block_tag || VALIDY_ERROR_PARENT_TAG));
+					element.insertAdjacentElement('afterend', error_element); // なければその要素のすぐ次に追加
 				}
 			}
 		});

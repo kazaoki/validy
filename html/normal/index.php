@@ -24,7 +24,10 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form>
+    <form action="send.php" data-validy="/assets/validy/validy.php?rules=default" method="post">
+      <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
+      名前：<input type="text" name="name" value="<?= \VD::h(@$_FORM['name']) ?>">
+      <button type="submit">送信</button>
     </form>
 
   </main>
