@@ -73,7 +73,7 @@ class VD
 	 * $errors = \VD::validate($formdata, 'age'); // 個別指定チェック
 	 * $errors = \VD::validate($formdata, 'zip2', 'zip1'); // 個別指定チェック＋使用ルール指定
 	 */
-	public static function validate(&$formdata, $element_name=null, $element_set=null)
+	public static function validate(array &$formdata, string $element_name=null, string $element_set=null)
 	{
 		global $rules;
 		$errors = [];
@@ -158,7 +158,7 @@ class VD
 	 * ex.
 	 * <?= \VD::h($_FORM['onamae']) ?>
 	 */
-	public static function h($string)
+	public static function h(string $string)
 	{
 		return htmlspecialchars($string?:'', ENT_QUOTES, 'UTF-8');
 	}
@@ -171,7 +171,7 @@ class VD
 	 * ex.
 	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token() ?>">
 	 */
-	public static function gen_csrf_token($form_slug='form')
+	public static function gen_csrf_token(string $form_slug='form')
 	{
 		if(@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
 		$csrf_token = bin2hex(random_bytes(32));
@@ -187,7 +187,7 @@ class VD
 	 * ex.
 	 * if(\VD::check_csrf_token($_FORM['_csrf'], 'contact')) die('CSRF token is invalid');
 	 */
-	public static function check_csrf_token($csrf_token, $form_slug='form')
+	public static function check_csrf_token(string $csrf_token, string $form_slug='form')
 	{
 		return @$_SESSION['_csrf_token'][$form_slug]===$csrf_token;
 	}
@@ -200,7 +200,7 @@ class VD
 	 * ex.
 	 * <?= \VD::hiddens($_FORM) ?>
 	 */
-	public static function hiddens($form)
+	public static function hiddens(array $form)
 	{
 		$hiddens = '';
 		foreach($form as $key=>$value) {
@@ -208,4 +208,154 @@ class VD
 		}
 		return $hiddens;
 	}
+
+	/**
+	 * checkedを出力
+	 * 
+	 * @param string 表示値
+	 * @param string フォーム値
+	 * ---
+	 * ex.
+	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_FORM['hoge']) ?>>
+	 */
+	public static function checked(string $display_data, string $form_data)
+	{
+		return $display_data===$form_data ? ' checked' : '';
+	}
+
+	/**
+	 * selectedを出力
+	 * 
+	 * @param string 表示値
+	 * @param string フォーム値
+	 * ---
+	 * ex.
+	 * <select name="hoge">
+	 *   <option value="1"<?= \VD::selected(1, $_FORM['hoge']) ?>>1</option>
+	 *   <option value="2"<?= \VD::selected(2, $_FORM['hoge']) ?>>2</option>
+	 * </select>
+	 */
+	public static function selected(string $display_data, string $form_data)
+	{
+		return $display_data===$form_data ? ' selected' : '';
+	}
+
+	/**
+	 * バリデーション：全角に変換する
+	 */
+	public static function to_zen(string $string)
+	{
+		return mb_convert_kana($string, 'ASKV');
+	}
+
+	/**
+	 * バリデーション：全角ひらがなに変換する
+	 */
+	public static function to_kana(string $string)
+	{
+		return mb_convert_kana($string, 'ASHV');
+	}
+
+	/**
+	 * バリデーション：全角カタカナに変換する
+	 */
+	public static function to_kata(string $string)
+	{
+		return mb_convert_kana($string, 'ASCKV');
+	}
+
+	/**
+	 * バリデーション：正しい日付かチェック
+	 * 
+	 * @param string|int $date_or_year 日付文字列または年
+	 * @param int $month 月
+	 * @param int $day 日
+	 * ---
+	 * ex.
+	 * <?= \VD::is_date('2025-1-2') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025/1/2') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025年1月2日') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025年2月28日') ?'OK':'NG'?>
+	 */
+	public static function is_date(string|int $date_or_year, int $month=null, int $day=null)
+	{
+		if($month && $day) {
+			return checkdate($month, $day, $date_or_year);
+		} else {
+			if(preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $date_or_year, $matches)) {
+				return checkdate($matches[2], $matches[3], $matches[1]);
+			} else {
+				return false;
+			}
+		}
+	}
+
+	/**
+	 * バリデーション：正しい時間かチェック
+	 * 
+	 * @param string|int $hour_or_year 時間文字列または時
+	 * @param int $minute 分
+	 * @param int $sec 秒
+	 * ---
+	 * ex.
+	 * <?= \VD::is_time('23:59:59') ?'OK':'NG'?>
+	 * <?= \VD::is_time(23,59,59) ?'OK':'NG'?>
+	 * <?= \VD::is_time('23時59分60秒') ?'OK':'NG'?>
+	 */
+	public static function is_time(string|int $hour_or_year, int $minute=null, int $sec=null)
+	{
+		if($minute && $sec) {
+			return $hour_or_year>=0 && $hour_or_year<=23 && $minute>=0 && $minute<=59 && $sec>=0 && $sec<=59;
+		} else {
+			if(preg_match('/^(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $hour_or_year, $matches)) {
+				return $matches[1]>=0 && $matches[1]<=23 && $matches[2]>=0 && $matches[2]<=59 && $matches[3]>=0 && $matches[3]<=59;
+			} else {
+				return false;
+			}
+		}
+	}
+
+	/**
+	 * バリデーション：正しいURLかチェック
+	 * 
+	 * @param string $url URL文字列
+	 * ---
+	 * ex.
+	 * <?= \VD::is_url('https://example.com') ?'OK':'NG'?>
+	 */
+	public static function is_url(string $url, $domain_check=false)
+	{
+		$result = filter_var($url, FILTER_VALIDATE_URL);
+		if(!$result) return false;
+		// ドメインチェック
+		if($domain_check){
+			$domain = parse_url($url, PHP_URL_HOST);
+			$result =
+				checkdnsrr($domain, 'MX') ||
+				checkdnsrr($domain, 'A') ||
+				checkdnsrr($domain, 'AAAA')
+			;
+		}
+		return $result;
+	}
+
+	/**
+	 * バリデーション：正しいメールアドレスかチェック
+	 */
+	public static function is_email(string $email, $domain_check=false)
+	{
+		$result = filter_var($email, FILTER_VALIDATE_EMAIL);
+		if(!$result) return false;
+		// ドメインチェック
+		if($domain_check){
+			$domain = substr($email, strpos($email, '@') + 1);
+			$result =
+				checkdnsrr($domain, 'MX') ||
+				checkdnsrr($domain, 'A') ||
+				checkdnsrr($domain, 'AAAA')
+			;
+		}
+		return $result;
+	}
+
 }
