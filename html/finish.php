@@ -10,11 +10,15 @@
 <body>
 
   <main>
-
+    <?php include __DIR__.'/navi.php' ?>
+    <?php include __DIR__.'/debug.php' ?>
     <h1>Validy test</h1>
+    <hr>
+    <h2>開発用</h2>
 
-    <h2>Contact</h2>
-    send finished.<br>
+    <p>
+      Send finished.
+    </p>
     <br>
     <a href="./">← input</a>
     <hr>

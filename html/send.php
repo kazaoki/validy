@@ -3,7 +3,7 @@ require __DIR__ . '/assets/validy/validy.php';
 
 // 最終バリデーション
 global $rules;
-require __DIR__.'/assets/validy/rules/contact.php';
+require __DIR__.'/assets/validy/rules/dev-contact.php';
 $errors = \VD::validate($_FORM);
 if(array_keys($errors)) {
   http_response_code(400);
