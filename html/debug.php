@@ -6,11 +6,11 @@
         text-align: right;
         textarea {
           max-width: 50vw;
-          max-height: 300px;
+          max-height: calc(100vh - 170px);
           min-width: 100px;
           min-height: 100px;
-          width: 100vw;
-          height: 100vh;
+          width: 250px;
+          height: 500px;
           font-size: 9pt;
           white-space: pre;
           padding: 5px 7px;
@@ -24,5 +24,5 @@
       }
     </style>
     <div class="debug">
-      <textarea readonly>$_FORM = <?= var_dump(@$_FORM) ?></textarea>
+      <textarea readonly>$_POST = <?= var_dump(@$_POST) ?></textarea>
     </div>

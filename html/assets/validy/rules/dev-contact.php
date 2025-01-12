@@ -56,6 +56,13 @@ $rules['zip1'] = function ($name, &$value, &$formdata, &$errors)
 	}
 };
 
+// for Colors
+$rules['colors'] = function ($name, &$value, &$formdata, &$errors)
+{
+	error_log(print_r($name,1));
+	return '!!!!!!';
+};
+
 // for Hope
 $rules['/^hope_year\[([0-9]+)\]$/'] = function ($name, &$value, &$formdata, &$errors, $matches)
 {

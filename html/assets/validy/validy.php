@@ -204,7 +204,14 @@ class VD
 	{
 		$hiddens = '';
 		foreach($form as $key=>$value) {
-			$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+			if(is_array($value)) {
+				foreach($value as $k=>$v) {
+					$hiddens .= '<input type="hidden" name="'.self::h($key).'['.self::h($k).']" value="'.self::h($v).'">'."\n";
+				}
+			} else {
+				$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+			}
+			// $hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
 		}
 		return $hiddens;
 	}

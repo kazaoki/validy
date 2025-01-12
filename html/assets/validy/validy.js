@@ -86,8 +86,8 @@ class Validy {
 		// 全体送信の処理
 		this.form.addEventListener('submit', event => {
 
-			console.log('全体submit')
-			
+			// console.log('全体submit');
+
 			this.state_class_on(this.classes.validating); // form に vd-validating クラス追加
 
 			// 下準備
@@ -96,7 +96,8 @@ class Validy {
 			event.stopPropagation();
 			if (this.is_processing) return;
 			this.is_processing = true;
-			const data = { formdata: this.formdata() };
+			// const data = { formdata: this.formdata() };
+			const data = { formdata: this.formdata_struct() };
 			this.hook_run('validate', data); // hook
 			// バリデーションPHPに送信
 			fetch(this.validator_url, {
@@ -198,6 +199,11 @@ class Validy {
 		if(JSON.stringify(this.formdata())!==JSON.stringify(data.formdata)) {
 			// フォームデータを更新
 			for (const [key, value] of Object.entries(data.formdata)) {
+
+				// if((value!==null && 'object'===typeof value) || Array.isArray(value)) {
+				// 	;
+				// }
+
 				const element = this.form.querySelector(`[name="${key}"]`);
 				if (element) {
 					element.value = value;
@@ -277,10 +283,60 @@ class Validy {
 		}
 	}
 
+
 	// フォームデータをキーバリュー型にして返す
 	formdata() {
 		return Array.from(new FormData(this.form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
 	}
+
+	// フォームデータを正しいデータ構造に直して返す
+	formdata_struct() {
+		const formData = new FormData(this.form);
+		const data = {};
+		for (const [name, value] of formData.entries()) {
+			// 単数の場合
+			if (!name.includes('[')) {
+				data[name] = value;
+				continue;
+			}
+			// 複数の場合（配列やオブジェクト）
+			const parts = name.replace(/[\]\'\"]/g, '').split('[');
+			let pointer = data;
+			for (let i = 0; i < parts.length; i++) {
+				const part = parts[i];
+				const next_data_type = (parts[i + 1] && parts[i + 1].match(/\D+/)) ? {} : [];
+				// 数値キーなら: [1]等
+				if (part.match(/^\d+$/)) {
+					const int_part = parseInt(part);
+					if (parts.length === i + 1) {
+						pointer[int_part] = value;
+					} else {
+						if (!pointer[int_part]) pointer[int_part] = next_data_type;
+						pointer = pointer[int_part];
+					}
+				}
+				// 文字キーなら: ['onamae']等
+				else if (part.length) {
+					if (parts.length === i + 1) {
+						pointer[part] = value;
+					} else {
+						if (!pointer[part]) pointer[part] = next_data_type;
+						pointer = pointer[part];
+					}
+				}
+				// 空配列なら: []
+				else {
+					pointer.push(value);
+				}
+			}
+		}
+		return data;
+	}
+
+
+
+
+
 
 	// フック関数定義
 	hook_run(hook, data, option) {

@@ -35,6 +35,22 @@
       <dd><?= \VD::h(@$_FORM['zip1']) ?>-<?= \VD::h(@$_FORM['zip2']) ?></dd>
       <dt>Tel:</dt>
       <dd><?= \VD::h(@$_FORM['tel']) ?></dd>
+      <dt>Colors:</dt>
+      <dd>
+        <?php if(@$_POST['colors'] ) { ?>
+        <?php foreach($_POST['colors'] as $color) { ?>
+        <?= \VD::h($color) ?><br>
+        <?php } ?>
+        <?php } ?>
+      </dd>
+      <dt>Types:</dt>
+      <dd>
+        <?php if(@$_POST['types'] ) { ?>
+        <?php foreach($_POST['types'] as $color) { ?>
+        <?= \VD::h($color) ?><br>
+        <?php } ?>
+        <?php } ?>
+      </dd>
       <?php foreach(range(1, 3) as $num) { ?>
       <dt><?php if(1===$num) { ?><sup>*</sup><?php } ?>Hope<?= $num ?>:</dt>
       <dd><?= \VD::h(@$_FORM["hope_year[{$num}]"]) ?>-<?= \VD::h(@$_FORM["hope_month[{$num}]"]) ?>-<?= \VD::h(@$_FORM["hope_day[{$num}]"]) ?></dd>
