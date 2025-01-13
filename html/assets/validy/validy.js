@@ -71,6 +71,7 @@ class Validy {
 		this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
 			if(element.getAttribute('data-validy-set')) return;
 			const name = element.getAttribute('name');
+			// const name = element.getAttribute('name').replace(/[\[\]\'\"]/g, '');
 			if(!this.form.querySelector(`[data-validy-error="${name}"]`)) {
 				const error_element = document.createElement('div');
 				error_element.setAttribute('data-validy-error', name);
@@ -97,19 +98,21 @@ class Validy {
 			if (this.is_processing) return;
 			this.is_processing = true;
 			// const data = { formdata: this.formdata() };
-			const data = { formdata: this.formdata_struct() };
-			this.hook_run('validate', data); // hook
+			// const data = { formdata: this.formdata_struct() };
+			const body = (new FormData(this.form));
+			body.append('mode', 'validate');
+			this.hook_run('validate', body); // hook
 			// バリデーションPHPに送信
 			fetch(this.validator_url, {
 				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(data),
+				body,
 			})
 				.then(response => response.json())
 				.then(data => {
 					this.is_processing = false;
 					this.hook_run('validated', data); // hook
 					this.result_proc(data);
+					if(!data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
 					// エラーなければフォームsubmit実行
 					if(!Object.keys(data.errors).length) this.form.submit();
 				})
@@ -161,16 +164,20 @@ class Validy {
 			}
 			this.state_class_on(this.classes.validating, set||name); // 要素に vd-validating クラス追加
 			// バリデーションPHPに送信
-			const data = {
-				formdata: this.formdata(),
-				name,
-				set,
-			};
-			this.hook_run('validate', data); // hook
+			// const data = {
+			// 	formdata: this.formdata(),
+			// 	name,
+			// 	set,
+			// };
+			const body = (new FormData(this.form));
+			body.append('mode', 'validate');
+			body.append('target_name', name);
+			if(set && set.length) body.append('target_set', set);
+			this.hook_run('validate', body); // hook
 			fetch(this.validator_url, {
 				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(data),
+				body,
+				// body: JSON.stringify(data),
 			})
 				.then(response => response.json())
 				.then(data => {
@@ -196,18 +203,20 @@ class Validy {
 		if(data.fatal) console.error('validy PHP: ',data.fatal);
 
 		// 返ってきたフォームデータが更新されているようであればフォーム要素に反映
-		if(JSON.stringify(this.formdata())!==JSON.stringify(data.formdata)) {
-			// フォームデータを更新
-			for (const [key, value] of Object.entries(data.formdata)) {
-
-				// if((value!==null && 'object'===typeof value) || Array.isArray(value)) {
-				// 	;
-				// }
-
-				const element = this.form.querySelector(`[name="${key}"]`);
-				if (element) {
-					element.value = value;
-					element.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
+		if(data.formdata) {
+			if(JSON.stringify(this.formdata())!==JSON.stringify(data.formdata)) {
+				// フォームデータを更新
+				for (const [key, value] of Object.entries(data.formdata)) {
+	
+					// if((value!==null && 'object'===typeof value) || Array.isArray(value)) {
+					// 	;
+					// }
+	
+					const element = this.form.querySelector(`[name="${key}"]`);
+					if (element) {
+						element.value = value;
+						element.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
+					}
 				}
 			}
 		}
@@ -247,7 +256,10 @@ class Validy {
 			// エラー表示更新
 			const error_elements = [];
 			Object.entries(data.errors).forEach(([key, value]) => {
-				const error_element = this.form.querySelector(`[data-validy-error="${key}"]`);
+				const error_element =
+					this.form.querySelector(`[data-validy-error="${key}"]`) ||
+					this.form.querySelector(`[data-validy-error="${key}[]"]`)
+				;
 				let set_or_name = key;
 				if(error_element) {
 					error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);

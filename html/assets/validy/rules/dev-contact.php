@@ -7,7 +7,7 @@ $rules = [];
 $rules['onamae'] = function ($name, &$value, &$formdata, &$errors)
 {
 	// 全角に変換
-	$value = mb_convert_kana($value, 'ASKV');
+	$value = mb_convert_kana($value?:'', 'ASKV');
 
 	if(!@strlen($value)) {
 		return 'お名前を入力してください。';
@@ -59,11 +59,19 @@ $rules['zip1'] = function ($name, &$value, &$formdata, &$errors)
 // for Colors
 $rules['colors'] = function ($name, &$value, &$formdata, &$errors)
 {
-	error_log(print_r($name,1));
-	return '!!!!!!';
+	if(!($value && is_array($value))) return 'カラーを１つ以上選択してください。';
+	if(in_array('赤', $value)) {
+		$errors['colors_note'] = '情熱的な赤ですね！';
+	}
 };
 
-// for Hope
+// // for Hope
+// $rules['hope_year'] = function ($name, &$value, &$formdata, &$errors)
+// {
+// 	;
+// 	error_log('hope_year: '.$name);
+// };
+
 $rules['/^hope_year\[([0-9]+)\]$/'] = function ($name, &$value, &$formdata, &$errors, $matches)
 {
 	$num = $matches[1];

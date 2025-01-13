@@ -162,10 +162,11 @@
           <input type="text" name="tel" v-model="formdata.tel">
         </dd>
         <dt><sup>*</sup>Colors:</dt>
-        <dd>
+        <dd data-validy-state-class="colors">
           <label><input type="checkbox" name="colors[]" v-model="formdata.colors" value="赤"> 赤</label>　　
           <label><input type="checkbox" name="colors[]" v-model="formdata.colors" value="青"> 青</label>　　
           <label><input type="checkbox" name="colors[]" v-model="formdata.colors" value="黄"> 黄</label>
+          <div data-validy-error="colors_note"></div>
         </dd>
         <dt>Types:</dt>
         <dd>
@@ -303,6 +304,30 @@ for (const [name, value] of formData.entries()) {
 
 
 </form>
+
+    <section class="doc">
+      <h2>ドキュメント</h2>
+      <h3>メモ</h3>
+      <ul>
+        <li>
+          <code>data-validy-error</code> 属性で独自のエラー定義が可能<br>
+          例：
+          <pre>
+&lt;input type="checkbox" name="colors[] value="1"&gt;
+&lt;input type="checkbox" name="colors[] value="2"&gt;
+&lt;input type="checkbox" name="colors[] value="3"&gt;
+&lt;div data-validy-error="colors"&gt;&lt;/div&gt; ... (1)
+&lt;div data-validy-error="colors[]"&gt;&lt;/div&gt; ... (2)
+&lt;div data-validy-error="colors_note"&gt;&lt;/div&gt; ... (3)
+</pre>
+          ここで、(1)や(2)は通常の自動エラー出力先。どちらかにエラーが出力される。<br>
+          (3)は独自のエラー出力先。ルールPHPファイルの <code>$errors['colors_note']</code> にセットすれば出力されるので自由に使ってOK。例えば複雑な構成の要素（多次元配列）の場合はエラーの自動出力先が特定できないため、この方法で手動セットすること。（<code>[]</code>までは自動で付けて探そうとするよ）
+        </li>
+        <li>
+          <code>data-validy-error</code> はロード時のみに自動生成されるため、Vueで要素の増減を動的に行う場合は手動で追加する必要がある。
+        </li>
+      </ul>
+    </section>
 
   </main>
 
