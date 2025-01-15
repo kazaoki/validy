@@ -281,6 +281,14 @@ class VD
 	}
 
 	/**
+	 * バリデーション：全角英数字→半角英数字にする
+	 */
+	public static function to_han(string $string)
+	{
+		return mb_convert_kana($string, 'a');
+	}
+
+	/**
 	 * バリデーション：正しい日付かチェック
 	 * 
 	 * @param string|int $date_or_year 日付文字列または年
