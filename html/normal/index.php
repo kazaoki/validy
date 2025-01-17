@@ -35,14 +35,19 @@
     <h2>標準フォーム</h2>
 
     <form action="send.php" data-validy="/assets/validy/validy.php?rules=default" method="post">
-      <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
+      <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('default') ?>">
       <dl>
         <dt>名前<sup>*</sup></dt>
-        <dd><input type="text" name="name" value="<?= \VD::h(@$_FORM['name']) ?>"></dd>
+        <dd><input type="text" name="onamae" value="<?= VD('onamae') ?>"></dd>
         <dt>年齢<sup>*</sup></dt>
-        <dd><input type="text" name="age" value="<?= \VD::h(@$_FORM['age']) ?>">才</dd>
+        <dd><input type="text" name="age" value="<?= VD('age') ?>">才</dd>
         <dt>Eメール<sup>*</sup></dt>
-        <dd><input type="text" name="email" value="<?= \VD::h(@$_FORM['email']) ?>"></dd>
+        <dd><input type="text" name="email" value="<?= VD('email') ?>"></dd>
+        <dt>郵便番号<sup>*</sup></dt>
+        <dd data-validy>
+          <input type="text" name="zip1" value="<?= VD('zip1') ?>" data-validy-group="zip"> -
+          <input type="text" name="zip2" value="<?= VD('zip2') ?>" data-validy-group="zip">
+        </dd>
       </dl>
       <button type="submit">送信</button>
     </form>

@@ -1,10 +1,12 @@
 <?php
 
+global $formdata;
+global $errors;
 global $rules;
 $rules = [];
 
 // 名前
-$rules['name'] = function ($name, &$value, &$formdata, &$errors)
+$rules['name'] = function (&$value)
 {
 	if(!@strlen($value)) {
 		return 'お名前を入力してください。';
@@ -12,7 +14,7 @@ $rules['name'] = function ($name, &$value, &$formdata, &$errors)
 };
 
 // 年齢
-$rules['age'] = function ($name, &$value, &$formdata, &$errors)
+$rules['age'] = function (&$value)
 {
 	if(!@strlen($value)) {
 		return '年齢を入力してください。';
@@ -20,9 +22,17 @@ $rules['age'] = function ($name, &$value, &$formdata, &$errors)
 };
 
 // Eメール
-$rules['email'] = function ($name, &$value, &$formdata, &$errors)
+$rules['email'] = function (&$value)
 {
 	if(!@strlen($value)) {
 		return 'Eメールを入力してください。';
 	}
+};
+
+// 郵便番号（グループ）
+$rules['zip'] = function (&$values)
+{
+	$values['zip1'] = \VD::to_han($values['zip1']);
+	$values['zip2'] = \VD::to_han($values['zip2']);
+	if(!($values['zip1'] && $values['zip2'])) return '郵便番号を入力してください。';
 };

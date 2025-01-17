@@ -1,0 +1,385 @@
+<?php
+
+@session_start(); // for csrf token
+
+global $rules;
+global $_FORM;
+
+// POST通信ならHTTP生データから$_FORMにフォームデータを読み出す。この時 $_POST のようにキー名が配列に自動変換されないものとする。
+// ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] であり $_FORM['hoge[1][2]'] でもある。
+// if ('POST'===@$_SERVER['REQUEST_METHOD']) {
+// 	$_FORM = \VD::getFormData();
+// }
+
+if(!debug_backtrace()) {
+
+	if('validate'===@$_POST['mode']) {
+
+		// JSからのデータを取得
+		// $indata = file_get_contents('php://input');
+		// $validata = json_decode($indata, true);
+		$validata['formdata'] = unserialize(serialize($_POST)); // ディープコピー
+		if(@strlen(@$_GET['rules'])) {
+			$validata['rules'] = @$_GET['rules'];
+		} else {
+			// URLに rules クエリがなかったら致命的エラーに
+			$validata['fatal'] = 'Validy fatal error: rules not defined.';
+		}
+
+		// $validata['rules'] がファイル名として危険な文字が使われていないかチェックする
+		if (preg_match('/[^a-zA-Z0-9_\-]/', $validata['rules'])) {
+			$validata['fatal'] = 'Validy fatal error: rules contains invalid characters.';
+		} else {
+			// バリデートを実行する
+			$rules_file = __DIR__.'/rules/'.$validata['rules'].'.php';
+			if (file_exists($rules_file)) {
+				// ルール読み込み
+				include_once $rules_file;
+
+				// 値の前後トリム除去（全角などの空白文字も対象）
+				$formdata = $validata['formdata'];
+				foreach($formdata as $key=>$value) {
+					$formdata[$key] = preg_replace('/^\s+|\s+$/u', '', $value);
+				}
+
+				// バリデーション実行
+				$errors = \VD::validate($formdata, @$formdata['target_name'], @$formdata['target_set']);
+				$validata['errors'] = array_merge(@$validata['errors']?:[], $errors);
+				$validata['formdata'] = $formdata;
+
+			} else {
+				$validata['fatal'] = 'Validy fatal error: rules not found.';
+			}
+		}
+
+		// json返す
+		header('Content-Type: application/json');
+		echo json_encode($validata);
+		exit;
+	} else {
+		header('Content-Type: application/json');
+		http_response_code(400);
+		echo json_encode(['status'=>'error']);
+		exit;
+	}
+}
+
+/**
+ * その他、静的メソッドの定義
+ */
+class VD
+{
+	/**
+	 * Validate data
+	 * 
+	 * @param array $formdata フォームデータを変数のまま指定（書き換えるので）
+	 * @param string $target_name バリデーションの要素名があれば指定
+	 * @param string $target_set バリデーション要素のセット名（別ルール）があれば指定
+	 * @return array $errors 実行したバリデーションのエラーメッセージ
+	 * ---
+	 * ex.
+	 * $errors = \VD::validate($formdata); // 全体チェック
+	 * $errors = \VD::validate($formdata, 'age'); // 個別指定チェック
+	 * $errors = \VD::validate($formdata, 'zip2', 'zip1'); // 個別指定チェック＋使用ルール指定
+	 */
+	public static function validate(array &$formdata, string $target_name=null, string $target_set=null)
+	{
+		global $rules;
+		$errors = [];
+
+		// 個別指定の場合
+		if($target_name) {
+			if(isset($rules[$target_set]) || isset($rules[$target_name])) {
+				// 要素名のままルールが定義されていればそれを実行
+				$value = @$formdata[$target_name];
+				$error = $rules[$target_set ?: $target_name]($target_name, $value, $formdata, $errors);
+				if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
+				$formdata[$target_name] = $value;
+			} else {
+				// なければ正規表現として定義されてるかもしれないので探して、マッチしたらそれを実行
+				foreach(array_keys($rules) as $regex_key) {
+					if('/'!==@$regex_key[0]) continue;
+					if(preg_match($regex_key, $target_set ?: $target_name, $matches)) {
+						$value = @$formdata[$target_name];
+						$error = $rules[$regex_key]($target_name, $value, $formdata, $errors, $matches);
+						if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
+						$formdata[$target_name] = $value;
+					}
+				}
+			}
+		}
+		// 全体チェックの場合
+		else {
+			foreach(array_keys($rules) as $rule_key) {
+				// ルールキーが正規表現でない場合
+				if('/'!==@$rule_key[0]) {
+					$target_name = $rule_key;
+					$value = @$formdata[$target_name];
+					$error = $rules[$rule_key]($target_name, $value, $formdata, $errors);
+					if(@strlen($error)) $errors[$target_name] = $error;
+					$formdata[$target_name] = $value;
+				}
+				// ルールキーが正規表現の場合、マッチする要素を実行
+				else {
+					$regex_key = $rule_key;
+					foreach(array_keys($formdata) as $target_name) {
+						if(preg_match($regex_key, $target_name, $matches)) {
+							$value = @$formdata[$target_name];
+							$error = $rules[$regex_key]($target_name, $value, $formdata, $errors, $matches);
+							if(@strlen($error)) $errors[$target_name] = $error;
+							$formdata[$target_name] = $value;
+						}
+					}
+				}
+			}
+		}
+		return $errors;
+	}
+
+	/**
+	 * Get formdata
+	 * 
+	 * @return array $formdata フォームデータを連想配列で返す
+	 * ---
+	 * ex.
+	 * $_FORM = \VD::getFormData();
+	 */
+	public static function getFormData()
+	{
+		$rawInput = file_get_contents('php://input');
+		$formdata = [];
+		foreach (explode('&', $rawInput) as $pair) {
+			$keyValue = explode('=', $pair, 2);
+			if (count($keyValue) === 2) {
+				$key = urldecode($keyValue[0]);
+				$value = urldecode($keyValue[1]);
+				$formdata[$key] = $value;
+			}
+		}
+		return $formdata;
+	}
+
+	/**
+	 * HTML escape
+	 * 
+	 * @param string $string エスケープしたい文字列
+	 * ---
+	 * ex.
+	 * <?= \VD::h($_FORM['onamae']) ?>
+	 */
+	public static function h(string|null $string)
+	{
+		return htmlspecialchars($string ?: '', ENT_QUOTES, 'UTF-8');
+	}
+
+	/**
+	 * CSRFトークンを作成して出力
+	 * 
+	 * @param string $form_slug フォームの識別子
+	 * ---
+	 * ex.
+	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token() ?>">
+	 */
+	public static function gen_csrf_token(string $form_slug='form')
+	{
+		if(@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
+		$csrf_token = bin2hex(random_bytes(32));
+		$_SESSION['_csrf_token'][$form_slug] = $csrf_token;
+		return $csrf_token;
+	}
+
+	/**
+	 * CSRFトークンが有効かチェック
+	 * 
+	 * @param string $csrf_token フォームから送られてきたトークン
+	 * ---
+	 * ex.
+	 * if(\VD::check_csrf_token($_FORM['_csrf'], 'contact')) die('CSRF token is invalid');
+	 */
+	public static function check_csrf_token(string $csrf_token, string $form_slug='form')
+	{
+		return @$_SESSION['_csrf_token'][$form_slug]===$csrf_token;
+	}
+
+	/**
+	 * hiddenを全て出力
+	 * 
+	 * @param array $form フォームデータ
+	 * ---
+	 * ex.
+	 * <?= \VD::hiddens($_FORM) ?>
+	 */
+	public static function hiddens(array $form)
+	{
+		$hiddens = '';
+		foreach($form as $key=>$value) {
+			if(is_array($value)) {
+				foreach($value as $k=>$v) {
+					$hiddens .= '<input type="hidden" name="'.self::h($key).'['.self::h($k).']" value="'.self::h($v).'">'."\n";
+				}
+			} else {
+				$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+			}
+			// $hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+		}
+		return $hiddens;
+	}
+
+	/**
+	 * checkedを出力
+	 * 
+	 * @param string 表示値
+	 * @param string フォーム値
+	 * ---
+	 * ex.
+	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_FORM['hoge']) ?>>
+	 */
+	public static function checked(string $display_data, string $form_data)
+	{
+		return $display_data===$form_data ? ' checked' : '';
+	}
+
+	/**
+	 * selectedを出力
+	 * 
+	 * @param string 表示値
+	 * @param string フォーム値
+	 * ---
+	 * ex.
+	 * <select name="hoge">
+	 *   <option value="1"<?= \VD::selected(1, $_FORM['hoge']) ?>>1</option>
+	 *   <option value="2"<?= \VD::selected(2, $_FORM['hoge']) ?>>2</option>
+	 * </select>
+	 */
+	public static function selected(string $display_data, string $form_data)
+	{
+		return $display_data===$form_data ? ' selected' : '';
+	}
+
+	/**
+	 * バリデーション：全角に変換する
+	 */
+	public static function to_zen(string $string)
+	{
+		return mb_convert_kana($string, 'ASKV');
+	}
+
+	/**
+	 * バリデーション：全角ひらがなに変換する
+	 */
+	public static function to_kana(string $string)
+	{
+		return mb_convert_kana($string, 'ASHV');
+	}
+
+	/**
+	 * バリデーション：全角カタカナに変換する
+	 */
+	public static function to_kata(string $string)
+	{
+		return mb_convert_kana($string, 'ASCKV');
+	}
+
+	/**
+	 * バリデーション：全角英数字→半角英数字にする
+	 */
+	public static function to_han(string $string)
+	{
+		return mb_convert_kana($string, 'a');
+	}
+
+	/**
+	 * バリデーション：正しい日付かチェック
+	 * 
+	 * @param string|int $date_or_year 日付文字列または年
+	 * @param int $month 月
+	 * @param int $day 日
+	 * ---
+	 * ex.
+	 * <?= \VD::is_date('2025-1-2') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025/1/2') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025年1月2日') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025年2月28日') ?'OK':'NG'?>
+	 */
+	public static function is_date(string|int $date_or_year, int $month=null, int $day=null)
+	{
+		if($month && $day) {
+			return checkdate($month, $day, $date_or_year);
+		} else {
+			if(preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $date_or_year, $matches)) {
+				return checkdate($matches[2], $matches[3], $matches[1]);
+			} else {
+				return false;
+			}
+		}
+	}
+
+	/**
+	 * バリデーション：正しい時間かチェック
+	 * 
+	 * @param string|int $hour_or_year 時間文字列または時
+	 * @param int $minute 分
+	 * @param int $sec 秒
+	 * ---
+	 * ex.
+	 * <?= \VD::is_time('23:59:59') ?'OK':'NG'?>
+	 * <?= \VD::is_time(23,59,59) ?'OK':'NG'?>
+	 * <?= \VD::is_time('23時59分60秒') ?'OK':'NG'?>
+	 */
+	public static function is_time(string|int $hour_or_year, int $minute=null, int $sec=null)
+	{
+		if($minute && $sec) {
+			return $hour_or_year>=0 && $hour_or_year<=23 && $minute>=0 && $minute<=59 && $sec>=0 && $sec<=59;
+		} else {
+			if(preg_match('/^(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $hour_or_year, $matches)) {
+				return $matches[1]>=0 && $matches[1]<=23 && $matches[2]>=0 && $matches[2]<=59 && $matches[3]>=0 && $matches[3]<=59;
+			} else {
+				return false;
+			}
+		}
+	}
+
+	/**
+	 * バリデーション：正しいURLかチェック
+	 * 
+	 * @param string $url URL文字列
+	 * ---
+	 * ex.
+	 * <?= \VD::is_url('https://example.com') ?'OK':'NG'?>
+	 */
+	public static function is_url(string $url, $domain_check=false)
+	{
+		$result = filter_var($url, FILTER_VALIDATE_URL);
+		if(!$result) return false;
+		// ドメインチェック
+		if($domain_check){
+			$domain = parse_url($url, PHP_URL_HOST);
+			$result =
+				checkdnsrr($domain, 'MX') ||
+				checkdnsrr($domain, 'A') ||
+				checkdnsrr($domain, 'AAAA')
+			;
+		}
+		return $result;
+	}
+
+	/**
+	 * バリデーション：正しいメールアドレスかチェック
+	 */
+	public static function is_email(string $email, $domain_check=false)
+	{
+		$result = filter_var($email, FILTER_VALIDATE_EMAIL);
+		if(!$result) return false;
+		// ドメインチェック
+		if($domain_check){
+			$domain = substr($email, strpos($email, '@') + 1);
+			$result =
+				checkdnsrr($domain, 'MX') ||
+				checkdnsrr($domain, 'A') ||
+				checkdnsrr($domain, 'AAAA')
+			;
+		}
+		return $result;
+	}
+
+}

@@ -8,25 +8,15 @@ window.addEventListener('DOMContentLoaded', () => {
 
 		// 初期化開始
 		const validy = new Validy(form);
-		validy.state_class_on(validy.classes.loading);
+		validy.state_class_on(validy.classes.init);
 
 		// セットアップ
 		validy.setup();
 
-		// 戻るボタンがあればクリック定義
-		form.querySelectorAll('[data-validy-back]').forEach(element => {
-			element.addEventListener('click', event => {
-				event.preventDefault();
-				event.stopPropagation();
-				form.setAttribute('action', element.getAttribute('data-validy-back'));
-				form.submit();
-			});
-		});
-
 		// 初期化終了
-		validy.state_class_off(validy.classes.loading);
+		validy.state_class_off(validy.classes.init);
 
-		validy.hook_run('loaded'); // hook
+		validy.hook_run('ready'); // hook
 	});
 });
 
@@ -35,33 +25,38 @@ class Validy {
 
 	// コンストラクタ
 	constructor(form) {
-		this.form             = form;
-		this.validator_url    = form.getAttribute('data-validy');
-		this.partial          = form.getAttribute('data-validy-partial');
-		this.error_template   = form.getAttribute('data-validy-error-template');
-		this.parent_block_tag = form.getAttribute('data-validy-parent-block-tag');
-		this.hooks            = {
-			loaded:    form.getAttribute('data-validy-hook-loaded'),
+		this.form                   = form;
+		this.errors                 = {}; // バリデーション戻りのエラー
+		this.values                 = {}; // フォームの現在の値やバリデーション戻りの値を格納（キーはフラット文字列）
+		this.validator_url          = form.getAttribute('data-validy');
+		this.partial                = form.getAttribute('data-validy-partial');
+		this.error_template         = form.getAttribute('data-validy-error-template');
+		this.error_parent_block_tag = form.getAttribute('data-validy-error-parent-tag');
+		this.hooks = {
+			ready:     form.getAttribute('data-validy-hook-ready'),
 			before:    form.getAttribute('data-validy-hook-before'),
 			validate:  form.getAttribute('data-validy-hook-validate'),
 			validated: form.getAttribute('data-validy-hook-validated'),
 			error:     form.getAttribute('data-validy-hook-error'),
 			after:     form.getAttribute('data-validy-hook-after'),
 		};
-		this.classes          = {
-			loading:    form.getAttribute('data-validy-class-loading')    || 'vd-loading',
-			validating: form.getAttribute('data-validy-class-validating') || 'vd-validating',
-			ng:         form.getAttribute('data-validy-class-ng')         || 'vd-ng',
+		this.classes = {
+			init:  form.getAttribute('data-validy-class-init')  || 'vd-init',
+			valid: form.getAttribute('data-validy-class-valid') || 'vd-valid',
+			focus: form.getAttribute('data-validy-class-focus') || 'vd-focus',
+			ok:    form.getAttribute('data-validy-class-ok')    || 'vd-ok',
+			ng:    form.getAttribute('data-validy-class-ng')    || 'vd-ng',
 		};
-		this.is_processing = false;
+		// this.is_submiting = false;
 	}
 
 	// フォームのセットアップ
 	setup() {
 
 		// 親要素が <dd><td><div> のどれかになるまで辿る関数
-		const func_find_closest_parent = (element, tags=VALIDY_ERROR_PARENT_TAG) => {
-			while (element && !tags.toUpperCase().split(/\W+/).includes(element.tagName)) {
+		const func_find_closest_parent = (element, parent_tag_string) => {
+			const tags= (parent_tag_string || VALIDY_ERROR_PARENT_TAG).toUpperCase().split(/\W+/);
+			while (element && !tags.includes(element.tagName)) {
 				element = element.parentElement;
 			}
 			return element;
@@ -69,13 +64,11 @@ class Validy {
 
 		// エラータグの用意（手動で用意されているものはそれ使う）
 		this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
-			if(element.getAttribute('data-validy-set')) return;
-			const name = element.getAttribute('name');
-			// const name = element.getAttribute('name').replace(/[\[\]\'\"]/g, '');
-			if(!this.form.querySelector(`[data-validy-error="${name}"]`)) {
+			const key = element.getAttribute('data-validy-group') || element.getAttribute('name');
+			if(!this.form.querySelector(`[data-validy-error="${key}"]`)) {
 				const error_element = document.createElement('div');
-				error_element.setAttribute('data-validy-error', name);
-				const parent = func_find_closest_parent(element, this.parent_block_tag || VALIDY_ERROR_PARENT_TAG);
+				error_element.setAttribute('data-validy-error', key);
+				const parent = func_find_closest_parent(element, this.error_parent_block_tag);
 				if(parent) {
 					parent.appendChild(error_element);
 				} else {
@@ -84,216 +77,337 @@ class Validy {
 			}
 		});
 
-		// 全体送信の処理
-		this.form.addEventListener('submit', event => {
-
-			// console.log('全体submit');
-
-			this.state_class_on(this.classes.validating); // form に vd-validating クラス追加
-
-			// 下準備
-			this.hook_run('before'); // hook
-			event.preventDefault();
-			event.stopPropagation();
-			if (this.is_processing) return;
-			this.is_processing = true;
-			// const data = { formdata: this.formdata() };
-			// const data = { formdata: this.formdata_struct() };
-			const body = (new FormData(this.form));
-			body.append('mode', 'validate');
-			this.hook_run('validate', body); // hook
-			// バリデーションPHPに送信
-			fetch(this.validator_url, {
-				method: 'POST',
-				body,
-			})
-				.then(response => response.json())
-				.then(data => {
-					this.is_processing = false;
-					this.hook_run('validated', data); // hook
-					this.result_proc(data);
-					if(!data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
-					// エラーなければフォームsubmit実行
-					if(!Object.keys(data.errors).length) this.form.submit();
-				})
-				.catch(error => {
-					this.hook_run('error', data, error); // hook
-				})
-				.finally(() => {
-					this.is_processing = false;
-					this.hook_run('after', data); // hook
-					this.state_class_off(this.classes.validating); // form に vd-validating クラス追加
-				});
-			;
-		});
-
-		// 個別要素バリデーションの処理
+		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
-			this.form.querySelectorAll('[name]').forEach(element => {
-				// data-validy-set がある、または他の要素から data-validy-set に指定されている場合は blur で発動
-				if(element.getAttribute('data-validy-set') || this.form.querySelectorAll(`[data-validy-set="${element.name}"]`).length) {
-					element.addEventListener('blur', event=>this.partial_validate(event));
+			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
+				// data-validy-group がある、または他の要素から data-validy-group に指定されている場合は blur で発動
+				if(element.getAttribute('data-validy-group') || this.form.querySelectorAll(`[data-validy-group="${element.name}"]`).length) {
+					element.addEventListener('blur', event=>{this.validation(event)});
 				}
 				// それ以外は change 及び blur で発動
 				else {
-					element.addEventListener('change', event=>this.partial_validate(event));
-					element.addEventListener('blur', event=>this.partial_validate(event));
+					element.addEventListener('change', event=>{this.validation(event)});
+					element.addEventListener('blur', event=>{this.validation(event)});
 				}
 			});
 		}
+
+		// <form> submit イベントにバリデーション登録
+		// ※全体送信はちょっと前後処理追加
+		this.form.addEventListener('submit', event=>{
+
+			// 標準イベント無効
+			event.preventDefault();
+			event.stopPropagation();
+
+			// // submit 実行中なら何もしない
+			// if (this.is_submiting) return;
+			// this.is_submiting = true;
+
+			// バリデーション実行
+			this.validation(event);
+
+			// エラーなければフォーム送信
+			if(!Object.keys(this.errors||{}).length) {
+				this.form.submit();
+			// } else {
+				// this.is_submiting = false;
+			}
+		});
+
+		
+		
+		// // 全体送信の処理
+		// this.form.addEventListener('submit', event => {
+
+		// 	console.log('全体submit');
+
+		// 	this.state_class_on(this.classes.valid); // form に vd-valid クラス追加
+
+			// // 下準備
+			// this.hook_run('before'); // hook
+			// event.preventDefault();
+			// event.stopPropagation();
+			// if (this.is_processing) return;
+			// this.is_processing = true;
+			// // const data = { formdata: this.formdata() };
+			// // const data = { formdata: this.formdata_struct() };
+			// const body = (new FormData(this.form));
+			// body.append('mode', 'validate');
+			// this.hook_run('validate', body); // hook
+			// // バリデーションPHPに送信
+			// fetch(this.validator_url, {
+			// 	method: 'POST',
+			// 	body,
+			// })
+			// 	.then(response => response.json())
+			// 	.then(data => {
+			// 		this.is_processing = false;
+			// 		this.hook_run('validated', data); // hook
+			// 		this.result_proc(data);
+			// 		if(!data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
+			// 		// エラーなければフォームsubmit実行
+			// 		if(!Object.keys(data.errors).length) this.form.submit();
+			// 	})
+			// 	.catch(error => {
+			// 		this.hook_run('error', data, error); // hook
+			// 	})
+			// 	.finally(() => {
+			// 		this.is_processing = false;
+			// 		this.hook_run('after', data); // hook
+			// 		this.state_class_off(this.classes.valid); // form に vd-valid クラス追加
+			// 	});
+			// ;
+		// });
+
+		// // 個別要素バリデーションの処理
+		// if('no'!==this.partial) {
+		// 	this.form.querySelectorAll('[name]').forEach(element => {
+		// 		// data-validy-set がある、または他の要素から data-validy-set に指定されている場合は blur で発動
+		// 		if(element.getAttribute('data-validy-set') || this.form.querySelectorAll(`[data-validy-set="${element.name}"]`).length) {
+		// 			element.addEventListener('blur', event=>this.partial_validate(event));
+		// 		}
+		// 		// それ以外は change 及び blur で発動
+		// 		else {
+		// 			element.addEventListener('change', event=>this.partial_validate(event));
+		// 			element.addEventListener('blur', event=>this.partial_validate(event));
+		// 		}
+		// 	});
+		// }
+
+		// 戻るボタンがあればクリック定義
+		this.form.querySelectorAll('[data-validy-back]').forEach(element => {
+			element.addEventListener('click', event => {
+				event.preventDefault();
+				event.stopPropagation();
+				this.form.setAttribute('action', element.getAttribute('data-validy-back'));
+				this.form.submit();
+			});
+		});
 	}
 
-	// 個別バリデーション実行関数
-	partial_validate(event) {
-		const element = event.target;
-		if(element.is_processing) return;
-		element.is_processing = true;
-		const name = element.name;
-		const set = element.getAttribute('data-validy-set');
-		this.hook_run('before'); // hook
-		setTimeout(() => {
-			// 同じ name|set 名を持つ要素（または data-validy-set に指定されている要素）にフォーカスが移った場合はまだグループ内での移動なので発動しない。
-			if (Array.from(this.form.querySelectorAll(`
-				[name="${name}"]:focus,
-				[name="${set}"]:focus,
-				[data-validy-set="${name}"]:focus,
-				[data-validy-set="${set}"]:focus
-			`)).filter(el => el !== element).length) { // 自分は除外
-				element.is_processing = false;
-				return;
-			}
-			this.state_class_on(this.classes.validating, set||name); // 要素に vd-validating クラス追加
-			// バリデーションPHPに送信
-			// const data = {
-			// 	formdata: this.formdata(),
-			// 	name,
-			// 	set,
-			// };
-			const body = (new FormData(this.form));
-			body.append('mode', 'validate');
-			body.append('target_name', name);
-			if(set && set.length) body.append('target_set', set);
-			this.hook_run('validate', body); // hook
-			fetch(this.validator_url, {
-				method: 'POST',
-				body,
-				// body: JSON.stringify(data),
+	// バリデーション実行
+	validation(event) {
+
+		// アイテムが処理中なら無視（要素ごとのスイッチ）
+		if(event.target.is_validing) return;
+		event.target.is_validing = true;
+
+		// console.log('!VALIDATION!');
+		// console.log(event.target.is_validing);
+		// console.log(event);
+
+		// 送信データ用意
+		const body = (new FormData(this.form));
+		body.append('mode', 'validate');
+
+		// バリデーションPHPに送信
+		(async event=>{
+			await fetch(
+				this.validator_url,
+				{
+					method: 'POST',
+					body,
+				}
+			)
+			.then(response => response.json())
+			.then(data => {
+				this.errors = data.errors;
+				this.values = data.values;
+
+				// this.is_processing = false;
+				// this.hook_run('validated', data); // hook
+				// this.result_proc(data);
+				// if(!data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
+				// エラーなければフォームsubmit実行
+				// if(!Object.keys(data.errors).length) this.form.submit();
 			})
-				.then(response => response.json())
-				.then(data => {
-					element.is_processing = false;
-					this.hook_run('validated', data); // hook
-					this.result_proc(data);
-				})
-				.catch(error => {
-					this.hook_run('error', data, error); // hook
-				})
-				.finally(() => {
-					element.is_processing = false;
-					this.hook_run('after', data); // hook
-					this.state_class_off(this.classes.validating, set||name); // 要素から vd-validating クラス除去
-				});
-			;
-		}, 0);
+			.catch(error => {
+				console.log(this)
+				this.hook_run('error', body, error); // hook
+				console.warn(error);
+			})
+			.finally(() => {
+				// this.is_processing = false;
+				// this.hook_run('after', data); // hook
+				// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
+			});
+		})(event);
+
+		// 入力値の反映
+		// TODO:
+
+		// エラー表示の反映
+		// TODO:
+
+		// アイテムごとの処理中スイッチを無効に
+		event.target.is_validing = false;
+
+		return;
 	}
 
-	// PHPからのバリデーション結果を処理する関数
-	result_proc(data) {
-		// 致命的エラーがあればコンソールに出力
-		if(data.fatal) console.error('validy PHP: ',data.fatal);
 
-		// 返ってきたフォームデータが更新されているようであればフォーム要素に反映
-		if(data.formdata) {
-			if(JSON.stringify(this.formdata())!==JSON.stringify(data.formdata)) {
-				// フォームデータを更新
-				for (const [key, value] of Object.entries(data.formdata)) {
+	// // バリデーション実施 (PHP fetch)
+	// validation() {
+	// 	console.log('!VALIDATION!')
+	// }
+
+	// // フォーム値・エラーの表示反映
+	// update() {
+	// 	console.log('!UPDATE!')
+	// }
+
+	// // 個別バリデーション実行関数
+	// partial_validate(event) {
+	// 	const element = event.target;
+	// 	if(element.is_processing) return;
+	// 	element.is_processing = true;
+	// 	const name = element.name;
+	// 	const set = element.getAttribute('data-validy-set');
+	// 	this.hook_run('before'); // hook
+	// 	setTimeout(() => {
+	// 		// 同じ name|set 名を持つ要素（または data-validy-set に指定されている要素）にフォーカスが移った場合はまだグループ内での移動なので発動しない。
+	// 		if (Array.from(this.form.querySelectorAll(`
+	// 			[name="${name}"]:focus,
+	// 			[name="${set}"]:focus,
+	// 			[data-validy-set="${name}"]:focus,
+	// 			[data-validy-set="${set}"]:focus
+	// 		`)).filter(el => el !== element).length) { // 自分は除外
+	// 			element.is_processing = false;
+	// 			return;
+	// 		}
+	// 		this.state_class_on(this.classes.valid, set||name); // 要素に vd-valid クラス追加
+	// 		// バリデーションPHPに送信
+	// 		// const data = {
+	// 		// 	formdata: this.formdata(),
+	// 		// 	name,
+	// 		// 	set,
+	// 		// };
+	// 		const body = (new FormData(this.form));
+	// 		body.append('mode', 'validate');
+	// 		body.append('target_name', name);
+	// 		if(set && set.length) body.append('target_set', set);
+	// 		this.hook_run('validate', body); // hook
+	// 		fetch(this.validator_url, {
+	// 			method: 'POST',
+	// 			body,
+	// 			// body: JSON.stringify(data),
+	// 		})
+	// 			.then(response => response.json())
+	// 			.then(data => {
+	// 				element.is_processing = false;
+	// 				this.hook_run('validated', data); // hook
+	// 				this.result_proc(data);
+	// 			})
+	// 			.catch(error => {
+	// 				this.hook_run('error', data, error); // hook
+	// 			})
+	// 			.finally(() => {
+	// 				element.is_processing = false;
+	// 				this.hook_run('after', data); // hook
+	// 				this.state_class_off(this.classes.valid, set||name); // 要素から vd-valid クラス除去
+	// 			});
+	// 		;
+	// 	}, 0);
+	// }
+
+	// // PHPからのバリデーション結果を処理する関数
+	// result_proc(data) {
+	// 	// 致命的エラーがあればコンソールに出力
+	// 	if(data.fatal) console.error('validy PHP: ',data.fatal);
+
+	// 	// 返ってきたフォームデータが更新されているようであればフォーム要素に反映
+	// 	if(data.formdata) {
+	// 		if(JSON.stringify(this.formdata())!==JSON.stringify(data.formdata)) {
+	// 			// フォームデータを更新
+	// 			for (const [key, value] of Object.entries(data.formdata)) {
 	
-					// if((value!==null && 'object'===typeof value) || Array.isArray(value)) {
-					// 	;
-					// }
+	// 				// if((value!==null && 'object'===typeof value) || Array.isArray(value)) {
+	// 				// 	;
+	// 				// }
 	
-					const element = this.form.querySelector(`[name="${key}"]`);
-					if (element) {
-						element.value = value;
-						element.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
-					}
-				}
-			}
-		}
+	// 				const element = this.form.querySelector(`[name="${key}"]`);
+	// 				if (element) {
+	// 					element.value = value;
+	// 					element.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
+	// 				}
+	// 			}
+	// 		}
+	// 	}
 
-		// エラー表示一旦消す
-		if(data.name) {
-			// 個別要素のとき
-			let set_or_name = data.name;
-			const error_element = this.form.querySelector(`[data-validy-error="${data.name}"]`);
-			if(error_element) error_element.innerHTML = '';
-			// さらに data-validy-set がある場合はセットのエラーも消す
-			const element = this.form.querySelector(`[name="${data.name}"]`);
-			const set = element.getAttribute('data-validy-set');
-			if(set) {
-				set_or_name = set;
-				const error_element = this.form.querySelector(`[data-validy-error="${set}"]`);
-				if(error_element) error_element.innerHTML = '';
-			}
-			this.state_class_off(this.classes.ng, set_or_name); // 要素から vd-ng クラス除去
-		} else {
-			// 全体の場合はすべて消す
-			this.form.querySelectorAll('[data-validy-error]').forEach(error_element => {
-				error_element.innerHTML = '';
-			});
-			// 全ての vd-ng を除去
-			this.form.querySelectorAll(`.${this.classes.ng}`).forEach(state_element => {
-				state_element.classList.remove(this.classes.ng);
-			});
-		}
+	// 	// エラー表示一旦消す
+	// 	if(data.name) {
+	// 		// 個別要素のとき
+	// 		let set_or_name = data.name;
+	// 		const error_element = this.form.querySelector(`[data-validy-error="${data.name}"]`);
+	// 		if(error_element) error_element.innerHTML = '';
+	// 		// さらに data-validy-set がある場合はセットのエラーも消す
+	// 		const element = this.form.querySelector(`[name="${data.name}"]`);
+	// 		const set = element.getAttribute('data-validy-set');
+	// 		if(set) {
+	// 			set_or_name = set;
+	// 			const error_element = this.form.querySelector(`[data-validy-error="${set}"]`);
+	// 			if(error_element) error_element.innerHTML = '';
+	// 		}
+	// 		this.state_class_off(this.classes.ng, set_or_name); // 要素から vd-ng クラス除去
+	// 	} else {
+	// 		// 全体の場合はすべて消す
+	// 		this.form.querySelectorAll('[data-validy-error]').forEach(error_element => {
+	// 			error_element.innerHTML = '';
+	// 		});
+	// 		// 全ての vd-ng を除去
+	// 		this.form.querySelectorAll(`.${this.classes.ng}`).forEach(state_element => {
+	// 			state_element.classList.remove(this.classes.ng);
+	// 		});
+	// 	}
 
-		// エラー表示
-		if(data.errors && Object.keys(data.errors).length) {
+	// 	// エラー表示
+	// 	if(data.errors && Object.keys(data.errors).length) {
 
-			// エラーテンプレート用意
-			const error_template = this.error_template || VALIDY_ERROR_TEMPLATE;
+	// 		// エラーテンプレート用意
+	// 		const error_template = this.error_template || VALIDY_ERROR_TEMPLATE;
 
-			// エラー表示更新
-			const error_elements = [];
-			Object.entries(data.errors).forEach(([key, value]) => {
-				const error_element =
-					this.form.querySelector(`[data-validy-error="${key}"]`) ||
-					this.form.querySelector(`[data-validy-error="${key}[]"]`)
-				;
-				let set_or_name = key;
-				if(error_element) {
-					error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
-					error_elements.push(error_element);
-				} else {
-					// なければ data-validy-set してる要素の方でエラー出力
-					const element = this.form.querySelector(`[name="${key}"]`);
-					if(element) {
-						const set = element.getAttribute('data-validy-set');
-						if(set) {
-							set_or_name = set;
-							const error_element = this.form.querySelector(`[data-validy-error="${set}"]`);
-							if(error_element) {
-								error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
-								error_elements.push(error_element);
-							}
-						}
-					}
-				}
-				this.state_class_on(this.classes.ng, set_or_name); // 要素に vd-ng クラス追加
-			});
+	// 		// エラー表示更新
+	// 		const error_elements = [];
+	// 		Object.entries(data.errors).forEach(([key, value]) => {
+	// 			const error_element =
+	// 				this.form.querySelector(`[data-validy-error="${key}"]`) ||
+	// 				this.form.querySelector(`[data-validy-error="${key}[]"]`)
+	// 			;
+	// 			let set_or_name = key;
+	// 			if(error_element) {
+	// 				error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
+	// 				error_elements.push(error_element);
+	// 			} else {
+	// 				// なければ data-validy-set してる要素の方でエラー出力
+	// 				const element = this.form.querySelector(`[name="${key}"]`);
+	// 				if(element) {
+	// 					const set = element.getAttribute('data-validy-set');
+	// 					if(set) {
+	// 						set_or_name = set;
+	// 						const error_element = this.form.querySelector(`[data-validy-error="${set}"]`);
+	// 						if(error_element) {
+	// 							error_element.innerHTML = error_template.replace(/\{ERROR\}/g, value);
+	// 							error_elements.push(error_element);
+	// 						}
+	// 					}
+	// 				}
+	// 			}
+	// 			this.state_class_on(this.classes.ng, set_or_name); // 要素に vd-ng クラス追加
+	// 		});
 
-			// 最初のエラー要素までスクロール（但し全体submitのときのみ）
-			if (error_elements.length && !data.name) {
-				const first_visible_error_element = error_elements.reduce((prev, curr) => {
-					return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
-				});
-				first_visible_error_element.scrollIntoView({
-					behavior: 'smooth',
-					block: 'center',
-				});
-			}
-		}
-	}
+	// 		// 最初のエラー要素までスクロール（但し全体submitのときのみ）
+	// 		if (error_elements.length && !data.name) {
+	// 			const first_visible_error_element = error_elements.reduce((prev, curr) => {
+	// 				return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
+	// 			});
+	// 			first_visible_error_element.scrollIntoView({
+	// 				behavior: 'smooth',
+	// 				block: 'center',
+	// 			});
+	// 		}
+	// 	}
+	// }
 
 
 	// フォームデータをキーバリュー型にして返す
@@ -359,7 +473,7 @@ class Validy {
 		}
 		if('error'===hook) console.error('validy PHP: ', option, data);
 		return data;
-	};
+	}
 
 	// クラス状態の切り替え
 	state_class_on(class_name, name) {

@@ -1,56 +1,62 @@
 <?php
 
-@session_start(); // for csrf token
+@session_start(); // for CSRF token
 
 global $rules;
 global $_FORM;
 
-// POST通信ならHTTP生データから$_FORMにフォームデータを読み出す。この時 $_POST のようにキー名が配列に自動変換されないものとする。
-// ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] であり $_FORM['hoge[1][2]'] でもある。
-// if ('POST'===@$_SERVER['REQUEST_METHOD']) {
-// 	$_FORM = \VD::getFormData();
-// }
+// POST通信ならHTTP生データから $_FORM にフォームデータを読み出す。これは $_POST のようにキー名が配列に自動変換されないものとする。
+// ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] = $_FORM['hoge[1][2]']
+if ('POST'===@$_SERVER['REQUEST_METHOD']) {
+	// global $_FORM;
+	$_FORM = \VD::readFlatPost();
+}
 
 if(!debug_backtrace()) {
 
 	if('validate'===@$_POST['mode']) {
 
-		// JSからのデータを取得
-		// $indata = file_get_contents('php://input');
-		// $validata = json_decode($indata, true);
-		$validata['formdata'] = unserialize(serialize($_POST)); // ディープコピー
-		if(@strlen(@$_GET['rules'])) {
-			$validata['rules'] = @$_GET['rules'];
-		} else {
-			// URLに rules クエリがなかったら致命的エラーに
-			$validata['fatal'] = 'Validy fatal error: rules not defined.';
-		}
+		// error_log(print_r($_POST,1));
+		error_log(print_r($_FORM,1));
 
-		// $validata['rules'] がファイル名として危険な文字が使われていないかチェックする
-		if (preg_match('/[^a-zA-Z0-9_\-]/', $validata['rules'])) {
-			$validata['fatal'] = 'Validy fatal error: rules contains invalid characters.';
-		} else {
-			// バリデートを実行する
-			$rules_file = __DIR__.'/rules/'.$validata['rules'].'.php';
-			if (file_exists($rules_file)) {
-				// ルール読み込み
-				include_once $rules_file;
+		// // JSからのデータを取得
+		// // $indata = file_get_contents('php://input');
+		// // $validata = json_decode($indata, true);
+		// $validata['formdata'] = unserialize(serialize($_POST)); // ディープコピー
+		// if(@strlen(@$_GET['rules'])) {
+		// 	$validata['rules'] = @$_GET['rules'];
+		// } else {
+		// 	// URLに rules クエリがなかったら致命的エラーに
+		// 	$validata['fatal'] = 'Validy fatal error: rules not defined.';
+		// }
 
-				// 値の前後トリム除去（全角などの空白文字も対象）
-				$formdata = $validata['formdata'];
-				foreach($formdata as $key=>$value) {
-					$formdata[$key] = preg_replace('/^\s+|\s+$/u', '', $value);
-				}
+		// // $validata['rules'] がファイル名として危険な文字が使われていないかチェックする
+		// if (preg_match('/[^a-zA-Z0-9_\-]/', $validata['rules'])) {
+		// 	$validata['fatal'] = 'Validy fatal error: rules contains invalid characters.';
+		// } else {
+		// 	// バリデートを実行する
+		// 	$rules_file = __DIR__.'/rules/'.$validata['rules'].'.php';
+		// 	if (file_exists($rules_file)) {
+		// 		// ルール読み込み
+		// 		include_once $rules_file;
 
-				// バリデーション実行
-				$errors = \VD::validate($formdata, @$formdata['target_name'], @$formdata['target_set']);
-				$validata['errors'] = array_merge(@$validata['errors']?:[], $errors);
-				$validata['formdata'] = $formdata;
+		// 		// 値の前後トリム除去（全角などの空白文字も対象）
+		// 		$formdata = $validata['formdata'];
+		// 		foreach($formdata as $key=>$value) {
+		// 			$formdata[$key] = preg_replace('/^\s+|\s+$/u', '', $value);
+		// 		}
 
-			} else {
-				$validata['fatal'] = 'Validy fatal error: rules not found.';
-			}
-		}
+		// 		// バリデーション実行
+		// 		$errors = \VD::validate($formdata, @$formdata['target_name'], @$formdata['target_set']);
+		// 		$validata['errors'] = array_merge(@$validata['errors']?:[], $errors);
+		// 		$validata['formdata'] = $formdata;
+
+		// 	} else {
+		// 		$validata['fatal'] = 'Validy fatal error: rules not found.';
+		// 	}
+		// }
+
+		$validata['fatal'] = '暫定!';
 
 		// json返す
 		header('Content-Type: application/json');
@@ -82,81 +88,82 @@ class VD
 	 * $errors = \VD::validate($formdata, 'age'); // 個別指定チェック
 	 * $errors = \VD::validate($formdata, 'zip2', 'zip1'); // 個別指定チェック＋使用ルール指定
 	 */
-	public static function validate(array &$formdata, string $target_name=null, string $target_set=null)
-	{
-		global $rules;
-		$errors = [];
+	// public static function validate(array &$formdata, string $target_name=null, string $target_set=null)
+	// {
+	// 	global $rules;
+	// 	$errors = [];
 
-		// 個別指定の場合
-		if($target_name) {
-			if(isset($rules[$target_set]) || isset($rules[$target_name])) {
-				// 要素名のままルールが定義されていればそれを実行
-				$value = @$formdata[$target_name];
-				$error = $rules[$target_set ?: $target_name]($target_name, $value, $formdata, $errors);
-				if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
-				$formdata[$target_name] = $value;
-			} else {
-				// なければ正規表現として定義されてるかもしれないので探して、マッチしたらそれを実行
-				foreach(array_keys($rules) as $regex_key) {
-					if('/'!==@$regex_key[0]) continue;
-					if(preg_match($regex_key, $target_set ?: $target_name, $matches)) {
-						$value = @$formdata[$target_name];
-						$error = $rules[$regex_key]($target_name, $value, $formdata, $errors, $matches);
-						if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
-						$formdata[$target_name] = $value;
-					}
-				}
-			}
-		}
-		// 全体チェックの場合
-		else {
-			foreach(array_keys($rules) as $rule_key) {
-				// ルールキーが正規表現でない場合
-				if('/'!==@$rule_key[0]) {
-					$target_name = $rule_key;
-					$value = @$formdata[$target_name];
-					$error = $rules[$rule_key]($target_name, $value, $formdata, $errors);
-					if(@strlen($error)) $errors[$target_name] = $error;
-					$formdata[$target_name] = $value;
-				}
-				// ルールキーが正規表現の場合、マッチする要素を実行
-				else {
-					$regex_key = $rule_key;
-					foreach(array_keys($formdata) as $target_name) {
-						if(preg_match($regex_key, $target_name, $matches)) {
-							$value = @$formdata[$target_name];
-							$error = $rules[$regex_key]($target_name, $value, $formdata, $errors, $matches);
-							if(@strlen($error)) $errors[$target_name] = $error;
-							$formdata[$target_name] = $value;
-						}
-					}
-				}
-			}
-		}
-		return $errors;
-	}
+	// 	// 個別指定の場合
+	// 	if($target_name) {
+	// 		if(isset($rules[$target_set]) || isset($rules[$target_name])) {
+	// 			// 要素名のままルールが定義されていればそれを実行
+	// 			$value = @$formdata[$target_name];
+	// 			$error = $rules[$target_set ?: $target_name]($target_name, $value, $formdata, $errors);
+	// 			if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
+	// 			$formdata[$target_name] = $value;
+	// 		} else {
+	// 			// なければ正規表現として定義されてるかもしれないので探して、マッチしたらそれを実行
+	// 			foreach(array_keys($rules) as $regex_key) {
+	// 				if('/'!==@$regex_key[0]) continue;
+	// 				if(preg_match($regex_key, $target_set ?: $target_name, $matches)) {
+	// 					$value = @$formdata[$target_name];
+	// 					$error = $rules[$regex_key]($target_name, $value, $formdata, $errors, $matches);
+	// 					if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
+	// 					$formdata[$target_name] = $value;
+	// 				}
+	// 			}
+	// 		}
+	// 	}
+	// 	// 全体チェックの場合
+	// 	else {
+	// 		foreach(array_keys($rules) as $rule_key) {
+	// 			// ルールキーが正規表現でない場合
+	// 			if('/'!==@$rule_key[0]) {
+	// 				$target_name = $rule_key;
+	// 				$value = @$formdata[$target_name];
+	// 				$error = $rules[$rule_key]($target_name, $value, $formdata, $errors);
+	// 				if(@strlen($error)) $errors[$target_name] = $error;
+	// 				$formdata[$target_name] = $value;
+	// 			}
+	// 			// ルールキーが正規表現の場合、マッチする要素を実行
+	// 			else {
+	// 				$regex_key = $rule_key;
+	// 				foreach(array_keys($formdata) as $target_name) {
+	// 					if(preg_match($regex_key, $target_name, $matches)) {
+	// 						$value = @$formdata[$target_name];
+	// 						$error = $rules[$regex_key]($target_name, $value, $formdata, $errors, $matches);
+	// 						if(@strlen($error)) $errors[$target_name] = $error;
+	// 						$formdata[$target_name] = $value;
+	// 					}
+	// 				}
+	// 			}
+	// 		}
+	// 	}
+	// 	return $errors;
+	// }
 
 	/**
-	 * Get formdata
+	 * Get flatted formdata
 	 * 
-	 * @return array $formdata フォームデータを連想配列で返す
+	 * @return array $flatted_formdata フラット化済みのフォームデータを返す
 	 * ---
 	 * ex.
-	 * $_FORM = \VD::getFormData();
+	 * $_FORM = \VD::readFlatPost();
 	 */
-	public static function getFormData()
+	public static function readFlatPost()
 	{
 		$rawInput = file_get_contents('php://input');
-		$formdata = [];
+		$flatted_formdata = [];
 		foreach (explode('&', $rawInput) as $pair) {
 			$keyValue = explode('=', $pair, 2);
 			if (count($keyValue) === 2) {
 				$key = urldecode($keyValue[0]);
 				$value = urldecode($keyValue[1]);
-				$formdata[$key] = $value;
+				$flatted_formdata[$key] = $value;
 			}
 		}
-		return $formdata;
+		error_log('!!!');
+		return $flatted_formdata;
 	}
 
 	/**
@@ -180,7 +187,7 @@ class VD
 	 * ex.
 	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token() ?>">
 	 */
-	public static function gen_csrf_token(string $form_slug='form')
+	public static function create_csrf_token(string $form_slug='form')
 	{
 		if(@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
 		$csrf_token = bin2hex(random_bytes(32));
@@ -382,4 +389,17 @@ class VD
 		return $result;
 	}
 
+}
+
+/**
+ * Show flated formdata & h()
+ * 
+ * like echo \VD::h(@$_FORM[$name]);
+ * ---
+ * ex.
+ * <input value="<?= VD('onamae') ?>">
+ */
+function VD($name) {
+	global $_FORM;
+	return \VD::h(@$_FORM[$name]);
 }
