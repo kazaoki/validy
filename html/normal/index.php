@@ -38,7 +38,7 @@
       <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('default') ?>">
       <dl>
         <dt>名前<sup>*</sup></dt>
-        <dd><input type="text" name="onamae[1][AA]['2']" value="<?= VD('onamae') ?>"></dd>
+        <dd><input type="text" name="onamae[1][AA]['AGE']['2']" value="<?= VD('onamae') ?>"></dd>
         <dt>年齢<sup>*</sup></dt>
         <dd><input type="text" name="age" value="<?= VD('age') ?>">才</dd>
         <dt>Eメール<sup>*</sup></dt>

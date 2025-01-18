@@ -198,8 +198,8 @@ class Validy {
 		// console.log(event);
 
 		// 送信データ用意
-		const body = (new FormData(this.form));
-		body.append('mode', 'validate');
+		const formdata = (new FormData(this.form));
+		formdata.append('__VD_AJAX_VALIDATE', '1');
 
 		// バリデーションPHPに送信
 		(async event=>{
@@ -207,29 +207,29 @@ class Validy {
 				this.validator_url,
 				{
 					method: 'POST',
-					body,
+					body: formdata,
 				}
 			)
 			.then(response => response.json())
-			.then(data => {
-				this.errors = data.errors;
-				this.values = data.values;
+			.then(vd_data => {
+				this.errors = vd_data.errors;
+				this.values = vd_data.values;
 
 				// this.is_processing = false;
-				// this.hook_run('validated', data); // hook
-				// this.result_proc(data);
-				// if(!data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
+				// this.hook_run('validated', vd_data); // hook
+				// this.result_proc(vd_data);
+				// if(!vd_data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
 				// エラーなければフォームsubmit実行
-				// if(!Object.keys(data.errors).length) this.form.submit();
+				// if(!Object.keys(vd_data.errors).length) this.form.submit();
 			})
 			.catch(error => {
 				console.log(this)
-				this.hook_run('error', body, error); // hook
+				this.hook_run('error', formdata, error); // hook
 				console.warn(error);
 			})
 			.finally(() => {
 				// this.is_processing = false;
-				// this.hook_run('after', data); // hook
+				// this.hook_run('after', vd_data); // hook
 				// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
 			});
 		})(event);
@@ -410,54 +410,54 @@ class Validy {
 	// }
 
 
-	// フォームデータをキーバリュー型にして返す
-	formdata() {
-		return Array.from(new FormData(this.form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
-	}
+	// // フォームデータをキーバリュー型にして返す
+	// formdata() {
+	// 	return Array.from(new FormData(this.form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
+	// }
 
-	// フォームデータを正しいデータ構造に直して返す
-	formdata_struct() {
-		const formData = new FormData(this.form);
-		const data = {};
-		for (const [name, value] of formData.entries()) {
-			// 単数の場合
-			if (!name.includes('[')) {
-				data[name] = value;
-				continue;
-			}
-			// 複数の場合（配列やオブジェクト）
-			const parts = name.replace(/[\]\'\"]/g, '').split('[');
-			let pointer = data;
-			for (let i = 0; i < parts.length; i++) {
-				const part = parts[i];
-				const next_data_type = (parts[i + 1] && parts[i + 1].match(/\D+/)) ? {} : [];
-				// 数値キーなら: [1]等
-				if (part.match(/^\d+$/)) {
-					const int_part = parseInt(part);
-					if (parts.length === i + 1) {
-						pointer[int_part] = value;
-					} else {
-						if (!pointer[int_part]) pointer[int_part] = next_data_type;
-						pointer = pointer[int_part];
-					}
-				}
-				// 文字キーなら: ['onamae']等
-				else if (part.length) {
-					if (parts.length === i + 1) {
-						pointer[part] = value;
-					} else {
-						if (!pointer[part]) pointer[part] = next_data_type;
-						pointer = pointer[part];
-					}
-				}
-				// 空配列なら: []
-				else {
-					pointer.push(value);
-				}
-			}
-		}
-		return data;
-	}
+	// // フォームデータを正しいデータ構造に直して返す
+	// formdata_struct() {
+	// 	const formData = new FormData(this.form);
+	// 	const data = {};
+	// 	for (const [name, value] of formData.entries()) {
+	// 		// 単数の場合
+	// 		if (!name.includes('[')) {
+	// 			data[name] = value;
+	// 			continue;
+	// 		}
+	// 		// 複数の場合（配列やオブジェクト）
+	// 		const parts = name.replace(/[\]\'\"]/g, '').split('[');
+	// 		let pointer = data;
+	// 		for (let i = 0; i < parts.length; i++) {
+	// 			const part = parts[i];
+	// 			const next_data_type = (parts[i + 1] && parts[i + 1].match(/\D+/)) ? {} : [];
+	// 			// 数値キーなら: [1]等
+	// 			if (part.match(/^\d+$/)) {
+	// 				const int_part = parseInt(part);
+	// 				if (parts.length === i + 1) {
+	// 					pointer[int_part] = value;
+	// 				} else {
+	// 					if (!pointer[int_part]) pointer[int_part] = next_data_type;
+	// 					pointer = pointer[int_part];
+	// 				}
+	// 			}
+	// 			// 文字キーなら: ['onamae']等
+	// 			else if (part.length) {
+	// 				if (parts.length === i + 1) {
+	// 					pointer[part] = value;
+	// 				} else {
+	// 					if (!pointer[part]) pointer[part] = next_data_type;
+	// 					pointer = pointer[part];
+	// 				}
+	// 			}
+	// 			// 空配列なら: []
+	// 			else {
+	// 				pointer.push(value);
+	// 			}
+	// 		}
+	// 	}
+	// 	return data;
+	// }
 
 
 

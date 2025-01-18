@@ -3,74 +3,87 @@
 @session_start(); // for CSRF token
 
 global $rules;
-global $_FORM;
+global $_POST_FLAT;
 
-// POST通信ならHTTP生データから $_FORM にフォームデータを読み出す。これは $_POST のようにキー名が配列に自動変換されないものとする。
-// ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] = $_FORM['hoge[1][2]']
-if ('POST'===@$_SERVER['REQUEST_METHOD']) {
-	// global $_FORM;
-	// $_FORM = \VD::readFlatPost();
-	$_FORM = \VD::flattenArray($_POST);
+// // POST通信なら $_POST からキーを平坦化（多次元→１次元）した $_POST_FLAT を用意。
+// // ※つまり <input name="hoge[1]['2']"> は $_POST['hgoge'][1]['2'] = $_POST_FLAT['hoge[1][\'2\']'] となる。
+// if ('POST'===@$_SERVER['REQUEST_METHOD']) {
+// 	$_flat_func = function($array, $prefix='') use(&$_flat_func) {
+// 		$result = [];
+// 		foreach ($array as $key => $value) {
+// 			$fullKey = $prefix==='' ? $key : $prefix.'['.$key.']';
+// 			if (is_array($value)) {
+// 				$result += $_flat_func($value, $fullKey);
+// 			} else {
+// 				$result[$fullKey] = $value;
+// 			}
+// 		}
+// 		return $result;
+// 	};
+// 	$_POST_FLAT = $_flat_func($_POST);
+// }
 
-}
+/**
+ * JSからのバリデーション開始
+ */
+if(!debug_backtrace()) { // require や include されてきた場合は無視
 
-if(!debug_backtrace()) {
-
-	if('validate'===@$_POST['mode']) {
-
-		// error_log(print_r($_POST,1));
-		error_log(print_r($_FORM,1));
-		error_log(print_r($_POST,1));
-
-		// // JSからのデータを取得
-		// // $indata = file_get_contents('php://input');
-		// // $validata = json_decode($indata, true);
-		// $validata['formdata'] = unserialize(serialize($_POST)); // ディープコピー
-		// if(@strlen(@$_GET['rules'])) {
-		// 	$validata['rules'] = @$_GET['rules'];
-		// } else {
-		// 	// URLに rules クエリがなかったら致命的エラーに
-		// 	$validata['fatal'] = 'Validy fatal error: rules not defined.';
-		// }
-
-		// // $validata['rules'] がファイル名として危険な文字が使われていないかチェックする
-		// if (preg_match('/[^a-zA-Z0-9_\-]/', $validata['rules'])) {
-		// 	$validata['fatal'] = 'Validy fatal error: rules contains invalid characters.';
-		// } else {
-		// 	// バリデートを実行する
-		// 	$rules_file = __DIR__.'/rules/'.$validata['rules'].'.php';
-		// 	if (file_exists($rules_file)) {
-		// 		// ルール読み込み
-		// 		include_once $rules_file;
-
-		// 		// 値の前後トリム除去（全角などの空白文字も対象）
-		// 		$formdata = $validata['formdata'];
-		// 		foreach($formdata as $key=>$value) {
-		// 			$formdata[$key] = preg_replace('/^\s+|\s+$/u', '', $value);
-		// 		}
-
-		// 		// バリデーション実行
-		// 		$errors = \VD::validate($formdata, @$formdata['target_name'], @$formdata['target_set']);
-		// 		$validata['errors'] = array_merge(@$validata['errors']?:[], $errors);
-		// 		$validata['formdata'] = $formdata;
-
-		// 	} else {
-		// 		$validata['fatal'] = 'Validy fatal error: rules not found.';
-		// 	}
-		// }
-
-		$validata['fatal'] = '暫定!';
-
-		// json返す
-		header('Content-Type: application/json');
-		echo json_encode($validata);
-		exit;
-	} else {
+	// JSからAjaxとしてのPOSTリクエストでなければ 400 エラーで終了
+	if(!@$_POST['__VD_AJAX_VALIDATE']) {
 		header('Content-Type: application/json');
 		http_response_code(400);
 		echo json_encode(['status'=>'error']);
 		exit;
 	}
+
+// error_log(print_r($_POST,1));
+// error_log(print_r($_POST_FLAT,1));
+
+	// JSからのデータを取得
+	$vd_data = [];
+	
+	// $indata = file_get_contents('php://input');
+	// $validata = json_decode($indata, true);
+	$vd_data['formdata'] = unserialize(serialize($_POST)); // ディープコピー
+	unset($vd_data['formdata']['__VD_AJAX_VALIDATE']);
+	if(@strlen(@$_GET['rules'])) {
+		$vd_data['rules'] = @$_GET['rules'];
+	} else {
+		// URLに rules クエリがなかったら致命的エラーに
+		$vd_data['fatal'] = 'Validy fatal error: rules not defined.';
+	}
+
+	// $vd_data['rules'] がファイル名として危険な文字が使われていないかチェックする
+	if (preg_match('/[^a-zA-Z0-9_\-]/', $vd_data['rules'])) {
+		$vd_data['fatal'] = 'Validy fatal error: rules contains invalid characters.';
+	} else {
+		// バリデートを実行する
+		$rules_file = __DIR__.'/rules/'.$vd_data['rules'].'.php';
+		if (file_exists($rules_file)) {
+			// ルール読み込み
+			include_once $rules_file;
+
+			// 値の前後トリム除去（全角などの空白文字も対象）
+			array_walk_recursive($vd_data['formdata'], function(&$item) {
+				$item = preg_replace('/^\s+|\s+$/u', '', $item);
+			});
+
+			// // バリデーション実行
+			// $errors = \VD::validate($formdata, @$formdata['target_name'], @$formdata['target_set']);
+			// $vd_data['errors'] = array_merge(@$vd_data['errors']?:[], $errors);
+			// $vd_data['formdata'] = $formdata;
+
+		} else {
+			$vd_data['fatal'] = 'Validy fatal error: rules not found.';
+		}
+	}
+
+	$vd_data['fatal'] = '暫定!';
+
+	// json返す
+	header('Content-Type: application/json');
+	echo json_encode($vd_data);
+	exit;
 }
 
 /**
@@ -151,7 +164,7 @@ class VD
 	 * @return array $flatted_formdata フラット化済みのフォームデータを返す
 	 * ---
 	 * ex.
-	 * $_FORM = \VD::readFlatPost();
+	 * $_POST_FLAT = \VD::readFlatPost();
 	 */
 	public static function readFlatPost()
 	{
@@ -169,34 +182,13 @@ class VD
 		return $flatted_formdata;
 	}
 
-	public static function flattenArray(array $array, string $prefix = ''): array {
-		$result = [];
-		foreach ($array as $key => $value) {
-			$fullKey = $prefix === '' ? $key : $prefix . '[' . $key . ']';
-			if (is_array($value)) {
-				// 再帰的に展開
-				$result += self::flattenArray($value, $fullKey);
-			} else {
-				// フラット化したキーと値をセット
-				$result[$fullKey] = $value;
-			}
-		}
-		return $result;
-	}
-	
-
-
-
-
-
-
 	/**
 	 * HTML escape
 	 * 
 	 * @param string $string エスケープしたい文字列
 	 * ---
 	 * ex.
-	 * <?= \VD::h($_FORM['onamae']) ?>
+	 * <?= \VD::h($_POST_FLAT['onamae']) ?>
 	 */
 	public static function h(string|null $string)
 	{
@@ -225,7 +217,7 @@ class VD
 	 * @param string $csrf_token フォームから送られてきたトークン
 	 * ---
 	 * ex.
-	 * if(\VD::check_csrf_token($_FORM['_csrf'], 'contact')) die('CSRF token is invalid');
+	 * if(\VD::check_csrf_token($_POST_FLAT['_csrf'], 'contact')) die('CSRF token is invalid');
 	 */
 	public static function check_csrf_token(string $csrf_token, string $form_slug='form')
 	{
@@ -238,7 +230,7 @@ class VD
 	 * @param array $form フォームデータ
 	 * ---
 	 * ex.
-	 * <?= \VD::hiddens($_FORM) ?>
+	 * <?= \VD::hiddens($_POST_FLAT) ?>
 	 */
 	public static function hiddens(array $form)
 	{
@@ -263,7 +255,7 @@ class VD
 	 * @param string フォーム値
 	 * ---
 	 * ex.
-	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_FORM['hoge']) ?>>
+	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_POST_FLAT['hoge']) ?>>
 	 */
 	public static function checked(string $display_data, string $form_data)
 	{
@@ -278,8 +270,8 @@ class VD
 	 * ---
 	 * ex.
 	 * <select name="hoge">
-	 *   <option value="1"<?= \VD::selected(1, $_FORM['hoge']) ?>>1</option>
-	 *   <option value="2"<?= \VD::selected(2, $_FORM['hoge']) ?>>2</option>
+	 *   <option value="1"<?= \VD::selected(1, $_POST_FLAT['hoge']) ?>>1</option>
+	 *   <option value="2"<?= \VD::selected(2, $_POST_FLAT['hoge']) ?>>2</option>
 	 * </select>
 	 */
 	public static function selected(string $display_data, string $form_data)
@@ -418,12 +410,12 @@ class VD
 /**
  * Show flated formdata & h()
  * 
- * like echo \VD::h(@$_FORM[$name]);
+ * like echo \VD::h(@$_POST_FLAT[$name]);
  * ---
  * ex.
  * <input value="<?= VD('onamae') ?>">
  */
 function VD($name) {
-	global $_FORM;
-	return \VD::h(@$_FORM[$name]);
+	global $_POST_FLAT;
+	return \VD::h(@$_POST_FLAT[$name]);
 }
