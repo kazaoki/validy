@@ -9,7 +9,9 @@ global $_FORM;
 // ※つまり <input name="hoge[1][2]"> は $_POST['hgoge']['1']['2'] = $_FORM['hoge[1][2]']
 if ('POST'===@$_SERVER['REQUEST_METHOD']) {
 	// global $_FORM;
-	$_FORM = \VD::readFlatPost();
+	// $_FORM = \VD::readFlatPost();
+	$_FORM = \VD::flattenArray($_POST);
+
 }
 
 if(!debug_backtrace()) {
@@ -18,6 +20,7 @@ if(!debug_backtrace()) {
 
 		// error_log(print_r($_POST,1));
 		error_log(print_r($_FORM,1));
+		error_log(print_r($_POST,1));
 
 		// // JSからのデータを取得
 		// // $indata = file_get_contents('php://input');
@@ -165,6 +168,27 @@ class VD
 		error_log('!!!');
 		return $flatted_formdata;
 	}
+
+	public static function flattenArray(array $array, string $prefix = ''): array {
+		$result = [];
+		foreach ($array as $key => $value) {
+			$fullKey = $prefix === '' ? $key : $prefix . '[' . $key . ']';
+			if (is_array($value)) {
+				// 再帰的に展開
+				$result += self::flattenArray($value, $fullKey);
+			} else {
+				// フラット化したキーと値をセット
+				$result[$fullKey] = $value;
+			}
+		}
+		return $result;
+	}
+	
+
+
+
+
+
 
 	/**
 	 * HTML escape
