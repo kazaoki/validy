@@ -6,8 +6,9 @@ global $rules;
 $rules = [];
 
 // 名前
-$rules['name'] = function (&$value)
+$rules['onamae'] = function (&$value)
 {
+	$value = \VD::to_zen($value);
 	if(!@strlen($value)) {
 		return 'お名前を入力してください。';
 	}

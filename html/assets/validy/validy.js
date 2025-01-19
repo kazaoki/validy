@@ -100,18 +100,18 @@ class Validy {
 			event.preventDefault();
 			event.stopPropagation();
 
-			// // submit 実行中なら何もしない
-			// if (this.is_submiting) return;
-			// this.is_submiting = true;
+
+// console.dir(this.formdata());
+// console.dir(this.formdata_struct());
+// console.dir(JSON.stringify(this.formdata_struct()));
+// return;
 
 			// バリデーション実行
-			this.validation(event);
+			if(!this.validation(event)) return;
 
 			// エラーなければフォーム送信
 			if(!Object.keys(this.errors||{}).length) {
 				this.form.submit();
-			// } else {
-				// this.is_submiting = false;
 			}
 		});
 
@@ -193,13 +193,39 @@ class Validy {
 		if(event.target.is_validing) return;
 		event.target.is_validing = true;
 
-		// console.log('!VALIDATION!');
-		// console.log(event.target.is_validing);
-		// console.log(event);
-
 		// 送信データ用意
-		const formdata = (new FormData(this.form));
-		formdata.append('__VD_AJAX_VALIDATE', '1');
+		// const formdata = (new FormData(this.form));
+		const body = new FormData();
+		body.append('mode', 'ajax-validate');
+		body.append('encoded_formdata', this.encoded_formdata());
+		// body.append('is_submit', 'submit'===event.type);
+		body.append('groups', JSON.stringify({
+			// TODO: ちゃんとまとめる。とりま暫定。
+			zip:       ['zip1', 'zip2'],
+			user_name: ["user[1]['name']", "user[2]['name']"],
+			user_age:  ["user[1]['age']", "user[2]['age']"]
+		}));
+
+
+
+		// if('submit'===event.type) {
+		// 	// 全体送信時
+		// 	formdata.append('__VD_IS_SUBMIT', 1);
+		// } else {
+		// 	// 個別送信時
+		// 	formdata.append('__VD_TARGET_NAME', event.target.name);
+		// 	const group = event.target.getAttribute('data-validy-group')
+		// 	if(group && group.length) {
+		// 		body.append('__VD_TARGET_GROUP', group);
+		// 		// // TODO: 各グループの対応する要素名をまとめたJSONも渡す
+		// 		// ex.
+		// 		// body.append('VD_GROUPS', JSON.stringify({
+		// 		// 	zip:       ['zip1', 'zip2'],
+		// 		// 	user_name: ["user[1]['name']", "user[2]['name']"],
+		// 		// 	user_age:  ["user[1]['age']", "user[2]['age']"]
+		// 		// }));
+		// 	}
+		// }
 
 		// バリデーションPHPに送信
 		(async event=>{
@@ -207,28 +233,25 @@ class Validy {
 				this.validator_url,
 				{
 					method: 'POST',
-					body: formdata,
+					body,
 				}
 			)
 			.then(response => response.json())
 			.then(vd_data => {
-				this.errors = vd_data.errors;
-				this.values = vd_data.values;
 
-				// this.is_processing = false;
+				if(vd_data.fatal) {
+					console.error('Validy PHP: ',vd_data.fatal);
+					return false;
+				}
 				// this.hook_run('validated', vd_data); // hook
-				// this.result_proc(vd_data);
-				// if(!vd_data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
-				// エラーなければフォームsubmit実行
-				// if(!Object.keys(vd_data.errors).length) this.form.submit();
+				this.errors = vd_data.errors;
+				this.formdata = vd_data.formdata;
 			})
 			.catch(error => {
-				console.log(this)
-				this.hook_run('error', formdata, error); // hook
+				this.hook_run('error', this.formdata, error); // hook
 				console.warn(error);
 			})
 			.finally(() => {
-				// this.is_processing = false;
 				// this.hook_run('after', vd_data); // hook
 				// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
 			});
@@ -236,9 +259,11 @@ class Validy {
 
 		// 入力値の反映
 		// TODO:
+		console.dir(this.formdata);
 
-		// エラー表示の反映
-		// TODO:
+		// // エラー表示の反映
+		// // TODO:
+		// console.dir(this.errors);
 
 		// アイテムごとの処理中スイッチを無効に
 		event.target.is_validing = false;
@@ -314,7 +339,7 @@ class Validy {
 	// // PHPからのバリデーション結果を処理する関数
 	// result_proc(data) {
 	// 	// 致命的エラーがあればコンソールに出力
-	// 	if(data.fatal) console.error('validy PHP: ',data.fatal);
+	// 	if(data.fatal) console.error('Validy PHP: ',data.fatal);
 
 	// 	// 返ってきたフォームデータが更新されているようであればフォーム要素に反映
 	// 	if(data.formdata) {
@@ -410,12 +435,34 @@ class Validy {
 	// }
 
 
+	// フォームデータを application/x-www-form-urlencoded データ形式に変換
+	// TODO: ファイル要素の場合はサイズやファイル名等の情報を追加すること。
+	encoded_formdata() {
+		const formdata = new FormData(this.form);
+		const params = new URLSearchParams();
+		formdata.forEach((value, key) => {
+			params.append(key, value);
+		});
+		return params.toString();
+	}
+
 	// // フォームデータをキーバリュー型にして返す
-	// formdata() {
-	// 	return Array.from(new FormData(this.form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
+	// formdata_flat() {
+	// 	// return Array.from(new FormData(this.form)).reduce((obj, [key, value]) => { obj[key] = value; return obj; }, {});
+	// 	const obj = {};
+	// 	const formData = new FormData(this.form);
+	// 	formData.forEach((value, key) => {
+	// 		// 同じキーが複数ある場合は配列にする
+	// 		if (obj[key]) {
+	// 			obj[key] = Array.isArray(obj[key]) ? [...obj[key], value] : [obj[key], value];
+	// 		} else {
+	// 			obj[key] = value;
+	// 		}
+	// 	});
+	// 	return obj;
 	// }
 
-	// // フォームデータを正しいデータ構造に直して返す
+	// // フォームデータをオブジェクト構造の変数にして返す
 	// formdata_struct() {
 	// 	const formData = new FormData(this.form);
 	// 	const data = {};
@@ -426,7 +473,7 @@ class Validy {
 	// 			continue;
 	// 		}
 	// 		// 複数の場合（配列やオブジェクト）
-	// 		const parts = name.replace(/[\]\'\"]/g, '').split('[');
+	// 		const parts = name.replace(/[\]]/g, '').split('[');
 	// 		let pointer = data;
 	// 		for (let i = 0; i < parts.length; i++) {
 	// 			const part = parts[i];
@@ -459,11 +506,6 @@ class Validy {
 	// 	return data;
 	// }
 
-
-
-
-
-
 	// フック関数定義
 	hook_run(hook, data, option) {
 		const func = this.hooks[hook];
@@ -471,7 +513,7 @@ class Validy {
 			const result = eval(`(${func})`)(data);
 			if(result) data = result;
 		}
-		if('error'===hook) console.error('validy PHP: ', option, data);
+		if('error'===hook) console.error('Validy PHP: ', option, data);
 		return data;
 	}
 

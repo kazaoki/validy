@@ -34,20 +34,28 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form action="send.php" data-validy="/assets/validy/validy.php?rules=default" method="post">
-      <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('default') ?>">
+    <form action="send.php" data-validy="/assets/validy/validy.php?rules=normal" method="post">
+      <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('normal') ?>">
       <dl>
         <dt>名前<sup>*</sup></dt>
-        <dd><input type="text" name="onamae[1][AA]['AGE']['2']" value="<?= VD('onamae') ?>"></dd>
+        <dd><input type="text" name="onamae" value="<?= VD('onamae') ?>"></dd>
         <dt>年齢<sup>*</sup></dt>
         <dd><input type="text" name="age" value="<?= VD('age') ?>">才</dd>
         <dt>Eメール<sup>*</sup></dt>
         <dd><input type="text" name="email" value="<?= VD('email') ?>"></dd>
         <dt>郵便番号<sup>*</sup></dt>
-        <dd data-validy>
+        <dd data-validy-state="zip">
           <input type="text" name="zip1" value="<?= VD('zip1') ?>" data-validy-group="zip"> -
           <input type="text" name="zip2" value="<?= VD('zip2') ?>" data-validy-group="zip">
         </dd>
+        <dt>色</dt>
+        <dd data-validy-state="colors">
+          <label><input type="checkbox" name="colors[]" value="赤"<?= \VD::checked('赤', @$_POST['colors']) ?>" data-validy-group="colors">赤</label>
+          <label><input type="checkbox" name="colors[]" value="青"<?= \VD::checked('青', @$_POST['colors']) ?>" data-validy-group="colors">青</label>
+          <label><input type="checkbox" name="colors[]" value="黄"<?= \VD::checked('黄', @$_POST['colors']) ?>" data-validy-group="colors">黄</label>
+        </dd>
+        <dt>memo</dt>
+        <dd><input type="text" name="memo[1][AA]['AGE']['2']" value="<?= VD("memo[1][AA]['AGE']['2']") ?>"></dd>
       </dl>
       <button type="submit">送信</button>
     </form>
