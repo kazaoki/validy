@@ -54,7 +54,7 @@ if(!debug_backtrace()) { // require や include されてきた場合は無視
 
 		// 受信データのデコード/パース
 		parse_str(@$_POST['encoded_formdata'], $formdata);
-		$groups = json_decode(@$_POST['groups'], true);
+		$groups = json_decode(@$formdata['__VD_GROUPS']?:'', true);
 
 		// バリデートを実行する
 		$rules_file = __DIR__.'/rules/'.$vd_data['rules'].'.php';
@@ -116,14 +116,15 @@ class VD
 		$errors = [];
 
 		foreach(array_keys($rules) as $rule_key) {
-			// $value = null;
-			// $values = null;
 			if(isset($groups[$rule_key]) && is_array($groups[$rule_key])) {
 				// グループ指定
+				$values = [];
 				foreach ($groups[$rule_key] as $key) {
-					$values[$key] = &$formdata[$key];
+					$raw_key = preg_replace('/\[.*$/', '', $key); // `[`以降を削除
+					if(!isset($values[$raw_key])) $values[$raw_key] = &$formdata[$raw_key];
 				}
 				$errors[$rule_key] = $rules[$rule_key]($values);
+				
 			} else {
 				// 単独指定
 				$value = &$formdata[$rule_key];
@@ -131,8 +132,8 @@ class VD
 			}
 		}
 
-error_log(print_r($formdata, true));
-error_log(print_r($errors, true));
+// error_log(print_r($formdata, true));
+// error_log(print_r($errors, true));
 
 
 	// 	// 個別指定の場合

@@ -37,3 +37,9 @@ $rules['zip'] = function (&$values)
 	$values['zip2'] = \VD::to_han($values['zip2']);
 	if(!($values['zip1'] && $values['zip2'])) return '郵便番号を入力してください。';
 };
+
+// 色（グループ）
+$rules['colors'] = function (&$values)
+{
+	if(!count((array)$values['colors'])) return '色を１つ以上選択してください。';
+};

@@ -193,20 +193,47 @@ class Validy {
 		if(event.target.is_validing) return;
 		event.target.is_validing = true;
 
+		// hiddenにてグループまとめた要素を用意
+		let groups_element = this.form.querySelector('[name=__VD_GROUPS]');
+		if(!groups_element) {
+			groups_element = document.createElement('input');
+			groups_element.type = 'hidden';
+			groups_element.name = '__VD_GROUPS';
+			this.form.appendChild(groups_element);
+		}
+		const groups = {};
+		// console.log(this.form)
+		this.form.querySelectorAll('[data-validy-group]').forEach(element=>{
+			
+			const group_name = element.getAttribute('data-validy-group');
+			
+			if(group_name in groups) {
+				groups[group_name].push(element.name);
+			} else {
+				groups[group_name] = [element.name];
+			}
+			
+			// console.log(element.name)
+			// if(groups[])
+		});
+		console.log(groups)
+		groups_element.value = JSON.stringify(groups);
+
+
 		// 送信データ用意
 		// const formdata = (new FormData(this.form));
 		const body = new FormData();
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
 		// body.append('is_submit', 'submit'===event.type);
-		body.append('groups', JSON.stringify({
-			// TODO: ちゃんとまとめる。とりま暫定。
-			zip:       ['zip1', 'zip2'],
-			user_name: ["user[1]['name']", "user[2]['name']"],
-			user_age:  ["user[1]['age']", "user[2]['age']"]
-		}));
 
-
+		
+		// body.append('groups', JSON.stringify({
+		// 	// TODO: ちゃんとまとめる。とりま暫定。
+		// 	zip:       ['zip1', 'zip2'],
+		// 	user_name: ["user[1]['name']", "user[2]['name']"],
+		// 	user_age:  ["user[1]['age']", "user[2]['age']"]
+		// }));
 
 		// if('submit'===event.type) {
 		// 	// 全体送信時
@@ -227,46 +254,58 @@ class Validy {
 		// 	}
 		// }
 
-		// バリデーションPHPに送信
-		(async event=>{
-			await fetch(
-				this.validator_url,
-				{
-					method: 'POST',
-					body,
-				}
-			)
-			.then(response => response.json())
-			.then(vd_data => {
+		fetch(
+			this.validator_url,
+			{
+				method: 'POST',
+				body,
+			}
+		)
+		.then(response => response.json())
+		.then(vd_data => {
 
-				if(vd_data.fatal) {
-					console.error('Validy PHP: ',vd_data.fatal);
-					return false;
-				}
-				// this.hook_run('validated', vd_data); // hook
-				this.errors = vd_data.errors;
-				this.formdata = vd_data.formdata;
-			})
-			.catch(error => {
-				this.hook_run('error', this.formdata, error); // hook
-				console.warn(error);
-			})
-			.finally(() => {
-				// this.hook_run('after', vd_data); // hook
-				// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
-			});
-		})(event);
+			if(vd_data.fatal) {
+				console.error('Validy PHP: ',vd_data.fatal);
+				return false;
+			}
+			// this.hook_run('validated', vd_data); // hook
+			this.errors = vd_data.errors;
+			this.formdata = vd_data.formdata;
+		})
+		.catch(error => {
+			this.hook_run('error', this.formdata, error); // hook
+			console.warn(error);
+		})
+		.finally(() => {
 
-		// 入力値の反映
-		// TODO:
-		console.dir(this.formdata);
+			// 入力値の反映
+			// TODO:
+			console.dir(this.formdata);
+			if(this.formdata) {
+				Object.entries(this.formdata).forEach(([key, value]) => {
+					const target = this.form.querySelector(`[name="${key}"]`);
+					if(target) {
+						target.value = value;
+						target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
 
-		// // エラー表示の反映
-		// // TODO:
-		// console.dir(this.errors);
 
-		// アイテムごとの処理中スイッチを無効に
-		event.target.is_validing = false;
+						// TODO: selectやrajioにも対応すること
+					}
+				});
+			}
+
+			// // エラー表示の反映
+			// // TODO:
+			console.dir(this.errors);
+	
+			// アイテムごとの処理中スイッチを無効に
+			event.target.is_validing = false;
+
+			// this.hook_run('after', vd_data); // hook
+			// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
+			// console.log(111)
+
+		})
 
 		return;
 	}
