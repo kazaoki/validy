@@ -43,3 +43,9 @@ $rules['colors'] = function (&$values)
 {
 	if(!count((array)$values['colors'])) return '色を１つ以上選択してください。';
 };
+
+// 色２（グループなし）
+$rules['colors2'] = function (&$value)
+{
+	if(!count((array)$value)) return '色２を１つ以上選択してください。';
+};

@@ -100,6 +100,8 @@ class Validy {
 			event.preventDefault();
 			event.stopPropagation();
 
+			// 要素ごとのバリデーションが実行中のものがあれば何もしない
+			if(Array.from(this.form.querySelectorAll('[name]:not([type=hidden])')).some(element=>element.is_validing)) return;
 
 // console.dir(this.formdata());
 // console.dir(this.formdata_struct());
@@ -202,58 +204,23 @@ class Validy {
 			this.form.appendChild(groups_element);
 		}
 		const groups = {};
-		// console.log(this.form)
 		this.form.querySelectorAll('[data-validy-group]').forEach(element=>{
-			
 			const group_name = element.getAttribute('data-validy-group');
-			
 			if(group_name in groups) {
 				groups[group_name].push(element.name);
 			} else {
 				groups[group_name] = [element.name];
 			}
-			
-			// console.log(element.name)
-			// if(groups[])
 		});
 		console.log(groups)
 		groups_element.value = JSON.stringify(groups);
 
-
 		// 送信データ用意
-		// const formdata = (new FormData(this.form));
 		const body = new FormData();
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
-		// body.append('is_submit', 'submit'===event.type);
 
-		
-		// body.append('groups', JSON.stringify({
-		// 	// TODO: ちゃんとまとめる。とりま暫定。
-		// 	zip:       ['zip1', 'zip2'],
-		// 	user_name: ["user[1]['name']", "user[2]['name']"],
-		// 	user_age:  ["user[1]['age']", "user[2]['age']"]
-		// }));
-
-		// if('submit'===event.type) {
-		// 	// 全体送信時
-		// 	formdata.append('__VD_IS_SUBMIT', 1);
-		// } else {
-		// 	// 個別送信時
-		// 	formdata.append('__VD_TARGET_NAME', event.target.name);
-		// 	const group = event.target.getAttribute('data-validy-group')
-		// 	if(group && group.length) {
-		// 		body.append('__VD_TARGET_GROUP', group);
-		// 		// // TODO: 各グループの対応する要素名をまとめたJSONも渡す
-		// 		// ex.
-		// 		// body.append('VD_GROUPS', JSON.stringify({
-		// 		// 	zip:       ['zip1', 'zip2'],
-		// 		// 	user_name: ["user[1]['name']", "user[2]['name']"],
-		// 		// 	user_age:  ["user[1]['age']", "user[2]['age']"]
-		// 		// }));
-		// 	}
-		// }
-
+		// バリデーションPHPに送信
 		fetch(
 			this.validator_url,
 			{
@@ -263,7 +230,6 @@ class Validy {
 		)
 		.then(response => response.json())
 		.then(vd_data => {
-
 			if(vd_data.fatal) {
 				console.error('Validy PHP: ',vd_data.fatal);
 				return false;

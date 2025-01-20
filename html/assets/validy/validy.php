@@ -83,6 +83,7 @@ if(!debug_backtrace()) { // require や include されてきた場合は無視
 // $vd_data['fatal'] = '暫定!';
 // error_log(print_r($vd_data,1));
 
+// sleep(1); // テスト用に1秒待つ
 
 	header('Content-Type: application/json');
 	echo json_encode($vd_data);

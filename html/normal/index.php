@@ -48,11 +48,17 @@
           <input type="text" name="zip1" value="<?= VD('zip1') ?>" data-validy-group="zip"> -
           <input type="text" name="zip2" value="<?= VD('zip2') ?>" data-validy-group="zip">
         </dd>
-        <dt>色</dt>
+        <dt>色１（グループ）</dt>
         <dd data-validy-state="colors">
           <label><input type="checkbox" name="colors[]" value="赤"<?= \VD::checked('赤', @$_POST['colors']) ?>" data-validy-group="colors">赤</label>
           <label><input type="checkbox" name="colors[]" value="青"<?= \VD::checked('青', @$_POST['colors']) ?>" data-validy-group="colors">青</label>
           <label><input type="checkbox" name="colors[]" value="黄"<?= \VD::checked('黄', @$_POST['colors']) ?>" data-validy-group="colors">黄</label>
+        </dd>
+        <dt>色２（グループなし）</dt>
+        <dd data-validy-state="colors2[]">
+          <label><input type="checkbox" name="colors2[]" value="緑"<?= \VD::checked('緑', @$_POST['colors2']) ?>">緑</label>
+          <label><input type="checkbox" name="colors2[]" value="紫"<?= \VD::checked('紫', @$_POST['colors2']) ?>">紫</label>
+          <label><input type="checkbox" name="colors2[]" value="茶"<?= \VD::checked('茶', @$_POST['colors2']) ?>">茶</label>
         </dd>
         <dt>memo</dt>
         <dd><input type="text" name="memo[1][AA]['AGE']['2']" value="<?= VD("memo[1][AA]['AGE']['2']") ?>"></dd>
