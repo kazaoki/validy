@@ -5,6 +5,8 @@ global $errors;
 global $rules;
 $rules = [];
 
+// ルールキーは[]や[xxx]を含めない
+
 // 名前
 $rules['onamae'] = function (&$value)
 {
@@ -48,4 +50,17 @@ $rules['colors'] = function (&$values)
 $rules['colors2'] = function (&$value)
 {
 	if(!count((array)$value)) return '色２を１つ以上選択してください。';
+};
+
+$rules['zip'] = function(&$values, $name, &$formdata, &$errors)
+{
+	// $values = ['zip1[1]' => '123', 'zip2[1]' => '456'];
+	// $name = 'zip[1]';
+	// 
+	// 
+	// 
+	// 
+	// 
+	// 
+	return 'ここにまとめたエラーを';
 };
