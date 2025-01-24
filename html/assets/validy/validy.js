@@ -54,7 +54,7 @@ class Validy {
 	setup() {
 
 		// 親要素が <dd><td><div> のどれかになるまで辿る関数
-		const func_find_closest_parent = (element, parent_tag_string) => {
+		const closest_parent = (element, parent_tag_string) => {
 			const tags= (parent_tag_string || VALIDY_ERROR_PARENT_TAG).toUpperCase().split(/\W+/);
 			while (element && !tags.includes(element.tagName)) {
 				element = element.parentElement;
@@ -62,32 +62,26 @@ class Validy {
 			return element;
 		}
 
-		// エラータグの用意（手動で用意されているものはそれ使う）
-		// this.form.querySelectorAll('[data-validy-use] [name]').forEach(element=>{
-		this.form.querySelectorAll('[data-validy-use]').forEach(element=>{
-		// this.form.querySelectorAll('[name]:not([data-validy-use])').forEach(element=>{
-			console.log(element);
-		})
-
-		const elements = [...document.querySelectorAll('[data-validy-use]')].filter(el => el.querySelector('[name]'));
-		console.log({elements});
-
-
-		// TODO: ここからエラーを入れるやつ
-
-		// this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
-		// 	const key = element.getAttribute('data-validy-group') || element.getAttribute('name');
-		// 	if(!this.form.querySelector(`[data-validy-error="${key}"]`)) {
-		// 		const error_element = document.createElement('div');
-		// 		error_element.setAttribute('data-validy-error', key);
-		// 		const parent = func_find_closest_parent(element, this.error_parent_block_tag);
-		// 		if(parent) {
-		// 			parent.appendChild(error_element);
-		// 		} else {
-		// 			element.insertAdjacentElement('afterend', error_element); // なければその要素のすぐ次に追加
-		// 		}
-		// 	}
-		// });
+		// エラータグの自動用意（手動で用意されているものはそれ使う）
+		const target_elements = [
+			...[...this.form.querySelectorAll('[name]:not([type=hidden]')].filter(el=>!el.closest('[data-validy-use]')), // 通常要素
+			...this.form.querySelectorAll('[data-validy-use]'), // data-validy-use で囲まれた要素は親タグが代表
+		];
+		target_elements.forEach(element=>{
+			const name = element.getAttribute('name')
+				? element.name
+				: element.getAttribute('data-validy-use')
+			;
+			if(this.form.querySelector(`[data-validy-error="${name}"]`)) return;
+			const error_element = document.createElement('div');
+			error_element.setAttribute('data-validy-error', name);
+			const parent = closest_parent(element, this.error_parent_block_tag);
+			if(parent) {
+				parent.appendChild(error_element);
+			} else {
+				element.insertAdjacentElement('afterend', error_element); // なければその要素のすぐ次に追加
+			}
+		});
 
 		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
