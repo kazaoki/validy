@@ -2,8 +2,8 @@
 
 @session_start(); // for CSRF token
 
-global $rules;
-global $_POST_FLAT;
+// global $rules;
+// global $_POST_FLAT;
 
 // // POST通信なら $_POST からキーを平坦化（多次元→１次元）した $_POST_FLAT を用意。
 // // ※つまり <input name="hoge[1]['2']"> は $_POST['hgoge'][1]['2'] = $_POST_FLAT['hoge[1][\'2\']'] となる。
@@ -36,7 +36,7 @@ if(!debug_backtrace()) { // require や include されてきた場合は無視
 		exit;
 	}
 
-// error_log(print_r($_POST,1));
+error_log(print_r($_POST,1));
 // error_log(print_r($_POST_FLAT,1));
 
 	// JSからのデータを取得
