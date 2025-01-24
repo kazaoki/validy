@@ -195,25 +195,25 @@ class Validy {
 		if(event.target.is_validing) return;
 		event.target.is_validing = true;
 
-		// hiddenにてグループまとめた要素を用意
-		let groups_element = this.form.querySelector('[name=__VD_GROUPS]');
-		if(!groups_element) {
-			groups_element = document.createElement('input');
-			groups_element.type = 'hidden';
-			groups_element.name = '__VD_GROUPS';
-			this.form.appendChild(groups_element);
+		// hiddenにてuseをまとめた要素を用意
+		let uses_element = this.form.querySelector('[name=__VD_USES]');
+		if(!uses_element) {
+			uses_element = document.createElement('input');
+			uses_element.type = 'hidden';
+			uses_element.name = '__VD_USES';
+			this.form.appendChild(uses_element);
 		}
-		const groups = {};
-		this.form.querySelectorAll('[data-validy-group]').forEach(element=>{
-			const group_name = element.getAttribute('data-validy-group');
-			if(group_name in groups) {
-				groups[group_name].push(element.name);
+		const uses = {};
+		this.form.querySelectorAll('[data-validy-use]').forEach(element=>{
+			const use_name = element.getAttribute('data-validy-use');
+			if (element.children.length) {
+				if(!uses[use_name]) uses[use_name] = [];
+				element.querySelectorAll('[name]').forEach(child => uses[use_name].push(child.name));
 			} else {
-				groups[group_name] = [element.name];
+				uses[use_name] = [element.name];
 			}
 		});
-		console.log(groups)
-		groups_element.value = JSON.stringify(groups);
+		uses_element.value = JSON.stringify(uses);
 
 		// 送信データ用意
 		const body = new FormData();

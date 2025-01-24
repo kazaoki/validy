@@ -29,7 +29,7 @@
 
   <main>
     <?php include __DIR__.'/../navi.php' ?>
-    <?php include __DIR__.'/../debug.php' ?>
+    <?php # include __DIR__.'/../debug.php' ?>
     <h1>Validy test</h1>
     <hr>
     <h2>標準フォーム</h2>
@@ -39,6 +39,13 @@
       <div>
         お名前
         <input name="onamae" type="text" value="<?= VD('onamae') ?>">
+      </div>
+      <div>
+        郵便番号
+        <div data-validy-use="zip">
+          <input name="zip1" type="text" value="<?= VD('zip1') ?>"> -
+          <input name="zip2" type="text" value="<?= VD('zip2') ?>">
+        </div>
       </div>
       <button>送信</button>
     </form>
