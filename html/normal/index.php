@@ -42,10 +42,16 @@
       </div>
       <div>
         郵便番号
-        <div data-validy-use="zip">
-          <input name="zip1" type="text" value="<?= VD('zip1') ?>"> -
-          <input name="zip2" type="text" value="<?= VD('zip2') ?>">
-        </div>
+        <span data-validy-use="zip">
+          <input name="zip1" type="text" value="<?= VD('zip1') ?>" size="3"> -
+          <input name="zip2" type="text" value="<?= VD('zip2') ?>" size="3">
+        </span>
+      </div>
+      <div data-validy-use="words">
+        ワード
+        <input name="words[1]" type="text" value="<?= VD('words[1]') ?>" size="5">
+        <input name="words[2]" type="text" value="<?= VD('words[2]') ?>" size="5">
+        <input name="words[3]" type="text" value="<?= VD('words[3]') ?>" size="5">
       </div>
       <button>送信</button>
     </form>

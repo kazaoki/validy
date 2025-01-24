@@ -63,19 +63,31 @@ class Validy {
 		}
 
 		// エラータグの用意（手動で用意されているものはそれ使う）
-		this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
-			const key = element.getAttribute('data-validy-group') || element.getAttribute('name');
-			if(!this.form.querySelector(`[data-validy-error="${key}"]`)) {
-				const error_element = document.createElement('div');
-				error_element.setAttribute('data-validy-error', key);
-				const parent = func_find_closest_parent(element, this.error_parent_block_tag);
-				if(parent) {
-					parent.appendChild(error_element);
-				} else {
-					element.insertAdjacentElement('afterend', error_element); // なければその要素のすぐ次に追加
-				}
-			}
-		});
+		// this.form.querySelectorAll('[data-validy-use] [name]').forEach(element=>{
+		this.form.querySelectorAll('[data-validy-use]').forEach(element=>{
+		// this.form.querySelectorAll('[name]:not([data-validy-use])').forEach(element=>{
+			console.log(element);
+		})
+
+		const elements = [...document.querySelectorAll('[data-validy-use]')].filter(el => el.querySelector('[name]'));
+		console.log({elements});
+
+
+		// TODO: ここからエラーを入れるやつ
+
+		// this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
+		// 	const key = element.getAttribute('data-validy-group') || element.getAttribute('name');
+		// 	if(!this.form.querySelector(`[data-validy-error="${key}"]`)) {
+		// 		const error_element = document.createElement('div');
+		// 		error_element.setAttribute('data-validy-error', key);
+		// 		const parent = func_find_closest_parent(element, this.error_parent_block_tag);
+		// 		if(parent) {
+		// 			parent.appendChild(error_element);
+		// 		} else {
+		// 			element.insertAdjacentElement('afterend', error_element); // なければその要素のすぐ次に追加
+		// 		}
+		// 	}
+		// });
 
 		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
@@ -196,11 +208,11 @@ class Validy {
 		event.target.is_validing = true;
 
 		// hiddenにてuseをまとめた要素を用意
-		let uses_element = this.form.querySelector('[name=__VD_USES]');
+		let uses_element = this.form.querySelector('[name=_vd_uses]');
 		if(!uses_element) {
 			uses_element = document.createElement('input');
 			uses_element.type = 'hidden';
-			uses_element.name = '__VD_USES';
+			uses_element.name = '_vd_uses';
 			this.form.appendChild(uses_element);
 		}
 		const uses = {};
@@ -229,26 +241,26 @@ class Validy {
 			}
 		)
 		.then(response => response.json())
-		.then(vd_data => {
-			if(vd_data.fatal) {
-				console.error('Validy PHP: ',vd_data.fatal);
+		.then(return_data => {
+			if(return_data.fatal) {
+				console.error('Validy PHP: ',return_data.fatal);
 				return false;
 			}
-			// this.hook_run('validated', vd_data); // hook
-			this.errors = vd_data.errors;
-			this.formdata = vd_data.formdata;
+			// this.hook_run('validated', return_data); // hook
+			this.errors = return_data.errors;
+			this.forms = return_data.forms;
 		})
 		.catch(error => {
-			this.hook_run('error', this.formdata, error); // hook
+			this.hook_run('error', this.forms, error); // hook
 			console.warn(error);
 		})
 		.finally(() => {
 
 			// 入力値の反映
 			// TODO:
-			console.dir(this.formdata);
-			if(this.formdata) {
-				Object.entries(this.formdata).forEach(([key, value]) => {
+			console.dir(this.forms);
+			if(this.forms) {
+				Object.entries(this.forms).forEach(([key, value]) => {
 					const target = this.form.querySelector(`[name="${key}"]`);
 					if(target) {
 						target.value = value;
