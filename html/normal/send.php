@@ -24,24 +24,9 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form action="./" method="post">
-      <?= \VD::hiddens($_FORM) ?>
-      <table border="1">
-        <tr>
-          <th>名前</th>
-          <td><?= \VD::h(@$_FORM['name']) ?></td>
-        </tr>
-          <th>年齢</th>
-          <td><?= \VD::h(@$_FORM['age']) ?> 才</td>
-        </tr>
-        <tr>
-          <th>Eメール</th>
-          <td><?= \VD::h(@$_FORM['email']) ?></td>
-        </tr>
-      </table>
-      <br>
-      <button type="submit">戻る</button>
-    </form>
+    Sent it!<br><br>
+
+    <a href="./">戻る</a>
 
   </main>
 

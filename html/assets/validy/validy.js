@@ -109,13 +109,9 @@ class Validy {
 			// 要素ごとのバリデーションが実行中のものがあれば何もしない
 			if(Array.from(this.form.querySelectorAll('[name]:not([type=hidden])')).some(element=>element.is_validing)) return;
 
-// console.dir(this.formdata());
-// console.dir(this.formdata_struct());
-// console.dir(JSON.stringify(this.formdata_struct()));
-// return;
-
 			// バリデーション実行
-			if(!this.validation(event)) return;
+			this.validation(event);
+			// if(!this.validation(event)) return;
 
 			// エラーなければフォーム送信
 			if(!Object.keys(this.errors||{}).length) {
@@ -278,8 +274,6 @@ class Validy {
 			// console.log(111)
 
 		})
-
-		return;
 	}
 
 

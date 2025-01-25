@@ -34,7 +34,7 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form action="send.php" data-validy="../assets/validy/validy.php?rules=normal">
+    <form action="confirm.php" method="post" data-validy="../assets/validy/validy.php?rules=normal">
       <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('normal') ?>">
       <div>
         お名前

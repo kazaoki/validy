@@ -5,7 +5,19 @@
 /**
  * JSからのバリデーション開始
  */
-if(!debug_backtrace()) { // require や include されてきた場合は無視
+// require や include されてきた場合
+if(debug_backtrace()) {
+
+	// POST通信ならフラットデータを生成しておく
+	if('POST'===@$_SERVER['REQUEST_METHOD']) {
+		$formdata = [];
+		$rawdata = [];
+		\VD::create_relayed_data(http_build_query($_POST), $formdata, $rawdata);
+	}
+}
+
+// JSからfetchされてきた場合
+else {
 
 	// JSからAjaxとしてのPOSTリクエストでなければ 400 エラーで終了
 	if('ajax-validate'!==@$_POST['mode']) {
@@ -40,18 +52,11 @@ error_log(print_r($_POST,1));
 		// 受信データのデコード/パース/整理
 		$formdata = [];
 		$rawdata = [];
-		foreach (explode('&', @$_POST['encoded_formdata']) as $pair) {
-			$parts = explode('=', $pair, 2);
-			$key = urldecode($parts[0]);
-			$value = isset($parts[1]) ? urldecode($parts[1]) : null;
-			parse_str($pair, $_data);
-			$formdata = array_merge_recursive($formdata, $_data);
-			$rawdata[$key] = &\VD::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
-		}
+		\VD::create_relayed_data(@$_POST['encoded_formdata'], $formdata, $rawdata);
 
 		if(isset($formdata['_vd_groups'])) {
 			$_VD['groups'] = json_decode($formdata['_vd_groups'], true);
-			unset($formdata['_vd_groups']);
+			// unset($formdata['_vd_groups']);
 		}
 
 		// 値の前後トリム除去（全角などの空白文字も対象）
@@ -68,12 +73,8 @@ error_log(print_r($_POST,1));
 	} catch (\Exception $e) {
 		$_VD['fatal'] = 'Validy fatal error: '.$e->getMessage();
 	}
-
-// sleep(1); // テスト用に1秒待つ
-
 	header('Content-Type: application/json');
 	echo json_encode($_VD);
-
 	exit;
 }
 
@@ -137,6 +138,21 @@ class VD
 				}
 			}
 			
+		}
+	}
+
+	// フォームデータの連結文字列を元に、リレーされたフォームデータ２種データを生成する（構造化版=$formdata、フラット版=$rawdata）
+	public static function create_relayed_data($base_str, &$formdata, &$rawdata)
+	{
+		$formdata = [];
+		$rawdata = [];
+		foreach (explode('&', $base_str) as $pair) {
+			$parts = explode('=', $pair, 2);
+			$key = urldecode($parts[0]);
+			$value = isset($parts[1]) ? urldecode($parts[1]) : null;
+			parse_str($pair, $_data);
+			$formdata = array_merge_recursive($formdata, $_data);
+			$rawdata[$key] = &\VD::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
 		}
 	}
 
@@ -399,6 +415,6 @@ class VD
 
 // TODO: なおせ
 function VD($name) {
-	global $_POST_FLAT;
-	return \VD::h(@$_POST_FLAT[$name]);
+	global $rawdata;
+	return \VD::h(@$rawdata[$name]);
 }
