@@ -42,7 +42,7 @@
       </div>
       <div>
         郵便番号
-        <span data-validy-use="zip">
+        <span data-validy-group="zip">
           <input name="zip1" type="text" value="<?= VD('zip1') ?>" size="3"> -
           <input name="zip2" type="text" value="<?= VD('zip2') ?>" size="3">
         </span>

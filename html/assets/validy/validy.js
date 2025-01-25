@@ -64,13 +64,13 @@ class Validy {
 
 		// エラータグの自動用意（手動で用意されているものはそれ使う）
 		const target_elements = [
-			...[...this.form.querySelectorAll('[name]:not([type=hidden]')].filter(el=>!el.closest('[data-validy-use]')), // 通常要素
-			...this.form.querySelectorAll('[data-validy-use]'), // data-validy-use で囲まれた要素は親タグが代表
+			...[...this.form.querySelectorAll('[name]:not([type=hidden]')].filter(el=>!el.closest('[data-validy-group]')), // 通常要素
+			...this.form.querySelectorAll('[data-validy-group]'), // data-validy-group で囲まれた要素は親タグが代表
 		];
 		target_elements.forEach(element=>{
 			const name = element.getAttribute('name')
 				? element.name
-				: element.getAttribute('data-validy-use')
+				: element.getAttribute('data-validy-group')
 			;
 			if(this.form.querySelector(`[data-validy-error="${name}"]`)) return;
 			const error_element = document.createElement('div');
@@ -201,25 +201,25 @@ class Validy {
 		if(event.target.is_validing) return;
 		event.target.is_validing = true;
 
-		// hiddenにてuseをまとめた要素を用意
-		let uses_element = this.form.querySelector('[name=_vd_uses]');
-		if(!uses_element) {
-			uses_element = document.createElement('input');
-			uses_element.type = 'hidden';
-			uses_element.name = '_vd_uses';
-			this.form.appendChild(uses_element);
+		// hiddenにて group をまとめた要素を用意
+		let groups_element = this.form.querySelector('[name=_vd_groups]');
+		if(!groups_element) {
+			groups_element = document.createElement('input');
+			groups_element.type = 'hidden';
+			groups_element.name = '_vd_groups';
+			this.form.appendChild(groups_element);
 		}
-		const uses = {};
-		this.form.querySelectorAll('[data-validy-use]').forEach(element=>{
-			const use_name = element.getAttribute('data-validy-use');
+		const groups = {};
+		this.form.querySelectorAll('[data-validy-group]').forEach(element=>{
+			const group_name = element.getAttribute('data-validy-group');
 			if (element.children.length) {
-				if(!uses[use_name]) uses[use_name] = [];
-				element.querySelectorAll('[name]').forEach(child => uses[use_name].push(child.name));
+				if(!groups[group_name]) groups[group_name] = [];
+				element.querySelectorAll('[name]').forEach(child => groups[group_name].push(child.name));
 			} else {
-				uses[use_name] = [element.name];
+				groups[group_name] = [element.name];
 			}
 		});
-		uses_element.value = JSON.stringify(uses);
+		groups_element.value = JSON.stringify(groups);
 
 		// 送信データ用意
 		const body = new FormData();

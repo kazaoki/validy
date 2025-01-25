@@ -49,9 +49,9 @@ error_log(print_r($_POST,1));
 			$rawdata[$key] = &\VD::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
 		}
 
-		if(isset($formdata['_vd_uses'])) {
-			$_VD['uses'] = json_decode($formdata['_vd_uses'], true);
-			unset($formdata['_vd_uses']);
+		if(isset($formdata['_vd_groups'])) {
+			$_VD['groups'] = json_decode($formdata['_vd_groups'], true);
+			unset($formdata['_vd_groups']);
 		}
 
 		// 値の前後トリム除去（全角などの空白文字も対象）
@@ -60,7 +60,7 @@ error_log(print_r($_POST,1));
 		});
 
 		// バリデーション実行
-		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['uses']);
+		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['groups']);
 		$vd->doValidation();
 		$_VD['formdata'] = $vd->getFormdata();
 		$_VD['errors'] = $vd->getErorrs();
@@ -85,16 +85,16 @@ class VD
 	private $formdata = [];
 	private $rawdata = [];
 	private $rules = [];
-	private $uses = [];
+	private $groups = [];
 	private $errors = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array $uses=null)
+	public function __construct(array $formdata, array $rawdata, array $rules, array $groups=null)
 	{
 		$this->formdata = $formdata;
 		$this->rawdata = $rawdata;
 		$this->rules = $rules;
-		$this->uses = $uses;
+		$this->groups = $groups;
 		$this->errors = [];
 	}
 
@@ -106,30 +106,30 @@ class VD
 	public function doValidation()
 	{
 		foreach($this->rules as $rulekey=>$func) {
-			// ルールーキーが存在するusesを探す
-			$use_name = null;
-			foreach(array_keys($this->uses) as $name) {
+			// ルールーキーが存在する groups を探す
+			$group_name = null;
+			foreach(array_keys($this->groups) as $name) {
 				if($rulekey===\VD::remove_brackets($name)) {
-					$use_name = $name;
+					$group_name = $name;
 					break;
 				}
 			}
 
-			// use指定のあるバリデーションの場合
-			if($use_name) {
+			// group 指定のあるバリデーションの場合
+			if($group_name) {
 				$values = [];
 				$names = [];
-				foreach($this->uses[$use_name] as $name) {
+				foreach($this->groups[$group_name] as $name) {
 					$values[\VD::remove_brackets($name)] = $this->rawdata[$name];
 					$names[] = $name;
 				}
 				$error = $func($values, $names, $this->formdata, $this->errors);
-				if(strlen($error?:'')) $this->errors[$use_name] = $error;
+				if(strlen($error?:'')) $this->errors[$group_name] = $error;
 			}
-			// use指定の無いバリデーションの場合
+			// group 指定の無いバリデーションの場合
 			else {
 				foreach($this->rawdata as $name=>&$value) {
-					if(in_array($name, array_keys($this->uses))) continue; // uses で指定されている要素は除外するようにする（重複回避
+					if(in_array($name, array_keys($this->groups))) continue; // groups で指定されている要素は除外するようにする（重複回避
 					if(preg_match('/^'.$rulekey.'/', $name)) {
 						$error = $func($value, $name, $this->formdata, $this->errors);
 						if(strlen($error?:'')) $this->errors[$name] = $error;
