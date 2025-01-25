@@ -2,27 +2,6 @@
 
 @session_start(); // for CSRF token
 
-// global $rules;
-// global $_POST_FLAT;
-
-// // POST通信なら $_POST からキーを平坦化（多次元→１次元）した $_POST_FLAT を用意。
-// // ※つまり <input name="hoge[1]['2']"> は $_POST['hgoge'][1]['2'] = $_POST_FLAT['hoge[1][\'2\']'] となる。
-// if ('POST'===@$_SERVER['REQUEST_METHOD']) {
-// 	$_flat_func = function($array, $prefix='') use(&$_flat_func) {
-// 		$result = [];
-// 		foreach ($array as $key => $value) {
-// 			$fullKey = $prefix==='' ? $key : $prefix.'['.$key.']';
-// 			if (is_array($value)) {
-// 				$result += $_flat_func($value, $fullKey);
-// 			} else {
-// 				$result[$fullKey] = $value;
-// 			}
-// 		}
-// 		return $result;
-// 	};
-// 	$_POST_FLAT = $_flat_func($_POST);
-// }
-
 /**
  * JSからのバリデーション開始
  */
@@ -37,7 +16,6 @@ if(!debug_backtrace()) { // require や include されてきた場合は無視
 	}
 
 error_log(print_r($_POST,1));
-// error_log(print_r($_POST_FLAT,1));
 
 	$_VD = [];
 	try {
@@ -65,11 +43,10 @@ error_log(print_r($_POST,1));
 		foreach (explode('&', @$_POST['encoded_formdata']) as $pair) {
 			$parts = explode('=', $pair, 2);
 			$key = urldecode($parts[0]);
-			$key_pure = preg_replace('/\[.*$/', '', $key);
 			$value = isset($parts[1]) ? urldecode($parts[1]) : null;
 			parse_str($pair, $_data);
 			$formdata = array_merge_recursive($formdata, $_data);
-			$rawdata[$key] = &\VD::get_reference_by_key_path($formdata, $key);
+			$rawdata[$key] = &\VD::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
 		}
 
 		if(isset($formdata['_vd_uses'])) {
@@ -83,21 +60,14 @@ error_log(print_r($_POST,1));
 		});
 
 		// バリデーション実行
-		$vd = new \VD($formdata, $rules, @$_VD['uses']);
+		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['uses']);
 		$vd->doValidation();
 		$_VD['formdata'] = $vd->getFormdata();
 		$_VD['errors'] = $vd->getErorrs();
-		// $_VD['errors'] = array_merge(@$_VD['errors']?:[], $errors);
 
 	} catch (\Exception $e) {
 		$_VD['fatal'] = 'Validy fatal error: '.$e->getMessage();
 	}
-
-// json返す
-// $_VD['forms'] = \VD::toFlattedArray($forms); // フラット化してセット
-
-// $_VD['fatal'] = '暫定!';
-// error_log(print_r($_VD,1));
 
 // sleep(1); // テスト用に1秒待つ
 
@@ -113,14 +83,16 @@ error_log(print_r($_POST,1));
 class VD
 {
 	private $formdata = [];
+	private $rawdata = [];
 	private $rules = [];
 	private $uses = [];
 	private $errors = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rules, array $uses=null)
+	public function __construct(array $formdata, array $rawdata, array $rules, array $uses=null)
 	{
 		$this->formdata = $formdata;
+		$this->rawdata = $rawdata;
 		$this->rules = $rules;
 		$this->uses = $uses;
 		$this->errors = [];
@@ -133,171 +105,40 @@ class VD
 	// バリデーション実行
 	public function doValidation()
 	{
-// error_log(print_r($this->formdata,1));
-// error_log(print_r($this->rules,1));
-// $rules['onamae'] = function (&$value, $name, &$formdata, &$errors)
-
 		foreach($this->rules as $rulekey=>$func) {
-			;
-			// error_log(print_r($rulekey,1));
-			// error_log(print_r($this->uses,1));
-
-			if(isset($this->formdata[$rulekey])) {
-				// 通常要素の場合
-				error_log('111111');
-				$func($this->formdata[$rulekey], '??', $this->formdata, $this->errors);
-				
-				
-				
-				;
-			} else if(isset($this->uses[$rulekey])) {
-				// use 指定の要素の場合
-				error_log('222222222');
-				;
+			// ルールーキーが存在するusesを探す
+			$use_name = null;
+			foreach(array_keys($this->uses) as $name) {
+				if($rulekey===\VD::remove_brackets($name)) {
+					$use_name = $name;
+					break;
+				}
 			}
+
+			// use指定のあるバリデーションの場合
+			if($use_name) {
+				$values = [];
+				$names = [];
+				foreach($this->uses[$use_name] as $name) {
+					$values[\VD::remove_brackets($name)] = $this->rawdata[$name];
+					$names[] = $name;
+				}
+				$error = $func($values, $names, $this->formdata, $this->errors);
+				if(strlen($error?:'')) $this->errors[$use_name] = $error;
+			}
+			// use指定の無いバリデーションの場合
+			else {
+				foreach($this->rawdata as $name=>&$value) {
+					if(in_array($name, array_keys($this->uses))) continue; // uses で指定されている要素は除外するようにする（重複回避
+					if(preg_match('/^'.$rulekey.'/', $name)) {
+						$error = $func($value, $name, $this->formdata, $this->errors);
+						if(strlen($error?:'')) $this->errors[$name] = $error;
+					}
+				}
+			}
+			
 		}
-
-
-		
 	}
-
-
-
-
-
-
-
-
-
-
-	/**
-	 * Validate data
-	 * 
-	 * @param array $forms フォームデータ
-	 * @param array $rules ルールセット
-	 * @param array $errors エラーデータ
-	 * @param array $uses グループ指定
-	 * ---
-	 * ex.
-	 * $errors = \VD::validation($forms, $rules, $errors, $uses);
-	 */
-	// public static function validate(&$forms, $groups=null)
-	// {
-	// 	global $forms;
-	// 	global $errors;
-	// 	global $rules;
-	// 	$errors = [];
-
-	// 	foreach(array_keys($rules) as $rule_key) {
-	// 		if(isset($groups[$rule_key]) && is_array($groups[$rule_key])) {
-	// 			// グループ指定
-	// 			$values = [];
-	// 			foreach ($groups[$rule_key] as $key) {
-	// 				$raw_key = preg_replace('/\[.*$/', '', $key); // `[`以降を削除
-	// 				if(!isset($values[$raw_key])) $values[$raw_key] = &$forms[$raw_key];
-	// 			}
-	// 			$errors[$rule_key] = $rules[$rule_key]($values);
-				
-	// 		} else {
-	// 			// 単独指定
-	// 			$value = &$forms[$rule_key];
-	// 			$errors[$rule_key] = $rules[$rule_key]($value);
-	// 		}
-	// 	}
-
-// error_log(print_r($forms, true));
-// error_log(print_r($errors, true));
-
-
-	// 	// 個別指定の場合
-	// 	if($target_name) {
-	// 		if(isset($rules[$target_set]) || isset($rules[$target_name])) {
-	// 			// 要素名のままルールが定義されていればそれを実行
-	// 			$value = @$forms[$target_name];
-	// 			$error = $rules[$target_set ?: $target_name]($target_name, $value, $forms, $errors);
-	// 			if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
-	// 			$forms[$target_name] = $value;
-	// 		} else {
-	// 			// なければ正規表現として定義されてるかもしれないので探して、マッチしたらそれを実行
-	// 			foreach(array_keys($rules) as $regex_key) {
-	// 				if('/'!==@$regex_key[0]) continue;
-	// 				if(preg_match($regex_key, $target_set ?: $target_name, $matches)) {
-	// 					$value = @$forms[$target_name];
-	// 					$error = $rules[$regex_key]($target_name, $value, $forms, $errors, $matches);
-	// 					if(@strlen($error)) $errors[$target_set ?: $target_name] = $error;
-	// 					$forms[$target_name] = $value;
-	// 				}
-	// 			}
-	// 		}
-	// 	}
-	// 	// 全体チェックの場合
-	// 	else {
-	// 		foreach(array_keys($rules) as $rule_key) {
-	// 			// ルールキーが正規表現でない場合
-	// 			if('/'!==@$rule_key[0]) {
-	// 				$target_name = $rule_key;
-	// 				$value = @$forms[$target_name];
-	// 				$error = $rules[$rule_key]($target_name, $value, $forms, $errors);
-	// 				if(@strlen($error)) $errors[$target_name] = $error;
-	// 				$forms[$target_name] = $value;
-	// 			}
-	// 			// ルールキーが正規表現の場合、マッチする要素を実行
-	// 			else {
-	// 				$regex_key = $rule_key;
-	// 				foreach(array_keys($forms) as $target_name) {
-	// 					if(preg_match($regex_key, $target_name, $matches)) {
-	// 						$value = @$forms[$target_name];
-	// 						$error = $rules[$regex_key]($target_name, $value, $forms, $errors, $matches);
-	// 						if(@strlen($error)) $errors[$target_name] = $error;
-	// 						$forms[$target_name] = $value;
-	// 					}
-	// 				}
-	// 			}
-	// 		}
-	// 	}
-	// 	return $errors;
-	// }
-
-	/**
-	 * 多次元配列変数を１次元キーにフラット化
-	 */
-	// public static function toFlattedArray($array, $prefix='') {
-	// 	$result = [];
-	// 	foreach ($array as $key => $value) {
-	// 		$fullKey = $prefix==='' ? $key : $prefix.'['.$key.']';
-	// 		if (is_array($value)) {
-	// 			$result += self::toFlattedArray($value, $fullKey);
-	// 		} else {
-	// 			$result[$fullKey] = $value;
-	// 		}
-	// 	}
-	// 	return $result;
-	// }
-
-	// /**
-	//  * Get flatted forms
-	//  * 
-	//  * @return array $flatted_formdata フラット化済みのフォームデータを返す
-	//  * ---
-	//  * ex.
-	//  * $_POST_FLAT = \VD::readFlatPost();
-	//  */
-	// public static function readFlatPost()
-	// {
-	// 	$rawInput = file_get_contents('php://input');
-	// 	$flatted_formdata = [];
-	// 	foreach (explode('&', $rawInput) as $pair) {
-	// 		$keyValue = explode('=', $pair, 2);
-	// 		if (count($keyValue) === 2) {
-	// 			$key = urldecode($keyValue[0]);
-	// 			$value = urldecode($keyValue[1]);
-	// 			$flatted_formdata[$key] = $value;
-	// 		}
-	// 	}
-	// 	error_log('!!!');
-	// 	return $flatted_formdata;
-	// }
-
 
 	// キー文字列を使って、指定の変数構造から値へのリファレンスを返す
 	// ex. $ref = get_reference_by_key_path($formdata,'words[1]['main']');
@@ -308,10 +149,15 @@ class VD
 				$array = &$array[$key];
 			} else {
 				$null = null;
-				return $null; // 参照が使えないのでnullを返す
+				return $null;
 			}
 		}
 		return $array;
+	}
+
+	// 添字カッコ以降を除去する
+	public static function remove_brackets($key) {
+		return preg_replace('/\[.*$/', '', $key);
 	}
 
 	/**
@@ -550,6 +396,8 @@ class VD
  * ex.
  * <input value="<?= VD('onamae') ?>">
  */
+
+// TODO: なおせ
 function VD($name) {
 	global $_POST_FLAT;
 	return \VD::h(@$_POST_FLAT[$name]);

@@ -47,11 +47,11 @@
           <input name="zip2" type="text" value="<?= VD('zip2') ?>" size="3">
         </span>
       </div>
-      <div data-validy-use="words">
+      <div>
         ワード
-        <input name="words[1]" type="text" value="<?= VD('words[1]') ?>" size="5">
-        <input name="words[2]" type="text" value="<?= VD('words[2]') ?>" size="5">
-        <input name="words[3]" type="text" value="<?= VD('words[3]') ?>" size="5">
+        <input name="words[4]" type="text" value="<?= VD('words[4]') ?>" size="5">
+        <input name="words[5]" type="text" value="<?= VD('words[5]') ?>" size="5">
+        <input name="words[6]" type="text" value="<?= VD('words[6]') ?>" size="5">
       </div>
       <button>送信</button>
     </form>
