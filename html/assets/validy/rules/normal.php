@@ -16,10 +16,15 @@ $rules['zip'] = function (&$values, $names, &$formdata, &$errors)
 	if(!($values['zip1'] && $values['zip2'])) return '郵便番号を入力してください。';
 };
 
-
 // ワード
 $rules['words'] = function (&$value, $name, &$formdata, &$errors)
 {
 	error_log(print_r($value,1));
 	error_log(print_r($name,1));
+};
+
+// TODO: 存在しないルールがあっても要素がないと通ってしまうので、ちゃんとしたい
+$rules['aaa'] = function (&$value, $name, &$formdata, &$errors)
+{
+	return 'aaa';
 };

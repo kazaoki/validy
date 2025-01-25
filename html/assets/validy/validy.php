@@ -176,6 +176,17 @@ class VD
 		return preg_replace('/\[.*$/', '', $key);
 	}
 
+	// $_POST値からバリデーションを実行する（確認画面や送信直前チェック時など）
+	public static function ValidationFromPost()
+	{
+		global $formdata;
+		global $rawdata;
+		global $rules;
+		$vd = new \VD($formdata, $rawdata, $rules, json_decode($formdata['_vd_groups'], true));
+		$vd->doValidation();
+		return $vd->getErorrs();
+	}
+
 	/**
 	 * HTML escape
 	 * 
@@ -195,7 +206,7 @@ class VD
 	 * @param string $form_slug フォームの識別子
 	 * ---
 	 * ex.
-	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token() ?>">
+	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
 	 */
 	public static function create_csrf_token(string $form_slug='form')
 	{
@@ -216,6 +227,21 @@ class VD
 	public static function check_csrf_token(string $csrf_token, string $form_slug='form')
 	{
 		return @$_SESSION['_csrf_token'][$form_slug]===$csrf_token;
+	}
+
+	/**
+	 * CSRFトークンをクリア
+	 * 
+	 * @param string $form_slug フォームの識別子
+	 * ---
+	 * ex.
+	 * \VD::clear_csrf_token('contact');
+	 */
+	public static function clear_csrf_token(string $form_slug='form')
+	{
+		$k = $_SESSION['_csrf_token'][$form_slug];
+		unset($_SESSION['_csrf_token'][$form_slug]);
+		return $k;
 	}
 
 	/**

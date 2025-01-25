@@ -53,7 +53,8 @@
         <input name="words[5]" type="text" value="<?= VD('words[5]') ?>" size="5">
         <input name="words[6]" type="text" value="<?= VD('words[6]') ?>" size="5">
       </div>
-      <button>送信</button>
+      <br>
+      <button>確認する &raquo;</button>
     </form>
 
   </main>

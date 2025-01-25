@@ -1,4 +1,13 @@
-<?php require __DIR__.'/../assets/validy/validy.php' ?>
+<?php require __DIR__.'/../assets/validy/validy.php';
+// 最終バリデーション
+require __DIR__.'/../assets/validy/rules/normal.php';
+$errors = \VD::ValidationFromPost();
+if(array_keys($errors)) {
+  http_response_code(400);
+  echo 'Unexpected error occurred: '.implode(', ', array_keys($errors));
+  exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 

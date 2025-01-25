@@ -24,7 +24,7 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form action="./" method="post">
+    <form action="send.php" method="post">
       <?= \VD::hiddens($formdata) ?>
       <table border="1">
         <tr>
