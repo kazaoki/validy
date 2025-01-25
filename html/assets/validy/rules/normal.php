@@ -1,11 +1,23 @@
 <?php
 
 // 名前
-$rules['onamae'] = function (&$value, $name, &$forms, &$errors)
+$rules['onamae'] = function (&$value, $name, &$formdata, &$errors)
 {
+
+	error_log(print_r($value,1));
+	error_log(print_r($name,1));
+	
 	$value = \VD::to_zen($value);
 	if(!@strlen($value)) return 'お名前を入力してください。';
 };
+
+// // 郵便番号
+// $rules['zip'] = function (&$values, $name, &$formdata, &$errors)
+// {
+// 	$values['zip1'] = \VD::to_han($values['zip1']);
+// 	$values['zip2'] = \VD::to_han($values['zip2']);
+// 	if(!($values['zip1'] && $values['zip2'])) return '郵便番号を入力してください。';
+// };
 
 
 // global $formdata;

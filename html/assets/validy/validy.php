@@ -60,21 +60,32 @@ error_log(print_r($_POST,1));
 		include_once $rules_filepath;
 
 		// 受信データのデコード/パース/整理
-		parse_str(@$_POST['encoded_formdata'], $forms);
-		if(isset($forms['_vd_uses'])) {
-			$_VD['uses'] = json_decode($forms['_vd_uses'], true);
-			unset($forms['_vd_uses']);
+		$formdata = [];
+		$rawdata = [];
+		foreach (explode('&', @$_POST['encoded_formdata']) as $pair) {
+			$parts = explode('=', $pair, 2);
+			$key = urldecode($parts[0]);
+			$key_pure = preg_replace('/\[.*$/', '', $key);
+			$value = isset($parts[1]) ? urldecode($parts[1]) : null;
+			parse_str($pair, $_data);
+			$formdata = array_merge_recursive($formdata, $_data);
+			$rawdata[$key] = &\VD::get_reference_by_key_path($formdata, $key);
+		}
+
+		if(isset($formdata['_vd_uses'])) {
+			$_VD['uses'] = json_decode($formdata['_vd_uses'], true);
+			unset($formdata['_vd_uses']);
 		}
 
 		// 値の前後トリム除去（全角などの空白文字も対象）
-		array_walk_recursive($forms, function(&$item) {
+		array_walk_recursive($formdata, function(&$item) {
 			$item = preg_replace('/^\s+|\s+$/u', '', $item);
 		});
 
 		// バリデーション実行
-		$vd = new \VD($forms, $rules, @$_VD['uses']);
+		$vd = new \VD($formdata, $rules, @$_VD['uses']);
 		$vd->doValidation();
-		$_VD['forms'] = $vd->getForms();
+		$_VD['formdata'] = $vd->getFormdata();
 		$_VD['errors'] = $vd->getErorrs();
 		// $_VD['errors'] = array_merge(@$_VD['errors']?:[], $errors);
 
@@ -101,57 +112,64 @@ error_log(print_r($_POST,1));
  */
 class VD
 {
-	private $forms = [];
+	private $formdata = [];
 	private $rules = [];
 	private $uses = [];
 	private $errors = [];
 
 	// コンストラクタ
-	public function __construct(array $forms, array $rules, array $uses=null)
+	public function __construct(array $formdata, array $rules, array $uses=null)
 	{
-		$this->forms = $forms;
+		$this->formdata = $formdata;
 		$this->rules = $rules;
 		$this->uses = $uses;
 		$this->errors = [];
 	}
 
+	// Getter
+	public function getFormdata() { return $this->formdata; }
+	public function getErorrs() { return $this->errors; }
+
 	// バリデーション実行
 	public function doValidation()
 	{
-		;
+// error_log(print_r($this->formdata,1));
+// error_log(print_r($this->rules,1));
+// $rules['onamae'] = function (&$value, $name, &$formdata, &$errors)
+
+		foreach($this->rules as $rulekey=>$func) {
+			;
+			// error_log(print_r($rulekey,1));
+			// error_log(print_r($this->uses,1));
+
+			if(isset($this->formdata[$rulekey])) {
+				// 通常要素の場合
+				error_log('111111');
+				$func($this->formdata[$rulekey], '??', $this->formdata, $this->errors);
+				
+				
+				
+				;
+			} else if(isset($this->uses[$rulekey])) {
+				// use 指定の要素の場合
+				error_log('222222222');
+				;
+			}
+		}
+
+
+		
 	}
 
-	// フォームデータを取得
-	public function getForms()
-	{
-		return $this->forms;
-	}
 
-	// エラーデータを取得
-	public function getErorrs()
-	{
-		return $this->errors;
-	}
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
+
+
+
+
+
+
+
+
 	/**
 	 * Validate data
 	 * 
@@ -279,6 +297,22 @@ class VD
 	// 	error_log('!!!');
 	// 	return $flatted_formdata;
 	// }
+
+
+	// キー文字列を使って、指定の変数構造から値へのリファレンスを返す
+	// ex. $ref = get_reference_by_key_path($formdata,'words[1]['main']');
+	public static function &get_reference_by_key_path(&$array, $key_path) {
+		$keys = preg_split('/[\[\]]+/', $key_path, -1, PREG_SPLIT_NO_EMPTY);
+		foreach ($keys as $key) {
+			if (is_array($array) && array_key_exists($key, $array)) {
+				$array = &$array[$key];
+			} else {
+				$null = null;
+				return $null; // 参照が使えないのでnullを返す
+			}
+		}
+		return $array;
+	}
 
 	/**
 	 * HTML escape
