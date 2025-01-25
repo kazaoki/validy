@@ -100,7 +100,7 @@ class Validy {
 
 		// <form> submit イベントにバリデーション登録
 		// ※全体送信はちょっと前後処理追加
-		this.form.addEventListener('submit', event=>{
+		this.form.addEventListener('submit', async event=>{
 
 			// 標準イベント無効
 			event.preventDefault();
@@ -110,8 +110,7 @@ class Validy {
 			if(Array.from(this.form.querySelectorAll('[name]:not([type=hidden])')).some(element=>element.is_validing)) return;
 
 			// バリデーション実行
-			this.validation(event);
-			// if(!this.validation(event)) return;
+			await this.validation(event);
 
 			// エラーなければフォーム送信
 			if(!Object.keys(this.errors||{}).length) {
@@ -191,7 +190,7 @@ class Validy {
 	}
 
 	// バリデーション実行
-	validation(event) {
+	async validation(event) {
 
 		// アイテムが処理中なら無視（要素ごとのスイッチ）
 		if(event.target.is_validing) return;
@@ -222,16 +221,16 @@ class Validy {
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
 
-		// バリデーションPHPに送信
-		fetch(
-			this.validator_url,
-			{
-				method: 'POST',
-				body,
-			}
-		)
-		.then(response => response.json())
-		.then(return_data => {
+		try {
+			const response = await fetch(
+				this.validator_url,
+				{
+					method: 'POST',
+					body,
+				}
+				
+			);
+			const return_data = await response.json();
 			if(return_data.fatal) {
 				console.error('Validy PHP: ',return_data.fatal);
 				return false;
@@ -239,12 +238,6 @@ class Validy {
 			// this.hook_run('validated', return_data); // hook
 			this.errors = return_data.errors;
 			this.forms = return_data.forms;
-		})
-		.catch(error => {
-			this.hook_run('error', this.forms, error); // hook
-			console.warn(error);
-		})
-		.finally(() => {
 
 			// 入力値の反映
 			// TODO:
@@ -262,18 +255,20 @@ class Validy {
 				});
 			}
 
-			// // エラー表示の反映
-			// // TODO:
-			console.dir(this.errors);
+			// エラー表示の反映
+			// TODO:
+			console.log(this.errors);
 	
 			// アイテムごとの処理中スイッチを無効に
 			event.target.is_validing = false;
 
 			// this.hook_run('after', vd_data); // hook
 			// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
-			// console.log(111)
 
-		})
+		} catch(error) {
+			this.hook_run('error', this.forms, error); // hook
+			console.warn(error);
+		}
 	}
 
 
