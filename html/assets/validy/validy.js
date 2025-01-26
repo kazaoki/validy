@@ -313,8 +313,6 @@ console.log({rawdata: this.rawdata});
 						target.value = value;
 						target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
 
-						// TODO: グループした要素に反映されれない？？
-
 						// TODO: selectやrajioにも対応すること
 					}
 				});
