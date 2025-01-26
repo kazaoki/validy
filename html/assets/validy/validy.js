@@ -1,6 +1,7 @@
 
 const VALIDY_ERROR_TEMPLATE = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
+const VALIDY_WAIT_INTERVAL = 100; // 画像の情報読み込みで完了したかチェックする間隔
 
 window.addEventListener('DOMContentLoaded', () => {
 	// フォーム毎にValidyインスタンスを作成・セットアップ
@@ -32,6 +33,7 @@ class Validy {
 		this.partial                = form.getAttribute('data-validy-partial');
 		this.error_template         = form.getAttribute('data-validy-error-template');
 		this.error_parent_block_tag = form.getAttribute('data-validy-error-parent-tag');
+		this.with_image_size        = form.hasAttribute('data-validy-with-image-size');
 		this.hooks = {
 			ready:     form.getAttribute('data-validy-hook-ready'),
 			before:    form.getAttribute('data-validy-hook-before'),
@@ -83,6 +85,49 @@ class Validy {
 			}
 		});
 
+		// ファイル要素の場合、付加情報を data-validy-options 属性に自動セットするように
+		this.form.querySelectorAll('[type=file]').forEach(element=>{
+			element.addEventListener('change', event=>{
+				const options = JSON.parse(element.getAttribute('data-validy-options')||'{}');
+				options.files = [];
+				let completed = 0;
+				Array.from(element.files).forEach(file=>{
+					element.setAttribute('data-validy-reading', '');
+					// 基本情報
+					const fileinfo = {
+						name: file.name,
+						size: file.size,
+						type: file.type,
+					};
+					// 画像ファイルの縦横サイズも自動取得する場合の処理追加
+					if(this.with_image_size && file.type.match(/^image\//)) {
+						const reader = new FileReader();
+						reader.onload = e=>{
+							const img = new Image();
+							img.onload = ()=>{
+								fileinfo.image_width = img.width;
+								fileinfo.image_height = img.height;
+								completed ++;
+							}
+							img.src = e.target.result;
+						};
+						reader.readAsDataURL(file);
+					} else {
+						completed ++;
+					}
+					options.files.push(fileinfo);
+				});
+				const wait_func = ()=>{
+					if(completed!==element.files.length) return setTimeout(()=>{
+						wait_func();
+					},VALIDY_WAIT_INTERVAL);
+					element.removeAttribute('data-validy-reading');
+					element.setAttribute('data-validy-options', JSON.stringify(options));
+				};
+				wait_func();
+			});
+		});
+
 		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
 			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
@@ -93,7 +138,7 @@ class Validy {
 				// それ以外は change 及び blur で発動
 				else {
 					element.addEventListener('change', event=>{this.validation(event)});
-					element.addEventListener('blur', event=>{this.validation(event)});
+					// element.addEventListener('blur', event=>{this.validation(event)}); // blurいる？fileとかにも不要だしなぁ
 				}
 			});
 		}
@@ -196,14 +241,7 @@ class Validy {
 		if(event.target.is_validing) return;
 		event.target.is_validing = true;
 
-		// hiddenにて group をまとめた要素を用意
-		let groups_element = this.form.querySelector('[name=_vd_groups]');
-		if(!groups_element) {
-			groups_element = document.createElement('input');
-			groups_element.type = 'hidden';
-			groups_element.name = '_vd_groups';
-			this.form.appendChild(groups_element);
-		}
+		// group があればまとめて hidden で用意
 		const groups = {};
 		this.form.querySelectorAll('[data-validy-group]').forEach(element=>{
 			const group_name = element.getAttribute('data-validy-group');
@@ -214,7 +252,43 @@ class Validy {
 				groups[group_name] = [element.name];
 			}
 		});
-		groups_element.value = JSON.stringify(groups);
+		if(Object.keys(groups).length) {
+			let groups_element = this.form.querySelector('[name=_vd_groups]');
+			if(!groups_element) {
+				groups_element = document.createElement('input');
+				groups_element.type = 'hidden';
+				groups_element.name = '_vd_groups';
+				this.form.appendChild(groups_element);
+			}
+			groups_element.value = JSON.stringify(groups);
+		}
+
+		// data-validy-reading がなくなるまで待ち
+		await new Promise(resolve=>{
+			const wait_func = ()=>{
+				if(this.form.querySelector('[data-validy-reading]')) return setTimeout(()=>{
+					wait_func();
+				},VALIDY_WAIT_INTERVAL);
+				resolve();
+			};
+			wait_func();
+		});
+
+		// オプション要素があればまとめて _vd_options にまとめて hidden に用意
+		const options = {};
+		this.form.querySelectorAll('[data-validy-options]').forEach(element=>{
+			options[element.getAttribute('name')] = JSON.parse(element.getAttribute('data-validy-options'));
+		});
+		if(Object.keys(options).length) {
+			let options_element = this.form.querySelector('[name=_vd_options]');
+			if(!options_element) {
+				options_element = document.createElement('input');
+				options_element.type = 'hidden';
+				options_element.name = '_vd_options';
+				this.form.appendChild(options_element);
+			}
+			options_element.value = JSON.stringify(options);
+		}
 
 		// 送信データ用意
 		const body = new FormData();

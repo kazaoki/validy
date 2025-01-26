@@ -6,6 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Document</title>
+  <script src="/assets/validy/validy.js"></script>
   <style type="text/css">
     form {
       .error, sup {
@@ -24,7 +25,7 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form action="send.php" method="post">
+    <form action="send.php" method="post" data-validy>
       <?= \VD::hiddens($formdata) ?>
       <table border="1">
         <tr>

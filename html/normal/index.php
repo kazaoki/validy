@@ -34,7 +34,8 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form action="confirm.php" method="post" data-validy="../assets/validy/validy.php?rules=normal">
+    <!-- <form action="confirm.php" method="post" data-validy="../assets/validy/validy.php?rules=normal"> -->
+    <form action="confirm.php" method="post" data-validy="../assets/validy/validy.php?rules=normal" data-validy-with-image-size>
       <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('normal') ?>">
       <div>
         お名前
@@ -52,6 +53,11 @@
         <input name="words[4]" type="text" value="<?= VD('words[4]') ?>" size="5">
         <input name="words[5]" type="text" value="<?= VD('words[5]') ?>" size="5">
         <input name="words[6]" type="text" value="<?= VD('words[6]') ?>" size="5">
+      </div>
+      <div>
+        ファイル添付<br>
+        ・画像：<input name="photo" type="file" accept=".jpg,.jpeg,.png,.gif,.webp" multiple><br>
+        ・ドキュメント：<input name="doc" type="file" accept=".doc,.docx,xls,xlsx,ppt,pptx,pdf" multiple><br>
       </div>
       <br>
       <button>確認する &raquo;</button>

@@ -54,10 +54,9 @@ error_log(print_r($_POST,1));
 		$rawdata = [];
 		\VD::create_relayed_data(@$_POST['encoded_formdata'], $formdata, $rawdata);
 
-		if(isset($formdata['_vd_groups'])) {
-			$_VD['groups'] = json_decode($formdata['_vd_groups'], true);
-			// unset($formdata['_vd_groups']);
-		}
+		// 追加情報JSONを戻す
+		if(isset($formdata['_vd_groups'])) $_VD['groups'] = json_decode($formdata['_vd_groups'], true);
+		if(isset($formdata['_vd_options'])) $_VD['options'] = json_decode($formdata['_vd_options'], true);
 
 		// 値の前後トリム除去（全角などの空白文字も対象）
 		array_walk_recursive($formdata, function(&$item) {
@@ -65,7 +64,7 @@ error_log(print_r($_POST,1));
 		});
 
 		// バリデーション実行
-		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['groups']);
+		$vd = new \VD($formdata, $rawdata, $rules, ['groups'=>@$_VD['groups'], 'options'=>@$_VD['options']]);
 		$vd->doValidation();
 		$_VD['formdata'] = $vd->getFormdata();
 		$_VD['errors'] = $vd->getErorrs();
@@ -84,19 +83,21 @@ error_log(print_r($_POST,1));
 class VD
 {
 	private $formdata = [];
-	private $rawdata = [];
-	private $rules = [];
-	private $groups = [];
-	private $errors = [];
+	private $rawdata  = [];
+	private $rules    = [];
+	private $groups   = [];
+	private $options  = [];
+	private $errors   = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array $groups=null)
+	public function __construct(array $formdata, array $rawdata, array $rules, array $options=null)
 	{
 		$this->formdata = $formdata;
-		$this->rawdata = $rawdata;
-		$this->rules = $rules;
-		$this->groups = $groups;
-		$this->errors = [];
+		$this->rawdata  = $rawdata;
+		$this->rules    = $rules;
+		$this->groups   = $options['groups'];
+		$this->options  = $options['options'];
+		$this->errors   = [];
 	}
 
 	// Getter
@@ -124,7 +125,7 @@ class VD
 					$values[\VD::remove_brackets($name)] = $this->rawdata[$name];
 					$names[] = $name;
 				}
-				$error = $func($values, $names, $this->formdata, $this->errors);
+				$error = $func($values, $names, $this->formdata, $this->errors, $this->options);
 				if(strlen($error?:'')) $this->errors[$group_name] = $error;
 			}
 			// group 指定の無いバリデーションの場合
@@ -132,7 +133,7 @@ class VD
 				foreach($this->rawdata as $name=>&$value) {
 					if(in_array($name, array_keys($this->groups))) continue; // groups で指定されている要素は除外するようにする（重複回避
 					if(preg_match('/^'.$rulekey.'/', $name)) {
-						$error = $func($value, $name, $this->formdata, $this->errors);
+						$error = $func($value, $name, $this->formdata, $this->errors, $this->options);
 						if(strlen($error?:'')) $this->errors[$name] = $error;
 					}
 				}
