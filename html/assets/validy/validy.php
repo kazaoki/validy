@@ -124,7 +124,7 @@ class VD
 				$values = [];
 				$names = [];
 				foreach($this->groups[$group_name] as $name) {
-					$values[\VD::remove_brackets($name)] = $this->rawdata[$name];
+					$values[\VD::remove_brackets($name)] = &$this->rawdata[$name];
 					$names[] = $name;
 				}
 				$error = $func($values, $names, $this->formdata, $this->errors, $this->options);
