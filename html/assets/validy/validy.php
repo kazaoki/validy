@@ -66,7 +66,8 @@ error_log(print_r($_POST,1));
 		// バリデーション実行
 		$vd = new \VD($formdata, $rawdata, $rules, ['groups'=>@$_VD['groups'], 'options'=>@$_VD['options']]);
 		$vd->doValidation();
-		$_VD['formdata'] = $vd->getFormdata();
+		// $_VD['formdata'] = $vd->getFormdata();
+		$_VD['rawdata'] = $vd->getRawdata();
 		$_VD['errors'] = $vd->getErorrs();
 
 	} catch (\Exception $e) {
@@ -102,6 +103,7 @@ class VD
 
 	// Getter
 	public function getFormdata() { return $this->formdata; }
+	public function getRawdata() { return $this->rawdata; }
 	public function getErorrs() { return $this->errors; }
 
 	// バリデーション実行
@@ -432,15 +434,13 @@ class VD
 }
 
 /**
- * Show flated forms & h()
+ * Show escapted h() dataa t flated formdata.
  * 
  * like echo \VD::h(@$_POST_FLAT[$name]);
  * ---
  * ex.
  * <input value="<?= VD('onamae') ?>">
  */
-
-// TODO: なおせ
 function VD($name) {
 	global $rawdata;
 	return \VD::h(@$rawdata[$name]);

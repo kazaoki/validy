@@ -55,15 +55,6 @@ class Validy {
 	// フォームのセットアップ
 	setup() {
 
-		// 親要素が <dd><td><div> のどれかになるまで辿る関数
-		const closest_parent = (element, parent_tag_string) => {
-			const tags= (parent_tag_string || VALIDY_ERROR_PARENT_TAG).toUpperCase().split(/\W+/);
-			while (element && !tags.includes(element.tagName)) {
-				element = element.parentElement;
-			}
-			return element;
-		}
-
 		// エラータグの自動用意（手動で用意されているものはそれ使う）
 		const target_elements = [
 			...[...this.form.querySelectorAll('[name]:not([type=hidden]')].filter(el=>!el.closest('[data-validy-group]')), // 通常要素
@@ -77,7 +68,7 @@ class Validy {
 			if(this.form.querySelector(`[data-validy-error="${name}"]`)) return;
 			const error_element = document.createElement('div');
 			error_element.setAttribute('data-validy-error', name);
-			const parent = closest_parent(element, this.error_parent_block_tag);
+			const parent = this.closest_parent(element, this.error_parent_block_tag);
 			if(parent) {
 				parent.appendChild(error_element);
 			} else {
@@ -138,7 +129,7 @@ class Validy {
 				// それ以外は change 及び blur で発動
 				else {
 					element.addEventListener('change', event=>{this.validation(event)});
-					// element.addEventListener('blur', event=>{this.validation(event)}); // blurいる？fileとかにも不要だしなぁ
+					if('file'!==element.type) element.addEventListener('blur', event=>{this.validation(event)}); // type=file は blur 不要
 				}
 			});
 		}
@@ -311,18 +302,18 @@ class Validy {
 			}
 			// this.hook_run('validated', return_data); // hook
 			this.errors = return_data.errors;
-			this.forms = return_data.forms;
+			this.rawdata = return_data.rawdata;
 
 			// 入力値の反映
-			// TODO:
-			console.dir(this.forms);
-			if(this.forms) {
-				Object.entries(this.forms).forEach(([key, value]) => {
+console.log({rawdata: this.rawdata});
+			if(this.rawdata) {
+				Object.entries(this.rawdata).forEach(([key, value]) => {
 					const target = this.form.querySelector(`[name="${key}"]`);
 					if(target) {
 						target.value = value;
 						target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
 
+						// TODO: グループした要素に反映されれない？？
 
 						// TODO: selectやrajioにも対応すること
 					}
@@ -330,9 +321,18 @@ class Validy {
 			}
 
 			// エラー表示の反映
-			// TODO:
-			console.log(this.errors);
-	
+			const template = this.error_template || VALIDY_ERROR_TEMPLATE;
+			const clear_errors = name=>this.form.querySelectorAll(`[data-validy-error="${name}"]`).forEach(el => el.innerHTML = '');
+			const show_error = (name, error)=>this.form.querySelectorAll(`[data-validy-error="${name}"]`).forEach(el => el.innerHTML = template.replace(/\{ERROR\}/g, error));
+			if ('submit'===event.type) {
+				Object.keys(this.errors).forEach(clear_errors);
+				Object.entries(this.errors).forEach(([key, value]) => show_error(key, value));
+			} else {
+				const error_name = this.grouped_at(event.target) || event.target.name;
+				clear_errors(error_name);
+				if(this.errors[error_name]) show_error(error_name, this.errors[error_name]);
+			}
+
 			// アイテムごとの処理中スイッチを無効に
 			event.target.is_validing = false;
 
@@ -340,7 +340,7 @@ class Validy {
 			// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
 
 		} catch(error) {
-			this.hook_run('error', this.forms, error); // hook
+			this.hook_run('error', this.formdata, error); // hook
 			console.warn(error);
 		}
 	}
@@ -510,12 +510,13 @@ class Validy {
 
 
 	// フォームデータを application/x-www-form-urlencoded データ形式に変換
-	// TODO: ファイル要素の場合はサイズやファイル名等の情報を追加すること。
 	encoded_formdata() {
 		const formdata = new FormData(this.form);
 		const params = new URLSearchParams();
 		formdata.forEach((value, key) => {
-			params.append(key, value);
+			if (this.form.querySelector(`[name="${key}"]`).type !== 'file') {
+				params.append(key, value);
+			}
 		});
 		return params.toString();
 	}
@@ -587,7 +588,7 @@ class Validy {
 			const result = eval(`(${func})`)(data);
 			if(result) data = result;
 		}
-		if('error'===hook) console.error('Validy PHP: ', option, data);
+		if('error'===hook) console.error('Validy: ', option, data);
 		return data;
 	}
 
@@ -629,5 +630,22 @@ class Validy {
 		else {
 			this.form.classList.remove(class_name);
 		}
+	}
+
+	// 親要素が <dd><td><div> のどれかになるまで辿る関数
+	closest_parent (element, parent_tag_string) {
+		const tags = (parent_tag_string || VALIDY_ERROR_PARENT_TAG).toUpperCase().split(/\W+/);
+		while (element && !tags.includes(element.tagName)) {
+			element = element.parentElement;
+		}
+		return element;
+	}
+
+	// 所属しているグループ名を返す（直近の祖先 data-validon-group を探す）
+	grouped_at(element) {
+		while (element && !element.hasAttribute('data-validy-group')) {
+			element = element.parentElement;
+		}
+		if(element && element.hasAttribute('data-validy-group')) return element.getAttribute('data-validy-group');
 	}
 }

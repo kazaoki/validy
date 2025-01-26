@@ -19,14 +19,13 @@ $rules['zip'] = function (&$values, $names, &$formdata, &$errors, $options)
 // ワード
 $rules['words'] = function (&$value, $name, &$formdata, &$errors, $options)
 {
-	error_log(print_r($value,1));
-	error_log(print_r($name,1));
+	if('words[5]'===$name) $value= '!!!!';
 };
 
 // ファイル添付：画像
 $rules['photo'] = function (&$value, $name, &$formdata, &$errors, $options)
 {
-	return 'aaa';
+	return 'ふぉと';
 };
 
 // TODO: 存在しないルールがあっても要素がないと通ってしまうので、ちゃんとしたい
