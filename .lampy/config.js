@@ -36,7 +36,7 @@ export default {
       mounts: 'SAME_HTTPD',
       // run_on_html: true,
       start_display_error: true,
-      // start_xdebug: true, // PHP7.1までは Xdebug2、それ以降は Xdebug3
+      start_xdebug: true, // PHP7.1までは Xdebug2、それ以降は Xdebug3
     },
 
     // // MySQL

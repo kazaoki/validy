@@ -56,11 +56,55 @@
       </div>
       <div>
         ファイル添付<br>
-        ・画像：<input name="photo" type="file" accept=".jpg,.jpeg,.png,.gif,.webp" multiple><br>
-        ・ドキュメント：<input name="doc" type="file" accept=".doc,.docx,xls,xlsx,ppt,pptx,pdf" multiple><br>
+        <dl>
+          <dt>画像</dt><dd><input name="photo" type="file" accept=".jpg,.jpeg,.png,.gif,.webp" multiple></dd>
+          <dt>ドキュメント</dt><dd><input name="doc" type="file" accept=".doc,.docx,xls,xlsx,ppt,pptx,pdf" multiple></dd>
+        </dl>
+      </div>
+      <div>
+        性別
+        <label><input name="gender" type="radio" value="男性" size="5"<?= VD::checked('gender', '男性') ?>>男性</label>
+        <label><input name="gender" type="radio" value="女性" size="5"<?= VD::checked('gender', '女性') ?>>女性</label>
+        <label><input name="gender" type="radio" value="その他" size="5"<?= VD::checked('gender', 'その他') ?>>その他</label>
+        <label><input name="gender" type="radio" value="未回答" size="5"<?= VD::checked('gender', '未回答') ?>>未回答</label>
+      </div>
+      <div>
+        好きな色
+        <label><input name="colors[]" type="checkbox" value="赤"<?= VD::checked('colors', '赤') ?>>赤</label>
+        <label><input name="colors[]" type="checkbox" value="青"<?= VD::checked('colors', '青') ?>>青</label>
+        <label><input name="colors[]" type="checkbox" value="黄"<?= VD::checked('colors', '黄') ?>>黄</label>
+        <label><input name="colors[]" type="checkbox" value="白"<?= VD::checked('colors', '白') ?>>白</label>
+      </div>
+      <div>
+        都道府県
+        <select name="pref">
+          <option value="">‐</option>
+          <option value="青森県"<?= VD::checked('pref', '青森県') ?>>青森県</option>
+          <option value="岩手県"<?= VD::checked('pref', '岩手県') ?>>岩手県</option>
+          <option value="宮城県"<?= VD::checked('pref', '宮城県') ?>>宮城県</option>
+          <option value="秋田県"<?= VD::checked('pref', '秋田県') ?>>秋田県</option>
+          <option value="山形県"<?= VD::checked('pref', '山形県') ?>>山形県</option>
+          <option value="福島県"<?= VD::checked('pref', '福島県') ?>>福島県</option>
+        </select>
+      </div>
+      <div>
+        ライセンス
+        <select name="license[]" multiple size="5">
+          <option value="資格1"<?= VD::checked('license', '資格1') ?>>資格1</option>
+          <option value="資格2"<?= VD::checked('license', '資格2') ?>>資格2</option>
+          <option value="資格3"<?= VD::checked('license', '資格3') ?>>資格3</option>
+          <option value="資格4"<?= VD::checked('license', '資格4') ?>>資格4</option>
+          <option value="資格5"<?= VD::checked('license', '資格5') ?>>資格5</option>
+        </select>
+      </div>
+      <div>
+        問い合わせ内容
+        <textarea name="message"><?= nl2br(VD('message')) ?></textarea>
       </div>
       <br>
       <button>確認する &raquo;</button>
+      <hr>
+      <div data-validy-error="aaa"></div>
     </form>
 
   </main>

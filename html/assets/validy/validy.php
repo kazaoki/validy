@@ -53,6 +53,7 @@ error_log(print_r($_POST,1));
 		$formdata = [];
 		$rawdata = [];
 		\VD::create_relayed_data(@$_POST['encoded_formdata'], $formdata, $rawdata);
+		$original_rawdata = unserialize(serialize($rawdata));
 
 		// 追加情報JSONを戻す
 		if(isset($formdata['_vd_groups'])) $_VD['groups'] = json_decode($formdata['_vd_groups'], true);
@@ -69,6 +70,14 @@ error_log(print_r($_POST,1));
 		// $_VD['formdata'] = $vd->getFormdata();
 		$_VD['rawdata'] = $vd->getRawdata();
 		$_VD['errors'] = $vd->getErorrs();
+
+		// 差分情報を見つける
+		$_VD['changed'] = [];
+		foreach ($_VD['rawdata'] as $key=>$value) {
+			if (!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
+				$_VD['changed'][] = $key;
+			}
+		}
 
 	} catch (\Exception $e) {
 		$_VD['fatal'] = 'Validy fatal error: '.$e->getMessage();
@@ -280,12 +289,13 @@ class VD
 	 * ex.
 	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_POST_FLAT['hoge']) ?>>
 	 */
-	public static function checked(string|null $display_data, string|array|null $form_data)
+	public static function checked(string|array|null $form_names, string|null $display_label=null)
 	{
-		if(is_array($form_data)) {
-			return in_array($display_data, $form_data) ? ' checked' : '';
+		if(1===func_num_args()) return ((!!$form_names) ? ' checked' : '');
+		if(is_array($form_names)) {
+			return in_array($display_label, $form_names) ? ' checked' : '';
 		} else {
-			return $display_data===$form_data ? ' checked' : '';
+			return $display_label===$form_names ? ' checked' : '';
 		}
 	}
 

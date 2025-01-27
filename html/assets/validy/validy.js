@@ -286,6 +286,9 @@ class Validy {
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
 
+// console.log({BEFORE:this.encoded_formdata()});
+		
+		
 		try {
 			const response = await fetch(
 				this.validator_url,
@@ -303,19 +306,67 @@ class Validy {
 			// this.hook_run('validated', return_data); // hook
 			this.errors = return_data.errors;
 			this.rawdata = return_data.rawdata;
+			this.changed = return_data.changed;
 
 			// 入力値の反映
-console.log({rawdata: this.rawdata});
-			if(this.rawdata) {
-				Object.entries(this.rawdata).forEach(([key, value]) => {
-					const target = this.form.querySelector(`[name="${key}"]`);
+// console.log({CHANGED: this.changed});
+			if(this.changed.length) {
+				this.changed.forEach(name=>{
+					const value = this.rawdata[name];
+					const target = this.form.querySelector(`[name="${name}"]`);
 					if(target) {
+						// type=fileはデータ反映なし
+						if('file'===target.type) return;
+						// type=radio
+						if('radio'===target.type) {
+							this.form.querySelector(`input[name="${name}"][value="${value}"]`).checked=true;
+							return;
+						}
+						// type=checkbox
+						if('checkbox'===target.type && Array.isArray(value)) {
+							const values = value;
+							this.form.querySelectorAll(`input[name="${name}"]`).forEach(element=>element.checked=values.includes(element.value));
+							return;
+						}
+						// type=select multiple
+						if('select-multiple'===target.type && Array.isArray(value)) {
+							const values = value;
+							this.form.querySelectorAll(`select[name="${name}"] option`).forEach(element=>element.selected=values.includes(element.value));
+							return;
+						}
+						// その他はvalue値をセットで問題ない。
 						target.value = value;
 						target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
-
-						// TODO: selectやrajioにも対応すること
 					}
 				});
+				// Object.entries(this.rawdata).forEach(([key, value]) => {
+					// const target = this.form.querySelector(`[name="${key}"]`);
+					// if(target) {
+
+					// 	// type=fileはデータ反映なし
+					// 	if('file'===target.type) return;
+
+					// 	// type=radio
+					// 	if('radio'===target.type) {
+							
+					// 		console.log(target.value);
+					// 		this.form.querySelector(`input[name="${key}"][value="${value}"]`).checked = true;
+
+
+					// 		return;
+					// 	}
+
+					// 	// type=checkbox
+					// 	// type=select
+					// 	// type=textarea
+						
+					// 	// その他はvalue値をセット
+					// 	target.value = value;
+					// 	target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
+
+					// 	// TODO: selectやrajioにも対応すること
+					// }
+				// });
 			}
 
 			// エラー表示の反映
@@ -512,9 +563,7 @@ console.log({rawdata: this.rawdata});
 		const formdata = new FormData(this.form);
 		const params = new URLSearchParams();
 		formdata.forEach((value, key) => {
-			if (this.form.querySelector(`[name="${key}"]`).type !== 'file') {
-				params.append(key, value);
-			}
+			params.append(key, value);
 		});
 		return params.toString();
 	}

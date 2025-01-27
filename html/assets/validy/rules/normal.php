@@ -28,6 +28,45 @@ $rules['photo'] = function (&$value, $name, &$formdata, &$errors, $options)
 	return 'ふぉと';
 };
 
+// 性別
+$rules['gender'] = function (&$value, $name, &$formdata, &$errors, $options)
+{
+	$value='未回答';
+	return 'せいべつ！';
+	;
+};
+
+// 好きな色
+$rules['colors'] = function (&$values, $name, &$formdata, &$errors, $options)
+{
+	error_log('??????????'); // TODO: チェックボックス１つも選択されていない場合はここすら来ないのは問題である。対処する。
+	array_push($values, '青');
+	return 'すきないろ！';
+	;
+};
+
+// 都道府県
+$rules['pref'] = function (&$value, $name, &$formdata, &$errors, $options)
+{
+	$value = '宮城県';
+	return 'すきなけん！';
+};
+
+// ライセンス
+$rules['license'] = function (&$values, $name, &$formdata, &$errors, $options)
+{
+	array_push($values, '資格4');
+	return 'ライセンス！';
+};
+
+// 問い合わせ内容
+$rules['message'] = function (&$value, $name, &$formdata, &$errors, $options)
+{
+	$value = "ふがふが\nほげほげ";
+	return 'といおわせ！';
+};
+
+
 // TODO: 存在しないルールがあっても要素がないと通ってしまうので、ちゃんとしたい
 $rules['aaa'] = function (&$value, $name, &$formdata, &$errors, $options)
 {
