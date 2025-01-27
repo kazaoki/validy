@@ -12,7 +12,7 @@ if(debug_backtrace()) {
 	if('POST'===@$_SERVER['REQUEST_METHOD']) {
 		$formdata = [];
 		$rawdata = [];
-		\VD::create_relayed_data(http_build_query($_POST), $formdata, $rawdata);
+		\VD::create_relayed_data_pair(http_build_query($_POST), $formdata, $rawdata);
 	}
 }
 
@@ -27,7 +27,7 @@ else {
 		exit;
 	}
 
-error_log(print_r($_POST,1));
+// error_log(print_r($_POST,1));
 
 	$_VD = [];
 	try {
@@ -52,7 +52,7 @@ error_log(print_r($_POST,1));
 		// 受信データのデコード/パース/整理
 		$formdata = [];
 		$rawdata = [];
-		\VD::create_relayed_data(@$_POST['encoded_formdata'], $formdata, $rawdata);
+		\VD::create_relayed_data_pair(@$_POST['encoded_formdata'], $formdata, $rawdata);
 		$original_rawdata = unserialize(serialize($rawdata));
 
 		// 追加情報JSONを戻す
@@ -67,7 +67,6 @@ error_log(print_r($_POST,1));
 		// バリデーション実行
 		$vd = new \VD($formdata, $rawdata, $rules, ['groups'=>@$_VD['groups'], 'options'=>@$_VD['options']]);
 		$vd->doValidation();
-		// $_VD['formdata'] = $vd->getFormdata();
 		$_VD['rawdata'] = $vd->getRawdata();
 		$_VD['errors'] = $vd->getErorrs();
 
@@ -80,7 +79,7 @@ error_log(print_r($_POST,1));
 		}
 
 	} catch (\Exception $e) {
-		$_VD['fatal'] = 'Validy fatal error: '.$e->getMessage();
+		$_VD['fatal'] = 'Validy PHP fatal error: '.$e->getMessage();
 	}
 
 	// JS側にJSONで結果を返す
@@ -156,7 +155,7 @@ class VD
 	}
 
 	// フォームデータの連結文字列を元に、リレーされたフォームデータ２種データを生成する（構造化版=$formdata、フラット版=$rawdata）
-	public static function create_relayed_data($base_str, &$formdata, &$rawdata)
+	public static function create_relayed_data_pair($base_str, &$formdata, &$rawdata)
 	{
 		$formdata = [];
 		$rawdata = [];
