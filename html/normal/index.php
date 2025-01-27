@@ -117,7 +117,7 @@
       <br>
       <button>確認する &raquo;</button>
       <hr>
-      <div data-validy-error="aaa"></div>
+      <div data-validy-error="custom_1"></div>
     </form>
 
   </main>

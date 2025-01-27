@@ -2,6 +2,7 @@
 const VALIDY_ERROR_TEMPLATE = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
 const VALIDY_WAIT_INTERVAL = 100; // 画像の情報読み込みで完了したかチェックする間隔
+let VALIDY_CRITICAL = false;
 
 window.addEventListener('DOMContentLoaded', () => {
 	// フォーム毎にValidyインスタンスを作成・セットアップ
@@ -129,7 +130,10 @@ class Validy {
 				// それ以外は change 及び blur で発動
 				else {
 					element.addEventListener('change', event=>{this.validation(event)});
-					if('file'!==element.type) element.addEventListener('blur', event=>{this.validation(event)}); // type=file は blur 不要
+					if(
+						'text'===element.type ||
+						'textarea'===element.type
+					) element.addEventListener('blur', event=>{this.validation(event)}); // テキスト系は blur でも発動
 				}
 			});
 		}
@@ -148,8 +152,8 @@ class Validy {
 			// バリデーション実行
 			await this.validation(event);
 
-			// エラーなければフォーム送信
-			if(!Object.keys(this.errors||{}).length) {
+			// 問題なければフォーム送信
+			if((!Object.keys(this.errors||{}).length) && !VALIDY_CRITICAL) {
 				this.form.submit();
 			}
 		});
@@ -301,14 +305,15 @@ class Validy {
 				return false;
 			}
 			// this.hook_run('validated', return_data); // hook
-			this.errors = return_data.errors;
-			this.rawdata = return_data.rawdata;
-			this.changed = return_data.changed;
+			this.errors = this.restore_array_brackets(return_data.errors);
+			this.rawdata = this.restore_array_brackets(return_data.rawdata);
+			this.changed = this.restore_array_brackets(return_data.changed);
 
 			// 入力値の反映
 			if(this.changed.length) {
 				this.changed.forEach(name=>{
 					const value = this.rawdata[name];
+					// const target = this.form.querySelector(`[name="${name}"],[name="${name}[]"]`);
 					const target = this.form.querySelector(`[name="${name}"]`);
 					if (target) {
 						switch (target.type) {
@@ -319,11 +324,13 @@ class Validy {
 								break;
 							case 'checkbox':
 								if (Array.isArray(value)) {
+									// this.form.querySelectorAll(`input[name="${name}"],input[name="${name}[]"]`).forEach(element => element.checked = value.includes(element.value));
 									this.form.querySelectorAll(`input[name="${name}"]`).forEach(element => element.checked = value.includes(element.value));
 								}
 								break;
 							case 'select-multiple':
 								if (Array.isArray(value)) {
+									// this.form.querySelectorAll(`select[name="${name}"] option,select[name="${name}[]"] option`).forEach(element => element.selected = value.includes(element.value));
 									this.form.querySelectorAll(`select[name="${name}"] option`).forEach(element => element.selected = value.includes(element.value));
 								}
 								break;
@@ -369,6 +376,7 @@ class Validy {
 		} catch(error) {
 			this.hook_run('error', this.formdata, error); // hook
 			console.warn(error);
+			VALIDY_CRITICAL = true;
 		}
 	}
 
@@ -448,5 +456,32 @@ class Validy {
 			element = element.parentElement;
 		}
 		if(element && element.hasAttribute('data-validy-group')) return element.getAttribute('data-validy-group');
+	}
+
+	// 配列要素の場合でも name 末尾の[]が取れてしまうので、ここで実際の要素nameを調べて復活させる
+	restore_array_brackets(obj) {
+		// 配列の場合（changed等）
+		if(Array.isArray(obj)) {
+			obj.forEach(key=>{
+				if(!key.match(/\[\]$/)) {
+					if(this.form.querySelector(`[name="${key}[]"]`)) {
+						obj.push(key+'[]');
+						delete obj[key];
+					}
+				}
+			});
+		}
+		// オブジェクトの場合（rawdata,errors等）
+		else {
+			Object.keys(obj).forEach(key=>{
+				if(!key.match(/\[\]$/)) {
+					if(this.form.querySelector(`[name="${key}[]"]`)) {
+						obj[key+'[]'] = obj[key];
+						delete obj[key];
+					}
+				}
+			});
+		}
+		return obj;
 	}
 }

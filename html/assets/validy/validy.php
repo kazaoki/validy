@@ -124,6 +124,10 @@ class VD
 
 		// ルール定義を回す
 		foreach($this->rules as $rulekey=>$func) {
+			$done = false;
+
+error_log($rulekey);
+			
 			if(in_array($rulekey, $group_names)) {
 				// グループ要素でバリデーション
 				foreach($this->groups as $group_name=>$element_names) {
@@ -136,6 +140,7 @@ class VD
 						}
 						$error = $func($values, [$group_name=>$names], $this->formdata, $this->errors, $this->options);
 						if(strlen($error?:'')) $this->errors[$group_name] = $error;
+						$done = true;
 					}
 				}
 			} else {
@@ -145,8 +150,17 @@ class VD
 					if($rulekey===self::remove_brackets($name)) {
 						$error = $func($value, $name, $this->formdata, $this->errors, $this->options);
 						if(strlen($error?:'')) $this->errors[$name] = $error;
+						$done = true;
 					}
 				}
+			}
+
+			// ここまできてバリデーションが実行されていないのは、チェック等の要素未選択状態かカスタム要素なので、空要素でバリデーションする
+			if(!$done) {
+				$this->formdata[$rulekey] = '';
+				$this->rawdata[$rulekey] = &$this->formdata[$rulekey];
+				$error = $func($this->rawdata[$rulekey], $rulekey, $this->formdata, $this->errors, $this->options);
+				if(strlen($error?:'')) $this->errors[$rulekey] = $error;
 			}
 		}
 	}
@@ -276,6 +290,20 @@ class VD
 			// $hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
 		}
 		return $hiddens;
+	}
+
+	/**
+	 * ルール定義中の値を配列として宣言する
+	 * 
+	 * @param string $values固定
+	 * ---
+	 * ex.
+	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_POST_FLAT['hoge']) ?>>
+	 */
+	public static function set_array(&$values)
+	{
+		if(!is_array($values)) $values=[];
+		// \VD::set_array($values);
 	}
 
 	/**
