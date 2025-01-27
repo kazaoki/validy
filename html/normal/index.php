@@ -101,6 +101,19 @@
         問い合わせ内容
         <textarea name="message"><?= nl2br(VD('message')) ?></textarea>
       </div>
+      <hr>
+      <h3>ユーザーグループ１</h3>
+      <div>
+        <div>年齢：<input type="text" name="age[1]"></div>
+        <div data-validy-group="tel[1]">電話番号：<input type="text" name="tel1[1]" size="4"> - <input type="text" name="tel2[1]" size="4"> - <input type="text" name="tel3[1]" size="4"></div>
+      </div>
+      <hr>
+      <h3>ユーザーグループ２</h3>
+      <div>
+        <div>年齢：<input type="text" name="age[2]"></div>
+        <div data-validy-group="tel[2]">電話番号：<input type="text" name="tel1[2]" size="4"> - <input type="text" name="tel2[2]" size="4"> - <input type="text" name="tel3[2]" size="4"></div>
+      </div>
+      <hr>
       <br>
       <button>確認する &raquo;</button>
       <hr>

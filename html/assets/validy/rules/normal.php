@@ -66,6 +66,19 @@ $rules['message'] = function (&$value, $name, &$formdata, &$errors, $options)
 	return 'といおわせ！';
 };
 
+// ユーザー：年齢
+$rules['age'] = function (&$value, $name, &$formdata, &$errors, $options)
+{
+	return 'AGE!! '.$name.'='.$value;
+};
+
+// ユーザー：電話番号
+$rules['tel'] = function (&$values, $names, &$formdata, &$errors, $options)
+{
+	
+	error_log('!!!!!!'.array_keys($names)[0]);
+	return 'TEL!! '.print_r($values,1).' = '.print_r($names,1);
+};
 
 // TODO: 存在しないルールがあっても要素がないと通ってしまうので、ちゃんとしたい
 $rules['aaa'] = function (&$value, $name, &$formdata, &$errors, $options)

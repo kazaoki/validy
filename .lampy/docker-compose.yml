@@ -38,7 +38,7 @@ services:
       MOUNTS: '../html:/var/www/html'
       RUN_ON_HTML: ''
       START_DISPLAY_ERROR: '1'
-      START_XDEBUG: ''
+      START_XDEBUG: '1'
       START_MAILDEV: '1'
   maildev:
     image: 'kazaoki/maildev:latest'

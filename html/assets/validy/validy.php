@@ -119,38 +119,35 @@ class VD
 	// バリデーション実行
 	public function doValidation()
 	{
-		foreach($this->rules as $rulekey=>$func) {
-			// ルールーキーが存在する groups を探す
-			$group_name = null;
-			foreach(array_keys($this->groups) as $name) {
-				if($rulekey===\VD::remove_brackets($name)) {
-					$group_name = $name;
-					break;
-				}
-			}
+		// ブラケットなしグループ名のみ抽出しておく
+		$group_names = array_unique(array_map(function($key){ return self::remove_brackets($key); }, array_keys($this->groups)));
 
-			// group 指定のあるバリデーションの場合
-			if($group_name) {
-				$values = [];
-				$names = [];
-				foreach($this->groups[$group_name] as $name) {
-					$values[\VD::remove_brackets($name)] = &$this->rawdata[$name];
-					$names[] = $name;
+		// ルール定義を回す
+		foreach($this->rules as $rulekey=>$func) {
+			if(in_array($rulekey, $group_names)) {
+				// グループ要素でバリデーション
+				foreach($this->groups as $group_name=>$element_names) {
+					if($rulekey===self::remove_brackets($group_name)) {
+						$values = [];
+						$names = [];
+						foreach($element_names as $element_name) {
+							$values[\VD::remove_brackets($element_name)] = &$this->rawdata[$element_name];
+							$names[] = $element_name;
+						}
+						$error = $func($values, [$group_name=>$names], $this->formdata, $this->errors, $this->options);
+						if(strlen($error?:'')) $this->errors[$group_name] = $error;
+					}
 				}
-				$error = $func($values, $names, $this->formdata, $this->errors, $this->options);
-				if(strlen($error?:'')) $this->errors[$group_name] = $error;
-			}
-			// group 指定の無いバリデーションの場合
-			else {
+			} else {
+				// グループでない要素でバリデーション
 				foreach($this->rawdata as $name=>&$value) {
 					if(in_array($name, array_keys($this->groups))) continue; // groups で指定されている要素は除外するようにする（重複回避
-					if(preg_match('/^'.$rulekey.'/', $name)) {
+					if($rulekey===self::remove_brackets($name)) {
 						$error = $func($value, $name, $this->formdata, $this->errors, $this->options);
 						if(strlen($error?:'')) $this->errors[$name] = $error;
 					}
 				}
 			}
-			
 		}
 	}
 
@@ -165,7 +162,7 @@ class VD
 			$value = isset($parts[1]) ? urldecode($parts[1]) : null;
 			parse_str($pair, $_data);
 			$formdata = array_merge_recursive($formdata, $_data);
-			$rawdata[$key] = &\VD::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
+			$rawdata[$key] = &self::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
 		}
 	}
 
@@ -195,7 +192,7 @@ class VD
 		global $formdata;
 		global $rawdata;
 		global $rules;
-		$vd = new \VD($formdata, $rawdata, $rules, json_decode($formdata['_vd_groups'], true));
+		$vd = new self($formdata, $rawdata, $rules, json_decode($formdata['_vd_groups'], true));
 		$vd->doValidation();
 		return $vd->getErorrs();
 	}
