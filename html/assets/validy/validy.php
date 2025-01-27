@@ -82,6 +82,8 @@ error_log(print_r($_POST,1));
 	} catch (\Exception $e) {
 		$_VD['fatal'] = 'Validy fatal error: '.$e->getMessage();
 	}
+
+	// JS側にJSONで結果を返す
 	header('Content-Type: application/json');
 	echo json_encode($_VD);
 	exit;
