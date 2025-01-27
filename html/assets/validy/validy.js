@@ -313,24 +313,21 @@ class Validy {
 			if(this.changed.length) {
 				this.changed.forEach(name=>{
 					const value = this.rawdata[name];
-					// const target = this.form.querySelector(`[name="${name}"],[name="${name}[]"]`);
 					const target = this.form.querySelector(`[name="${name}"]`);
 					if (target) {
 						switch (target.type) {
 							case 'file':
 								break;
 							case 'radio':
-								this.form.querySelector(`input[name="${name}"][value="${value}"]`).checked = true;
+								this.form.querySelectorAll(`input[name="${name}"]`).forEach(element => element.checked = value===element.value);
 								break;
 							case 'checkbox':
 								if (Array.isArray(value)) {
-									// this.form.querySelectorAll(`input[name="${name}"],input[name="${name}[]"]`).forEach(element => element.checked = value.includes(element.value));
 									this.form.querySelectorAll(`input[name="${name}"]`).forEach(element => element.checked = value.includes(element.value));
 								}
 								break;
 							case 'select-multiple':
 								if (Array.isArray(value)) {
-									// this.form.querySelectorAll(`select[name="${name}"] option,select[name="${name}[]"] option`).forEach(element => element.selected = value.includes(element.value));
 									this.form.querySelectorAll(`select[name="${name}"] option`).forEach(element => element.selected = value.includes(element.value));
 								}
 								break;

@@ -6,10 +6,10 @@
  * JSからのバリデーション開始
  */
 // require や include されてきた場合
-if(debug_backtrace()) {
+if (debug_backtrace()) {
 
 	// POST通信ならフラットデータを生成しておく
-	if('POST'===@$_SERVER['REQUEST_METHOD']) {
+	if ('POST' === @$_SERVER['REQUEST_METHOD']) {
 		$formdata = [];
 		$rawdata = [];
 		\VD::create_relayed_data_pair(http_build_query($_POST), $formdata, $rawdata);
@@ -20,33 +20,35 @@ if(debug_backtrace()) {
 else {
 
 	// JSからAjaxとしてのPOSTリクエストでなければ 400 エラーで終了
-	if('ajax-validate'!==@$_POST['mode']) {
+	if ('ajax-validate' !== @$_POST['mode']) {
 		header('Content-Type: application/json');
 		http_response_code(400);
-		echo json_encode(['status'=>'error']);
+		echo json_encode(['status' => 'error']);
 		exit;
 	}
 
-// error_log(print_r($_POST,1));
+	// error_log(print_r($_POST,1));
 
 	$_VD = [];
 	try {
 
 		// URLに rules クエリがなかったらNG。
-		if(@strlen(@$_GET['rules'])) {
+		if (@strlen(@$_GET['rules'])) {
 			$_VD['rule_file'] = @$_GET['rules'];
 		} else {
 			throw new \Exception('rules not defined.');
 		}
 
 		// rules クエリ がファイル名として危険な文字が使われてたらNG
-		if(preg_match('/[^a-zA-Z0-9_\-]/', $_VD['rule_file'])) {
+		if (preg_match('/[^a-zA-Z0-9_\-]/', $_VD['rule_file'])) {
 			throw new \Exception('rules contains invalid characters.');
 		}
 
 		// ルールファイル読み込みに失敗したらNG
-		$rules_filepath = __DIR__.'/rules/'.$_VD['rule_file'].'.php';
-		if(!file_exists($rules_filepath)) throw new \Exception('rules not found.');
+		if (!isset($multiples)) $multiples = [];
+		if (!isset($rules)) $rules = [];
+		$rules_filepath = __DIR__ . '/rules/' . $_VD['rule_file'] . '.php';
+		if (!file_exists($rules_filepath)) throw new \Exception('rules not found.');
 		include_once $rules_filepath;
 
 		// 受信データのデコード/パース/整理
@@ -56,30 +58,29 @@ else {
 		$original_rawdata = unserialize(serialize($rawdata));
 
 		// 追加情報JSONを戻す
-		if(isset($formdata['_vd_groups'])) $_VD['groups'] = json_decode($formdata['_vd_groups'], true);
-		if(isset($formdata['_vd_options'])) $_VD['options'] = json_decode($formdata['_vd_options'], true);
+		if (isset($formdata['_vd_groups'])) $_VD['groups'] = json_decode($formdata['_vd_groups'], true);
+		if (isset($formdata['_vd_options'])) $_VD['options'] = json_decode($formdata['_vd_options'], true);
 
 		// 値の前後トリム除去（全角などの空白文字も対象）
-		array_walk_recursive($formdata, function(&$item) {
+		array_walk_recursive($formdata, function (&$item) {
 			$item = preg_replace('/^\s+|\s+$/u', '', $item);
 		});
 
 		// バリデーション実行
-		$vd = new \VD($formdata, $rawdata, $rules, ['groups'=>@$_VD['groups'], 'options'=>@$_VD['options']]);
+		$vd = new \VD($formdata, $rawdata, $rules, $multiples, ['groups' => @$_VD['groups'], 'options' => @$_VD['options']]);
 		$vd->doValidation();
 		$_VD['rawdata'] = $vd->getRawdata();
 		$_VD['errors'] = $vd->getErorrs();
 
 		// 差分情報を見つける
 		$_VD['changed'] = [];
-		foreach ($_VD['rawdata'] as $key=>$value) {
-			if (!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
+		foreach ($_VD['rawdata'] as $key => $value) {
+			if (!array_key_exists($key, $original_rawdata) || $original_rawdata[$key] !== $value) {
 				$_VD['changed'][] = $key;
 			}
 		}
-
 	} catch (\Exception $e) {
-		$_VD['fatal'] = 'Validy PHP fatal error: '.$e->getMessage();
+		$_VD['fatal'] = 'Validy PHP fatal error: ' . $e->getMessage();
 	}
 
 	// JS側にJSONで結果を返す
@@ -93,74 +94,76 @@ else {
  */
 class VD
 {
-	private $formdata = [];
-	private $rawdata  = [];
-	private $rules    = [];
-	private $groups   = [];
-	private $options  = [];
-	private $errors   = [];
+	private $formdata  = [];
+	private $rawdata   = [];
+	private $rules     = [];
+	private $multiples = [];
+	private $groups    = [];
+	private $options   = [];
+	private $errors    = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array $options=null)
+	public function __construct(array $formdata, array $rawdata, array $rules, array $multiples, array $options = null)
 	{
-		$this->formdata = $formdata;
-		$this->rawdata  = $rawdata;
-		$this->rules    = $rules;
-		$this->groups   = $options['groups'];
-		$this->options  = $options['options'];
-		$this->errors   = [];
+		$this->formdata  = $formdata;
+		$this->rawdata   = $rawdata;
+		$this->rules     = $rules;
+		$this->multiples = $multiples;
+		$this->groups    = $options['groups'];
+		$this->options   = $options['options'];
+		$this->errors    = [];
 	}
 
 	// Getter
 	public function getFormdata() { return $this->formdata; }
-	public function getRawdata() { return $this->rawdata; }
-	public function getErorrs() { return $this->errors; }
+	public function getRawdata()  { return $this->rawdata; }
+	public function getErorrs()   { return $this->errors; }
 
 	// バリデーション実行
 	public function doValidation()
 	{
 		// ブラケットなしグループ名のみ抽出しておく
-		$group_names = array_unique(array_map(function($key){ return self::remove_brackets($key); }, array_keys($this->groups)));
+		$group_names = array_unique(array_map(function ($key) {
+			return self::remove_brackets($key);
+		}, array_keys($this->groups)));
 
 		// ルール定義を回す
-		foreach($this->rules as $rulekey=>$func) {
+		foreach ($this->rules as $rulekey => $func) {
 			$done = false;
 
-error_log($rulekey);
-			
-			if(in_array($rulekey, $group_names)) {
+			if (in_array($rulekey, $group_names)) {
 				// グループ要素でバリデーション
-				foreach($this->groups as $group_name=>$element_names) {
-					if($rulekey===self::remove_brackets($group_name)) {
+				foreach ($this->groups as $group_name => $element_names) {
+					if ($rulekey === self::remove_brackets($group_name)) {
 						$values = [];
 						$names = [];
-						foreach($element_names as $element_name) {
+						foreach ($element_names as $element_name) {
 							$values[\VD::remove_brackets($element_name)] = &$this->rawdata[$element_name];
 							$names[] = $element_name;
 						}
-						$error = $func($values, [$group_name=>$names], $this->formdata, $this->errors, $this->options);
-						if(strlen($error?:'')) $this->errors[$group_name] = $error;
+						$error = $func($values, [$group_name => $names], $this->formdata, $this->errors, $this->options);
+						if (strlen($error ?: '')) $this->errors[$group_name] = $error;
 						$done = true;
 					}
 				}
 			} else {
 				// グループでない要素でバリデーション
-				foreach($this->rawdata as $name=>&$value) {
-					if(in_array($name, array_keys($this->groups))) continue; // groups で指定されている要素は除外するようにする（重複回避
-					if($rulekey===self::remove_brackets($name)) {
+				foreach ($this->rawdata as $name => &$value) {
+					if (in_array($name, array_keys($this->groups))) continue; // groups で指定されている要素は除外するようにする（重複回避
+					if ($rulekey === self::remove_brackets($name)) {
 						$error = $func($value, $name, $this->formdata, $this->errors, $this->options);
-						if(strlen($error?:'')) $this->errors[$name] = $error;
+						if (strlen($error ?: '')) $this->errors[$name] = $error;
 						$done = true;
 					}
 				}
 			}
 
-			// ここまできてバリデーションが実行されていないのは、チェック等の要素未選択状態かカスタム要素なので、空要素でバリデーションする
-			if(!$done) {
-				$this->formdata[$rulekey] = '';
+			// ここまできてバリデーションが実行されていないのは、チェック等の要素が未選択状態かカスタム要素なので、空要素でバリデーションする
+			if (!$done) {
+				$this->formdata[$rulekey] = [];
 				$this->rawdata[$rulekey] = &$this->formdata[$rulekey];
 				$error = $func($this->rawdata[$rulekey], $rulekey, $this->formdata, $this->errors, $this->options);
-				if(strlen($error?:'')) $this->errors[$rulekey] = $error;
+				if (strlen($error ?: '')) $this->errors[$rulekey] = $error;
 			}
 		}
 	}
@@ -182,7 +185,8 @@ error_log($rulekey);
 
 	// キー文字列を使って、指定の変数構造から値へのリファレンスを返す
 	// ex. $ref = get_reference_by_key_path($formdata,'words[1]['main']');
-	public static function &get_reference_by_key_path(&$array, $key_path) {
+	public static function &get_reference_by_key_path(&$array, $key_path)
+	{
 		$keys = preg_split('/[\[\]]+/', $key_path, -1, PREG_SPLIT_NO_EMPTY);
 		foreach ($keys as $key) {
 			if (is_array($array) && array_key_exists($key, $array)) {
@@ -196,7 +200,8 @@ error_log($rulekey);
 	}
 
 	// 添字カッコ以降を除去する
-	public static function remove_brackets($key) {
+	public static function remove_brackets($key)
+	{
 		return preg_replace('/\[.*$/', '', $key);
 	}
 
@@ -206,7 +211,8 @@ error_log($rulekey);
 		global $formdata;
 		global $rawdata;
 		global $rules;
-		$vd = new self($formdata, $rawdata, $rules, json_decode($formdata['_vd_groups'], true));
+		global $multiples;
+		$vd = new self($formdata, $rawdata, $rules, $multiples, json_decode($formdata['_vd_groups'], true));
 		$vd->doValidation();
 		return $vd->getErorrs();
 	}
@@ -232,9 +238,9 @@ error_log($rulekey);
 	 * ex.
 	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
 	 */
-	public static function create_csrf_token(string $form_slug='form')
+	public static function create_csrf_token(string $form_slug = 'form')
 	{
-		if(@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
+		if (@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
 		$csrf_token = bin2hex(random_bytes(32));
 		$_SESSION['_csrf_token'][$form_slug] = $csrf_token;
 		return $csrf_token;
@@ -248,9 +254,9 @@ error_log($rulekey);
 	 * ex.
 	 * if(\VD::check_csrf_token($_POST_FLAT['_csrf'], 'contact')) die('CSRF token is invalid');
 	 */
-	public static function check_csrf_token(string $csrf_token, string $form_slug='form')
+	public static function check_csrf_token(string $csrf_token, string $form_slug = 'form')
 	{
-		return @$_SESSION['_csrf_token'][$form_slug]===$csrf_token;
+		return @$_SESSION['_csrf_token'][$form_slug] === $csrf_token;
 	}
 
 	/**
@@ -261,7 +267,7 @@ error_log($rulekey);
 	 * ex.
 	 * \VD::clear_csrf_token('contact');
 	 */
-	public static function clear_csrf_token(string $form_slug='form')
+	public static function clear_csrf_token(string $form_slug = 'form')
 	{
 		$k = $_SESSION['_csrf_token'][$form_slug];
 		unset($_SESSION['_csrf_token'][$form_slug]);
@@ -279,31 +285,17 @@ error_log($rulekey);
 	public static function hiddens(array $form)
 	{
 		$hiddens = '';
-		foreach($form as $key=>$value) {
-			if(is_array($value)) {
-				foreach($value as $k=>$v) {
-					$hiddens .= '<input type="hidden" name="'.self::h($key).'['.self::h($k).']" value="'.self::h($v).'">'."\n";
+		foreach ($form as $key => $value) {
+			if (is_array($value)) {
+				foreach ($value as $k => $v) {
+					$hiddens .= '<input type="hidden" name="' . self::h($key) . '[' . self::h($k) . ']" value="' . self::h($v) . '">' . "\n";
 				}
 			} else {
-				$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+				$hiddens .= '<input type="hidden" name="' . self::h($key) . '" value="' . self::h($value) . '">' . "\n";
 			}
 			// $hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
 		}
 		return $hiddens;
-	}
-
-	/**
-	 * ルール定義中の値を配列として宣言する
-	 * 
-	 * @param string $values固定
-	 * ---
-	 * ex.
-	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_POST_FLAT['hoge']) ?>>
-	 */
-	public static function set_array(&$values)
-	{
-		if(!is_array($values)) $values=[];
-		// \VD::set_array($values);
 	}
 
 	/**
@@ -315,13 +307,13 @@ error_log($rulekey);
 	 * ex.
 	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_POST_FLAT['hoge']) ?>>
 	 */
-	public static function checked(string|array|null $form_names, string|null $display_label=null)
+	public static function checked(string|array|null $form_names, string|null $display_label = null)
 	{
-		if(1===func_num_args()) return ((!!$form_names) ? ' checked' : '');
-		if(is_array($form_names)) {
+		if (1 === func_num_args()) return ((!!$form_names) ? ' checked' : '');
+		if (is_array($form_names)) {
 			return in_array($display_label, $form_names) ? ' checked' : '';
 		} else {
-			return $display_label===$form_names ? ' checked' : '';
+			return $display_label === $form_names ? ' checked' : '';
 		}
 	}
 
@@ -339,7 +331,7 @@ error_log($rulekey);
 	 */
 	public static function selected(string $display_data, string $form_data)
 	{
-		return $display_data===$form_data ? ' selected' : '';
+		return $display_data === $form_data ? ' selected' : '';
 	}
 
 	/**
@@ -387,12 +379,12 @@ error_log($rulekey);
 	 * <?= \VD::is_date('2025年1月2日') ?'OK':'NG'?>
 	 * <?= \VD::is_date('2025年2月28日') ?'OK':'NG'?>
 	 */
-	public static function is_date(string|int $date_or_year, int $month=null, int $day=null)
+	public static function is_date(string|int $date_or_year, int $month = null, int $day = null)
 	{
-		if($month && $day) {
+		if ($month && $day) {
 			return checkdate($month, $day, $date_or_year);
 		} else {
-			if(preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $date_or_year, $matches)) {
+			if (preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $date_or_year, $matches)) {
 				return checkdate($matches[2], $matches[3], $matches[1]);
 			} else {
 				return false;
@@ -412,13 +404,13 @@ error_log($rulekey);
 	 * <?= \VD::is_time(23,59,59) ?'OK':'NG'?>
 	 * <?= \VD::is_time('23時59分60秒') ?'OK':'NG'?>
 	 */
-	public static function is_time(string|int $hour_or_year, int $minute=null, int $sec=null)
+	public static function is_time(string|int $hour_or_year, int $minute = null, int $sec = null)
 	{
-		if($minute && $sec) {
-			return $hour_or_year>=0 && $hour_or_year<=23 && $minute>=0 && $minute<=59 && $sec>=0 && $sec<=59;
+		if ($minute && $sec) {
+			return $hour_or_year >= 0 && $hour_or_year <= 23 && $minute >= 0 && $minute <= 59 && $sec >= 0 && $sec <= 59;
 		} else {
-			if(preg_match('/^(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $hour_or_year, $matches)) {
-				return $matches[1]>=0 && $matches[1]<=23 && $matches[2]>=0 && $matches[2]<=59 && $matches[3]>=0 && $matches[3]<=59;
+			if (preg_match('/^(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $hour_or_year, $matches)) {
+				return $matches[1] >= 0 && $matches[1] <= 23 && $matches[2] >= 0 && $matches[2] <= 59 && $matches[3] >= 0 && $matches[3] <= 59;
 			} else {
 				return false;
 			}
@@ -433,18 +425,17 @@ error_log($rulekey);
 	 * ex.
 	 * <?= \VD::is_url('https://example.com') ?'OK':'NG'?>
 	 */
-	public static function is_url(string $url, $domain_check=false)
+	public static function is_url(string $url, $domain_check = false)
 	{
 		$result = filter_var($url, FILTER_VALIDATE_URL);
-		if(!$result) return false;
+		if (!$result) return false;
 		// ドメインチェック
-		if($domain_check){
+		if ($domain_check) {
 			$domain = parse_url($url, PHP_URL_HOST);
 			$result =
 				checkdnsrr($domain, 'MX') ||
 				checkdnsrr($domain, 'A') ||
-				checkdnsrr($domain, 'AAAA')
-			;
+				checkdnsrr($domain, 'AAAA');
 		}
 		return $result;
 	}
@@ -452,18 +443,17 @@ error_log($rulekey);
 	/**
 	 * バリデーション：正しいメールアドレスかチェック
 	 */
-	public static function is_email(string $email, $domain_check=false)
+	public static function is_email(string $email, $domain_check = false)
 	{
 		$result = filter_var($email, FILTER_VALIDATE_EMAIL);
-		if(!$result) return false;
+		if (!$result) return false;
 		// ドメインチェック
-		if($domain_check){
+		if ($domain_check) {
 			$domain = substr($email, strpos($email, '@') + 1);
 			$result =
 				checkdnsrr($domain, 'MX') ||
 				checkdnsrr($domain, 'A') ||
-				checkdnsrr($domain, 'AAAA')
-			;
+				checkdnsrr($domain, 'AAAA');
 		}
 		return $result;
 	}
@@ -477,7 +467,8 @@ error_log($rulekey);
  * ex.
  * <input value="<?= VD('onamae') ?>">
  */
-function VD($name) {
+function VD($name)
+{
 	global $rawdata;
 	return \VD::h(@$rawdata[$name]);
 }
