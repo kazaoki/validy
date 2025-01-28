@@ -1,10 +1,11 @@
 
-const VALIDY_ERROR_TEMPLATE = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
+const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
-const VALIDY_WAIT_INTERVAL = 100; // 画像の情報読み込みで完了したかチェックする間隔
-let VALIDY_CRITICAL = false;
+const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔
+let VALIDY_CRITICAL           = false;
 
 window.addEventListener('DOMContentLoaded', () => {
+
 	// フォーム毎にValidyインスタンスを作成・セットアップ
 	document.querySelectorAll('[data-validy]').forEach(form => {
 
@@ -28,8 +29,8 @@ class Validy {
 	// コンストラクタ
 	constructor(form) {
 		this.form                   = form;
-		this.errors                 = {}; // バリデーション戻りのエラー
-		this.values                 = {}; // フォームの現在の値やバリデーション戻りの値を格納（キーはフラット文字列）
+		this.errors                 = {};
+		this.values                 = {};
 		this.validator_url          = form.getAttribute('data-validy');
 		this.partial                = form.getAttribute('data-validy-partial');
 		this.error_template         = form.getAttribute('data-validy-error-template');
@@ -50,7 +51,6 @@ class Validy {
 			ok:    form.getAttribute('data-validy-class-ok')    || 'vd-ok',
 			ng:    form.getAttribute('data-validy-class-ng')    || 'vd-ng',
 		};
-		// this.is_submiting = false;
 	}
 
 	// フォームのセットアップ
@@ -122,24 +122,22 @@ class Validy {
 
 		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
-			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element => {
-				// data-validy-group がある、または他の要素から data-validy-group に指定されている場合は blur で発動
-				if(element.getAttribute('data-validy-group') || this.form.querySelectorAll(`[data-validy-group="${element.name}"]`).length) {
-					element.addEventListener('blur', event=>{this.validation(event)});
-				}
-				// それ以外は change 及び blur で発動
-				else {
-					element.addEventListener('change', event=>{this.validation(event)});
-					if(
-						'text'===element.type ||
-						'textarea'===element.type
-					) element.addEventListener('blur', event=>{this.validation(event)}); // テキスト系は blur でも発動
-				}
+			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
+				element.addEventListener(
+					(['text', 'textarea'].includes(element.type) ? 'blur': 'change'), // テキスト系は blur で発火、それ以外は change で発火
+					event=>{
+						const grouped = this.grouped_at(event.target);
+						setTimeout(()=>{
+							// グループに所属している場合、前回フォーカスのあったグループと同じなら何も処理せず戻る
+							if(grouped && grouped===this.grouped_at(this.form.querySelector('[name]:focus'))) return;
+							this.validation(event);
+						}, 0); // 次回のタイミングで実行しないと、最新フォーカスが正しく取れないので。
+					}
+				);
 			});
 		}
 
-		// <form> submit イベントにバリデーション登録
-		// ※全体送信はちょっと前後処理追加
+		// 全体送信(submit)イベントにバリデーション登録
 		this.form.addEventListener('submit', async event=>{
 
 			// 標準イベント無効
@@ -157,66 +155,6 @@ class Validy {
 				this.form.submit();
 			}
 		});
-
-		
-		
-		// // 全体送信の処理
-		// this.form.addEventListener('submit', event => {
-
-		// 	console.log('全体submit');
-
-		// 	this.state_class_on(this.classes.valid); // form に vd-valid クラス追加
-
-			// // 下準備
-			// this.hook_run('before'); // hook
-			// event.preventDefault();
-			// event.stopPropagation();
-			// if (this.is_processing) return;
-			// this.is_processing = true;
-			// // const data = { formdata: this.formdata() };
-			// // const data = { formdata: this.formdata_struct() };
-			// const body = (new FormData(this.form));
-			// body.append('mode', 'validate');
-			// this.hook_run('validate', body); // hook
-			// // バリデーションPHPに送信
-			// fetch(this.validator_url, {
-			// 	method: 'POST',
-			// 	body,
-			// })
-			// 	.then(response => response.json())
-			// 	.then(data => {
-			// 		this.is_processing = false;
-			// 		this.hook_run('validated', data); // hook
-			// 		this.result_proc(data);
-			// 		if(!data.formdata) throw new Error('PHPが正しく反応していない、またはルールファイルに異常があります。');
-			// 		// エラーなければフォームsubmit実行
-			// 		if(!Object.keys(data.errors).length) this.form.submit();
-			// 	})
-			// 	.catch(error => {
-			// 		this.hook_run('error', data, error); // hook
-			// 	})
-			// 	.finally(() => {
-			// 		this.is_processing = false;
-			// 		this.hook_run('after', data); // hook
-			// 		this.state_class_off(this.classes.valid); // form に vd-valid クラス追加
-			// 	});
-			// ;
-		// });
-
-		// // 個別要素バリデーションの処理
-		// if('no'!==this.partial) {
-		// 	this.form.querySelectorAll('[name]').forEach(element => {
-		// 		// data-validy-set がある、または他の要素から data-validy-set に指定されている場合は blur で発動
-		// 		if(element.getAttribute('data-validy-set') || this.form.querySelectorAll(`[data-validy-set="${element.name}"]`).length) {
-		// 			element.addEventListener('blur', event=>this.partial_validate(event));
-		// 		}
-		// 		// それ以外は change 及び blur で発動
-		// 		else {
-		// 			element.addEventListener('change', event=>this.partial_validate(event));
-		// 			element.addEventListener('blur', event=>this.partial_validate(event));
-		// 		}
-		// 	});
-		// }
 
 		// 戻るボタンがあればクリック定義
 		this.form.querySelectorAll('[data-validy-back]').forEach(element => {
