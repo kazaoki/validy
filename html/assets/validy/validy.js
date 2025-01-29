@@ -293,13 +293,15 @@ class Validy {
 			// 最初のエラー要素までスクロール（但し全体submitのときのみ）
 			if ('submit'===event.type) {
 				const error_elements = Array.from(this.form.querySelectorAll('[data-validy-error]')).filter(element=>element.textContent.trim()!=='');
-				const first_visible_error_element = error_elements.reduce((prev, curr) => {
-					return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
-				});
-				first_visible_error_element.scrollIntoView({
-					behavior: 'smooth',
-					block: 'center',
-				});
+				if(error_elements.length) {
+					const first_visible_error_element = error_elements.reduce((prev, curr) => {
+						return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
+					});
+					first_visible_error_element.scrollIntoView({
+						behavior: 'smooth',
+						block: 'center',
+					});
+				}
 			}
 
 			// アイテムごとの処理中スイッチを無効に

@@ -67,7 +67,7 @@ $rules['words'] = function(&$value, $name, &$formdata, &$errors, $options)
 // ファイル添付：画像
 $rules['photo'] = function(&$value, $name, &$formdata, &$errors, $options)
 {
-	return 'ふぉと';
+	// return print_r($options,1);
 };
 
 // 性別
@@ -82,7 +82,7 @@ $rules['colors'] = function(&$values, $name, &$formdata, &$errors, $options)
 {
 	// array_push($values, '黄');
 	if(!count((array)$values)) return '好きな色を１つ以上選択してください。';
-	return implode(',', $values);
+	// return implode(',', $values);
 };
 
 // 都道府県
@@ -97,7 +97,7 @@ $rules['license'] = function(&$values, $name, &$formdata, &$errors, $options)
 {
 	// array_push($values, '資格4');
 	if(!count((array)$values)) return 'ライセンスを１つ以上選択してください。';
-	return implode(',', $values);
+	// return implode(',', $values);
 };
 
 // 問い合わせ内容
@@ -116,11 +116,11 @@ $rules['age'] = function(&$value, $name, &$formdata, &$errors, $options)
 // ユーザー：電話番号
 $rules['tel'] = function(&$values, $names, &$formdata, &$errors, $options)
 {
-	return 'TEL!! '.print_r($values,1).' = '.print_r($names,1);
+	// return 'TEL!! '.print_r($values,1).' = '.print_r($names,1);
 };
 
 // カスタムルール：custom_1（※name=custom_1の要素が無くてもOK）
 $rules['custom_1'] = function(&$value, $name, &$formdata, &$errors, $options)
 {
-	return 'かすたむ1！';
+	// return 'かすたむ1！';
 };

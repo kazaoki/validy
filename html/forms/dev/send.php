@@ -1,6 +1,6 @@
 <?php require __DIR__.'/../assets/validy/validy.php';
 // 最終バリデーション
-require __DIR__.'/../assets/validy/rules/normal.php';
+require __DIR__.'/../assets/validy/rules/dev.php';
 $errors = \VD::ValidationFromPost();
 if(array_keys($errors)) {
   http_response_code(400);

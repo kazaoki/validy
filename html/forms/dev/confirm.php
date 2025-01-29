@@ -1,4 +1,4 @@
-<?php require __DIR__.'/../assets/validy/validy.php' ?>
+<?php require __DIR__.'/../../assets/validy/validy.php' ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -19,8 +19,8 @@
 <body>
 
   <main>
-    <?php include __DIR__.'/../navi.php' ?>
-    <?php include __DIR__.'/../debug.php' ?>
+    <?php include __DIR__.'/../../navi.php' ?>
+    <?php include __DIR__.'/../../debug.php' ?>
     <h1>Validy test</h1>
     <hr>
     <h2>標準フォーム</h2>

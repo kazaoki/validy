@@ -217,18 +217,6 @@ class VD
 		return $vd->getErorrs();
 	}
 
-	/**
-	 * HTML escape
-	 * 
-	 * @param string $string エスケープしたい文字列
-	 * ---
-	 * ex.
-	 * <?= \VD::h($_POST_FLAT['onamae']) ?>
-	 */
-	public static function h(string|null $string)
-	{
-		return htmlspecialchars($string ?: '', ENT_QUOTES, 'UTF-8');
-	}
 
 	/**
 	 * CSRFトークンを作成して出力
@@ -272,66 +260,6 @@ class VD
 		$k = $_SESSION['_csrf_token'][$form_slug];
 		unset($_SESSION['_csrf_token'][$form_slug]);
 		return $k;
-	}
-
-	/**
-	 * hiddenを全て出力
-	 * 
-	 * @param array $form フォームデータ
-	 * ---
-	 * ex.
-	 * <?= \VD::hiddens($_POST_FLAT) ?>
-	 */
-	public static function hiddens(array $form)
-	{
-		$hiddens = '';
-		foreach ($form as $key => $value) {
-			if (is_array($value)) {
-				foreach ($value as $k => $v) {
-					$hiddens .= '<input type="hidden" name="' . self::h($key) . '[' . self::h($k) . ']" value="' . self::h($v) . '">' . "\n";
-				}
-			} else {
-				$hiddens .= '<input type="hidden" name="' . self::h($key) . '" value="' . self::h($value) . '">' . "\n";
-			}
-			// $hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
-		}
-		return $hiddens;
-	}
-
-	/**
-	 * checkedを出力
-	 * 
-	 * @param string 表示値
-	 * @param string フォーム値
-	 * ---
-	 * ex.
-	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked(1, $_POST_FLAT['hoge']) ?>>
-	 */
-	public static function checked(string|array|null $form_names, string|null $display_label = null)
-	{
-		if (1 === func_num_args()) return ((!!$form_names) ? ' checked' : '');
-		if (is_array($form_names)) {
-			return in_array($display_label, $form_names) ? ' checked' : '';
-		} else {
-			return $display_label === $form_names ? ' checked' : '';
-		}
-	}
-
-	/**
-	 * selectedを出力
-	 * 
-	 * @param string 表示値
-	 * @param string フォーム値
-	 * ---
-	 * ex.
-	 * <select name="hoge">
-	 *   <option value="1"<?= \VD::selected(1, $_POST_FLAT['hoge']) ?>>1</option>
-	 *   <option value="2"<?= \VD::selected(2, $_POST_FLAT['hoge']) ?>>2</option>
-	 * </select>
-	 */
-	public static function selected(string $display_data, string $form_data)
-	{
-		return $display_data === $form_data ? ' selected' : '';
 	}
 
 	/**
@@ -457,18 +385,128 @@ class VD
 		}
 		return $result;
 	}
+
+	/**
+	 * HTML escape
+	 * 
+	 * @param string $string エスケープしたい文字列
+	 * ---
+	 * ex.
+	 * <?= \VD::h(@$_POST['onamae']) ?>
+	 * またはエイリアス__H()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
+	 * <?= __H(@$_POST['onamae']) ?>
+	 */
+	public static function h(string|null $string)
+	{
+		return htmlspecialchars($string ?: '', ENT_QUOTES, 'UTF-8');
+	}
+
+	/**
+	 * hiddenを全て出力
+	 * 
+	 * @param array $form フォームデータ
+	 * ---
+	 * ex.
+	 * <?= \VD::hiddens($_POST) ?>
+	 * またはエイリアス__HIDDENS()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
+	 * <?= __HIDDENS($_POST) ?>
+	 */
+	public static function hiddens(array $form)
+	{
+		$hiddens = '';
+		foreach ($form as $key => $value) {
+			if (is_array($value)) {
+				foreach ($value as $k => $v) {
+					$hiddens .= '<input type="hidden" name="' . self::h($key) . '[' . self::h($k) . ']" value="' . self::h($v) . '">' . "\n";
+				}
+			} else {
+				$hiddens .= '<input type="hidden" name="' . self::h($key) . '" value="' . self::h($value) . '">' . "\n";
+			}
+			// $hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+		}
+		return $hiddens;
+	}
+
+	/**
+	 * 指定キーのフォーム値をエスケープして出力
+	 * 
+	 * @param string $name フォーム要素名
+	 * ---
+	 * ex.
+	 * <?= \VD::valued('onamae')) ?>
+	 * またはエイリアス__VALUED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
+	 * <?= __VALUED('onamae') ?>
+	 */
+	public static function valued(string $name)
+	{
+		global $rawdata;
+		return \VD::h(@$rawdata[$name]);
+	}
+
+	/**
+	 * 条件が合えば ' checked' を出力
+	 * 
+	 * @param string 要素名
+	 * @param string 対象値
+	 * ---
+	 * ex.
+	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked('gender', '女性') ?>>
+	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked('女性'===@$_POST['gender']) ?>> または第一数引数のみなら真偽で判定
+	 * またはエイリアス__CHECKED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
+	 * <input type="checkbox" name="hoge" value="1"<?= __CHECKED('gender', '女性') ?>>
+	 * <input type="checkbox" name="hoge" value="1"<?= __CHECKED('女性'===@$_POST['gender']) ?>> または第一数引数のみなら真偽で判定
+	 */
+	public static function checked($name, string|null $value=null)
+	{
+		global $formdata;
+		global $rawdata;
+		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		if(1===func_num_args()) return !!$name ? ' checked' : '';
+		if(is_array($data)) {
+			return in_array($value, $data) ? ' checked' : '';
+		} else {
+			return $data===$value ? ' checked' : '';
+		}
+	}
+
+	/**
+	 * 条件が合えば ' selected' を出力
+	 * 
+	 * @param string 要素名
+	 * @param string 対象値
+	 * ---
+	 * ex.
+	 * <option value="1"<?= \VD::selected('hoge', 1)>>1</option>
+	 * <option value="1"<?= \VD::selected(1===(int)@$_POST['hoge'])>>1</option> または第一数引数のみなら真偽で判定
+	 * またはエイリアス__SELECTED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
+	 * <option value="1"<?= __SELECTED('hoge', 1)>>1</option>
+	 * <option value="1"<?= __SELECTED(1===(int)@$_POST['hoge'])>>1</option> または第一数引数のみなら真偽で判定
+	 */
+	public static function SELECTED(string $name, string $value)
+	{
+		global $formdata;
+		global $rawdata;
+		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		if(1===func_num_args()) return !!$name ? ' selected' : '';
+		if(is_array($data)) {
+			return in_array($value, $data) ? ' selected' : '';
+		} else {
+			return $data===$value ? ' selected' : '';
+		}
+	}
 }
 
 /**
- * Show escapted h() dataa t flated formdata.
- * 
- * like echo \VD::h(@$_POST_FLAT[$name]);
+ * エイリアス関数定義
  * ---
- * ex.
- * <input value="<?= VD('onamae') ?>">
+ * __H() -> \VD::h()
+ * __HIDDENS() -> \VD::hiddens()
+ * __VALUED() -> \VD::valued()
+ * __CHECKED() -> \VD::checked()
+ * __SELECTED() -> \VD::selected()
  */
-function VD($name)
-{
-	global $rawdata;
-	return \VD::h(@$rawdata[$name]);
-}
+if(!function_exists('__H'))        { function __H(string|null $string) { return \VD::h($string); } };
+if(!function_exists('__HIDDENS'))  { function __HIDDENS(array $form) { return \VD::hiddens($form); } };
+if(!function_exists('__VALUED'))   { function __VALUED(string $name) { return \VD::valued($name); } };
+if(!function_exists('__CHECKED'))  { function __CHECKED($name, string|null $value=null) { return \VD::checked($name, $value); } };
+if(!function_exists('__SELECTED')) { function __SELECTED($name, string $value) { return \VD::selected($name, $value); } };

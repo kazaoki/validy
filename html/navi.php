@@ -34,11 +34,11 @@
       Validy version <?php include __DIR__.'/assets/validy/VERSION' ?>
     </aside>
     <ul>
-      <li><a href="/">開発用</a></li>
-      <li><a href="/normal/">通常フォーム</a></li>
-      <li><a href="/vue/">Vueフォーム</a></li>
-      <li><a href="/uploader/">標準アップローダ</a></li>
-      <li><a href="/uploader-kz-file/">kz-fileアップローダ</a></li>
-      <li><a href="/test/">test</a></li>
+      <li><a href="/forms/dev/">開発用</a></li>
+      <li><a href="/forms/contact/">お問い合わせ</a></li>
+      <li><a href="/forms/vue/">Vue利用</a></li>
+      <li><a href="/forms/uploader/">標準アップローダ</a></li>
+      <li><a href="/forms/uploader-kz-file/">kz-fileアップローダ</a></li>
+      <li><a href="/forms/test/">test</a></li>
     </ul>
   </nav>
