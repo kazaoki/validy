@@ -1,7 +1,7 @@
 
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
-const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔
+const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
 let VALIDY_CRITICAL           = false;
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -19,7 +19,8 @@ window.addEventListener('DOMContentLoaded', () => {
 		// 初期化終了
 		validy.state_class_off(validy.classes.init);
 
-		validy.hook_run('ready'); // hook
+		// Hook 'ready': Validy 準備完了
+		validy.hook_run('ready');
 	});
 });
 
@@ -37,12 +38,12 @@ class Validy {
 		this.error_parent_block_tag = form.getAttribute('data-validy-error-parent-tag');
 		this.with_image_size        = form.hasAttribute('data-validy-with-image-size');
 		this.hooks = {
-			ready:     form.getAttribute('data-validy-hook-ready'),
-			before:    form.getAttribute('data-validy-hook-before'),
-			validate:  form.getAttribute('data-validy-hook-validate'),
-			validated: form.getAttribute('data-validy-hook-validated'),
-			error:     form.getAttribute('data-validy-hook-error'),
-			after:     form.getAttribute('data-validy-hook-after'),
+			ready:        form.getAttribute('data-validy-hook-ready'),
+			beforeFetch:  form.getAttribute('data-validy-hook-before-fetch'),
+			fetched:      form.getAttribute('data-validy-hook-fetched'),
+			beforeUpdate: form.getAttribute('data-validy-hook-before-update'),
+			updated:      form.getAttribute('data-validy-hook-updated'),
+			error:        form.getAttribute('data-validy-hook-error'),
 		};
 		this.classes = {
 			init:  form.getAttribute('data-validy-class-init')  || 'vd-init',
@@ -228,6 +229,9 @@ class Validy {
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
 
+		// Hook 'beforeFetch': バリデーション前
+		this.hook_run('beforeFetch', body);
+
 		try {
 			const response = await fetch(
 				this.validator_url,
@@ -242,10 +246,16 @@ class Validy {
 				console.error('Validy PHP: ',return_data.fatal);
 				return false;
 			}
-			// this.hook_run('validated', return_data); // hook
+
+			// Hook 'fetched': バリデーション後
+			this.hook_run('fetched', return_data);
+
 			this.errors = this.restore_array_brackets(return_data.errors);
 			this.rawdata = this.restore_array_brackets(return_data.rawdata);
 			this.changed = this.restore_array_brackets(return_data.changed);
+
+			// Hook 'beforeUpdate': 結果値のフォーム反映前
+			this.hook_run('beforeUpdate', return_data);
 
 			// 入力値の反映
 			if(this.changed.length) {
@@ -307,11 +317,16 @@ class Validy {
 			// アイテムごとの処理中スイッチを無効に
 			event.target.is_validing = false;
 
-			// this.hook_run('after', vd_data); // hook
+			// Hook 'beforeUpdate': 結果値のフォーム反映後
+			this.hook_run('updated', return_data);
+
 			// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
 
 		} catch(error) {
-			this.hook_run('error', this.formdata, error); // hook
+
+			// Hook 'error': バリデーションエラー
+			this.hook_run('error', this.formdata, error);
+
 			console.warn(error);
 			VALIDY_CRITICAL = true;
 		}
