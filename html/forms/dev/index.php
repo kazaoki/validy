@@ -21,6 +21,19 @@
           font-size: 12pt;
         }
       }
+      > div {
+        padding: 5px;
+        border-bottom: solid 1px #eee;
+      }
+      :not([name]).vd-ok {
+        background: skyblue;
+      }
+      :not([name]).vd-valid {
+        background: yellow;
+      }
+      :not([name]).vd-ng {
+        background: pink;
+      }
     }
   </style>
 </head>
@@ -36,11 +49,11 @@
 
     <form action="confirm.php" method="post" data-validy="/assets/validy/validy.php?rules=dev" data-validy-with-image-size>
       <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('dev') ?>">
-      <div>
+      <div data-validy-state="onamae">
         お名前
         <input name="onamae" type="text" value="<?= __VALUED('onamae') ?>">
       </div>
-      <div>
+      <div data-validy-state="zip">
         郵便番号
         <span data-validy-group="zip">
           <input name="zip1" type="text" value="<?= __VALUED('zip1') ?>" size="3"> -

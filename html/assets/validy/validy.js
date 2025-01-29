@@ -11,13 +11,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
 		// 初期化開始
 		const validy = new Validy(form);
-		validy.state_class_on(validy.classes.init);
+		validy.state_on(validy.states.init);
 
 		// セットアップ
 		validy.setup();
 
 		// 初期化終了
-		validy.state_class_off(validy.classes.init);
+		validy.state_off(validy.states.init);
 
 		// Hook 'ready': Validy 準備完了
 		validy.hook_run('ready');
@@ -45,12 +45,11 @@ class Validy {
 			updated:      form.getAttribute('data-validy-hook-updated'),
 			error:        form.getAttribute('data-validy-hook-error'),
 		};
-		this.classes = {
-			init:  form.getAttribute('data-validy-class-init')  || 'vd-init',
-			valid: form.getAttribute('data-validy-class-valid') || 'vd-valid',
-			focus: form.getAttribute('data-validy-class-focus') || 'vd-focus',
-			ok:    form.getAttribute('data-validy-class-ok')    || 'vd-ok',
-			ng:    form.getAttribute('data-validy-class-ng')    || 'vd-ng',
+		this.states = {
+			init:  form.getAttribute('data-validy-state-init')  || 'vd-init',
+			valid: form.getAttribute('data-validy-state-valid') || 'vd-valid',
+			ok:    form.getAttribute('data-validy-state-ok')    || 'vd-ok',
+			ng:    form.getAttribute('data-validy-state-ng')    || 'vd-ng',
 		};
 	}
 
@@ -127,11 +126,22 @@ class Validy {
 				element.addEventListener(
 					(['text', 'textarea'].includes(element.type) ? 'blur': 'change'), // テキスト系は blur で発火、それ以外は change で発火
 					event=>{
-						const grouped = this.grouped_at(event.target);
-						setTimeout(()=>{
-							// グループに所属している場合、前回フォーカスのあったグループと同じなら何も処理せず戻る
-							if(grouped && grouped===this.grouped_at(this.form.querySelector('[name]:focus'))) return;
-							this.validation(event);
+						const group_name = this.grouped_at(event.target);
+						setTimeout(async ()=>{
+							// グループに所属している場合、フォーカス移動先と同じグループなら何も処理せず戻る
+							if(group_name && group_name===this.grouped_at(this.form.querySelector('[name]:focus'))) return;
+
+							// stateをすべてクリアしバリデート中のみにする
+							this.state_clear(event.target);
+							this.state_on('valid', event.target);
+
+							// バリデーション実行
+							let result = await this.validation(event);
+							if(group_name) result = !this.errors[group_name];
+
+							// stateを反映する
+							this.state_off('valid', event.target);
+							this.state_on(result ? 'ok':'ng', event.target);
 						}, 0); // 次回のタイミングで実行しないと、最新フォーカスが正しく取れないので。
 					}
 				);
@@ -174,6 +184,9 @@ class Validy {
 		// アイテムが処理中なら無視（要素ごとのスイッチ）
 		if(event.target.is_validing) return;
 		event.target.is_validing = true;
+
+		// // State: 'valid' on at form
+		// this.state_on(this.states.valid);
 
 		// group があればまとめて hidden で用意
 		const groups = {};
@@ -232,6 +245,8 @@ class Validy {
 		// Hook 'beforeFetch': バリデーション前
 		this.hook_run('beforeFetch', body);
 
+		let result = false;
+
 		try {
 			const response = await fetch(
 				this.validator_url,
@@ -244,7 +259,7 @@ class Validy {
 			const return_data = await response.json();
 			if(return_data.fatal) {
 				console.error('Validy PHP: ',return_data.fatal);
-				return false;
+				return result;
 			}
 
 			// Hook 'fetched': バリデーション後
@@ -253,6 +268,9 @@ class Validy {
 			this.errors = this.restore_array_brackets(return_data.errors);
 			this.rawdata = this.restore_array_brackets(return_data.rawdata);
 			this.changed = this.restore_array_brackets(return_data.changed);
+
+			// 結果値の検証
+			result = !this.errors[event.target.name];
 
 			// Hook 'beforeUpdate': 結果値のフォーム反映前
 			this.hook_run('beforeUpdate', return_data);
@@ -320,7 +338,6 @@ class Validy {
 			// Hook 'beforeUpdate': 結果値のフォーム反映後
 			this.hook_run('updated', return_data);
 
-			// this.state_class_off(this.classes.valid); // form から vd-valid クラス除去
 
 		} catch(error) {
 
@@ -329,7 +346,16 @@ class Validy {
 
 			console.warn(error);
 			VALIDY_CRITICAL = true;
+
+		} finally {
+
+			// // State: 'valid' off at form
+			// this.state_off(this.states.valid);
+
+			return result;
+
 		}
+
 	}
 
 	// フォームデータを application/x-www-form-urlencoded データ形式に変換
@@ -353,44 +379,52 @@ class Validy {
 		return data;
 	}
 
-	// クラス状態の切り替え
-	state_class_on(class_name, name) {
-		// 個別要素の場合
-		if(name) {
-			const state_element = this.form.querySelector(`[data-validy-state-class="${name}"]`);
-			// data-validy-state-class があればそちらにセット
-			if(state_element) {
-				state_element.classList.add(class_name);
-			}
-			// data-validy-state-class がなければ name の要素にセット
-			else {
-				const element = this.form.querySelector(`[name="${name}"]`);
-				if(element) element.classList.add(class_name);
-			}
+	// クラス状態(state)をクリアする
+	state_clear(target) {
+		// 要素指定ならその要素のみ
+		if(target) {
+			// グループ所属要素ならそのグループ要素に対して
+			this.group_or_element(target).classList.remove(...Object.values(this.states));
+			// 指定要素のnameと同じ dava-validy-state があればその要素も対象
+			let name = this.grouped_at(target) || target.name;
+			const alias = this.form.querySelector(`[data-validy-state="${name}"]`);
+			if(alias) alias.classList.remove(...Object.values(this.states));
 		}
-		// form対象
+		// 引数未指定ならフォーム含め包括する要素すべて対象
 		else {
-			this.form.classList.add(class_name);
+			this.form.classList.remove(...Object.values(this.states));
+			this.form.querySelectorAll('[class]').forEach(element=>{
+				element.classList.remove(...Object.values(this.states));
+			});
 		}
 	}
-	state_class_off(class_name, name, with_form=false) {
-		// 個別要素の場合
-		if(name) {
-			const state_element = this.form.querySelector(`[data-validy-state-class="${name}"]`);
-			// data-validy-state-class があればそちらにセット
-			if(state_element) {
-				state_element.classList.remove(class_name);
-			}
-			// data-validy-state-class がなければ name の要素にセット
-			else {
-				const element = this.form.querySelector(`[name="${name}"]`);
-				if(element) element.classList.remove(class_name);
-			}
+
+	// クラス状態(state)を追加する
+	state_on(state, target) {
+		if(target) {
+			// 要素指定ならその要素（またはグループ）のみ
+			this.group_or_element(target).classList.add(this.states[state]);
+			// 指定要素のnameと同じ dava-validy-state があればその要素も対象
+			let name = this.grouped_at(target) || target.name;
+			const alias = this.form.querySelector(`[data-validy-state="${name}"]`);
+			if(alias) alias.classList.add(this.states[state]);
 		}
-		// form対象
-		else {
-			this.form.classList.remove(class_name);
+		// 引数未指定ならフォーム自体に
+		else this.form.classList.add(this.states[state]);
+	}
+
+	// クラス状態(state)を除去する
+	state_off(state, target) {
+		if(target) {
+			// 要素指定ならその要素（またはグループ）のみ
+			this.group_or_element(target).classList.remove(this.states[state]);
+			// 指定要素のnameと同じ dava-validy-state があればその要素も対象
+			let name = this.grouped_at(target) || target.name;
+			const alias = this.form.querySelector(`[data-validy-state="${name}"]`);
+			if(alias) alias.classList.remove(this.states[state]);
 		}
+		// 引数未指定ならフォーム自体に
+		else this.form.classList.remove(this.states[state]);
 	}
 
 	// 親要素が <dd><td><div> のどれかになるまで辿る関数
@@ -403,11 +437,17 @@ class Validy {
 	}
 
 	// 所属しているグループ名を返す（直近の祖先 data-validon-group を探す）
-	grouped_at(element) {
+	grouped_at(element, return_element=false) {
 		while (element && !element.hasAttribute('data-validy-group')) {
 			element = element.parentElement;
 		}
-		if(element && element.hasAttribute('data-validy-group')) return element.getAttribute('data-validy-group');
+		if(element && element.hasAttribute('data-validy-group')) return return_element ? element : element.getAttribute('data-validy-group');
+	}
+
+	// 要素を指定すると、グループ所属ならそのグループ要素、そうでなければその要素自体を返す
+	group_or_element(target) {
+		const group = this.grouped_at(target, true);
+		return group ? group : target;
 	}
 
 	// 配列要素の場合でも name 末尾の[]が取れてしまうので、ここで実際の要素nameを調べて復活させる

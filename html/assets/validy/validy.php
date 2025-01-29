@@ -27,8 +27,6 @@ else {
 		exit;
 	}
 
-	// error_log(print_r($_POST,1));
-
 	$_VD = [];
 	try {
 
@@ -82,6 +80,8 @@ else {
 	} catch (\Exception $e) {
 		$_VD['fatal'] = 'Validy PHP fatal error: ' . $e->getMessage();
 	}
+
+sleep(1);
 
 	// JS側にJSONで結果を返す
 	header('Content-Type: application/json');
