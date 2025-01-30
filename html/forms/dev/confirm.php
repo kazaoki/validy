@@ -25,7 +25,7 @@
     <hr>
     <h2>標準フォーム</h2>
 
-    <form action="send.php" method="post" data-validy>
+    <form action="send.php" method="post">
       <?= __HIDDENS() ?>
       <table border="1">
         <tr>
@@ -45,7 +45,7 @@
         </tr>
       </table>
       <br>
-      <button data-validy-back="./">&laquo; 戻る</button>
+      <button formaction="./">&laquo; 戻る</button>
       <button>送信する &raquo;</button>
     </form>
 

@@ -8,8 +8,11 @@
 // require や include されてきた場合
 if (debug_backtrace()) {
 
-	// POST通信ならフラットデータを生成しておく
-	if ('POST' === @$_SERVER['REQUEST_METHOD']) {
+	// POST通信ならフォームデータを生成しておく
+	// $formdata = 階層版
+	// $rawdata  = フラット版
+	// ↑ それぞれのデータは同じ値へのリファレンスを持つ
+	if ('POST'===@$_SERVER['REQUEST_METHOD']) {
 		$formdata = [];
 		$rawdata = [];
 		\VD::create_relayed_data_pair(http_build_query($_POST), $formdata, $rawdata);
@@ -63,11 +66,11 @@ else {
 			$item = preg_replace('/^\s+|\s+$/u', '', $item);
 		});
 
-		// バリデーション実行
-		$vd = new \VD($formdata, $rawdata, $rules, ['groups' => @$_VD['groups'], 'options' => @$_VD['options']]);
-		$vd->doValidation();
-		$_VD['rawdata'] = $vd->getRawdata();
-		$_VD['errors'] = $vd->getErorrs();
+		// バリデート実行
+		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['groups'], @$_VD['options']);
+		$vd->do_validate();
+		$_VD['rawdata'] = $vd->rawdata;
+		$_VD['errors'] = $vd->errors;
 
 		// 差分情報を見つける
 		$_VD['changed'] = [];
@@ -91,36 +94,34 @@ else {
  */
 class VD
 {
-	private $formdata  = [];
-	private $rawdata   = [];
-	private $rules     = [];
-	private $groups    = [];
-	private $options   = [];
-	private $errors    = [];
+	public $formdata = [];
+	public $rawdata  = [];
+	public $rules    = [];
+	public $groups   = [];
+	public $options  = [];
+	public $errors   = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array $options = null)
+	public function __construct(array $formdata, array $rawdata, array $rules, array|null $groups, array|null $options)
 	{
 		$this->formdata  = $formdata;
 		$this->rawdata   = $rawdata;
 		$this->rules     = $rules;
-		$this->groups    = $options['groups'];
-		$this->options   = $options['options'];
+		$this->groups    = $groups ?: [];
+		$this->options   = $options ?: [];
 		$this->errors    = [];
 	}
 
-	// Getter
-	public function getFormdata() { return $this->formdata; }
-	public function getRawdata()  { return $this->rawdata; }
-	public function getErorrs()   { return $this->errors; }
-
-	// バリデーション実行
-	public function doValidation()
+	// バリデート実行
+	public function do_validate()
 	{
 		// ブラケットなしグループ名のみ抽出しておく
-		$group_names = array_unique(array_map(function ($key) {
-			return self::remove_brackets($key);
-		}, array_keys($this->groups)));
+		$group_names = array_unique(
+			array_map(
+				function($key) { return self::remove_brackets($key); },
+				array_keys($this->groups)
+			)
+		);
 
 		// ルール定義を回す
 		foreach ($this->rules as $rulekey => $func) {
@@ -200,17 +201,22 @@ class VD
 		return preg_replace('/\[.*$/', '', $key);
 	}
 
-	// $_POST値からバリデーションを実行する（確認画面や送信直前チェック時など）
-	public static function ValidationFromPost()
+	// 現在のフォームデータを元にバリデートを実行する（確認画面や送信直前チェック時など）
+	public static function validation()
 	{
 		global $formdata;
 		global $rawdata;
 		global $rules;
-		$vd = new self($formdata, $rawdata, $rules, json_decode($formdata['_vd_groups'], true));
-		$vd->doValidation();
-		return $vd->getErorrs();
+		$vd = new self(
+			$formdata,
+			$rawdata,
+			$rules,
+			(isset($formdata['_vd_groups']) ? json_decode($formdata['_vd_groups'], true) : []),
+			(isset($formdata['_vd_options']) ? json_decode($formdata['_vd_options'], true) : []),
+		);
+		$vd->do_validate();
+		return $vd->errors;
 	}
-
 
 	/**
 	 * CSRFトークンを作成して出力
@@ -411,10 +417,10 @@ class VD
 		foreach ($form as $key => $value) {
 			if (is_array($value)) {
 				foreach ($value as $k => $v) {
-					$hiddens .= '<input type="hidden" name="' . self::h($key) . '[' . self::h($k) . ']" value="' . self::h($v) . '">' . "\n";
+					$hiddens .= '<input type="hidden" name="'.self::h($key).'['.self::h($k).']" value="'.self::h($v).'">'."\n";
 				}
 			} else {
-				$hiddens .= '<input type="hidden" name="' . self::h($key) . '" value="' . self::h($value) . '">' . "\n";
+				$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
 			}
 		}
 		return $hiddens;
@@ -475,7 +481,7 @@ class VD
 	 * <option value="1"<?= __SELECTED('hoge', 1)>>1</option>
 	 * <option value="1"<?= __SELECTED(1===(int)@$_POST['hoge'])>>1</option> または第一数引数のみなら真偽で判定
 	 */
-	public static function SELECTED(string $name, string $value)
+	public static function selected(string $name, string $value)
 	{
 		global $formdata;
 		global $rawdata;

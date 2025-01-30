@@ -1,7 +1,7 @@
-<?php require __DIR__.'/../assets/validy/validy.php';
+<?php require __DIR__.'/../../assets/validy/validy.php';
 // 最終バリデーション
-require __DIR__.'/../assets/validy/rules/dev.php';
-$errors = \VD::ValidationFromPost();
+require __DIR__.'/../../assets/validy/rules/dev.php';
+$errors = \VD::validation();
 if(array_keys($errors)) {
   http_response_code(400);
   echo 'Unexpected error occurred: '.implode(', ', array_keys($errors));
@@ -27,8 +27,8 @@ if(array_keys($errors)) {
 <body>
 
   <main>
-    <?php include __DIR__.'/../navi.php' ?>
-    <?php include __DIR__.'/../debug.php' ?>
+    <?php include __DIR__.'/../../navi.php' ?>
+    <?php include __DIR__.'/../../debug.php' ?>
     <h1>Validy test</h1>
     <hr>
     <h2>標準フォーム</h2>

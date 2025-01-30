@@ -179,16 +179,6 @@ class Validy {
 				});
 			}
 		});
-
-		// 戻るボタンがあればクリック定義
-		this.form.querySelectorAll('[data-validy-back]').forEach(element => {
-			element.addEventListener('click', event => {
-				event.preventDefault();
-				event.stopPropagation();
-				this.form.setAttribute('action', element.getAttribute('data-validy-back'));
-				this.form.submit();
-			});
-		});
 	}
 
 	// バリデーション実行
