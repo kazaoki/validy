@@ -34,6 +34,9 @@
       :not([name]).vd-ng {
         background: pink;
       }
+      &.vd-valid {
+        background: yellow;
+      }
     }
   </style>
 </head>

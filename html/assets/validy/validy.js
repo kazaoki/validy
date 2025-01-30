@@ -158,12 +158,25 @@ class Validy {
 			// 要素ごとのバリデーションが実行中のものがあれば何もしない
 			if(Array.from(this.form.querySelectorAll('[name]:not([type=hidden])')).some(element=>element.is_validing)) return;
 
+			// 該当フォームの state をすべてクリアしバリデート中のみにする
+			this.state_clear();
+			this.state_on('valid');
+
 			// バリデーション実行
 			await this.validation(event);
+
+			// 該当フォームのバリデート中の state を解除
+			this.state_off('valid');
 
 			// 問題なければフォーム送信
 			if((!Object.keys(this.errors||{}).length) && !VALIDY_CRITICAL) {
 				this.form.submit();
+			} else if(Object.keys(this.errors||{}).length){
+				// エラーがある場合は
+				this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
+					const group_name = this.grouped_at(element);
+					this.state_on(this.errors[group_name||element.name] ? 'ng':'ok', element);
+				});
 			}
 		});
 
@@ -337,7 +350,6 @@ class Validy {
 
 			// Hook 'beforeUpdate': 結果値のフォーム反映後
 			this.hook_run('updated', return_data);
-
 
 		} catch(error) {
 
