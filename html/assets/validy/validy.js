@@ -267,7 +267,6 @@ class Validy {
 					method: 'POST',
 					body,
 				}
-				
 			);
 			const return_data = await response.json();
 			if(return_data.fatal) {

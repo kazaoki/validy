@@ -26,21 +26,21 @@
     <h2>標準フォーム</h2>
 
     <form action="send.php" method="post" data-validy>
-      <?= \VD::hiddens($formdata) ?>
+      <?= __HIDDENS() ?>
       <table border="1">
         <tr>
           <th>名前</th>
-          <td><?= VD('onamae') ?></td>
+          <td><?= __VALUED('onamae') ?></td>
         </tr>
           <th>郵便番号</th>
-          <td><?= VD('zip1') ?> - <?= VD('zip2') ?></td>
+          <td><?= __VALUED('zip1') ?> - <?= __VALUED('zip2') ?></td>
         </tr>
         <tr>
           <th>ワード</th>
           <td>
-            <?= VD('words[4]') ?>
-            <?= VD('words[5]') ?>
-            <?= VD('words[6]') ?>
+            <?= __VALUED('words[4]') ?>
+            <?= __VALUED('words[5]') ?>
+            <?= __VALUED('words[6]') ?>
           </td>
         </tr>
       </table>

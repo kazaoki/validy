@@ -43,7 +43,6 @@ else {
 		}
 
 		// ルールファイル読み込みに失敗したらNG
-		if (!isset($multiples)) $multiples = [];
 		if (!isset($rules)) $rules = [];
 		$rules_filepath = __DIR__ . '/rules/' . $_VD['rule_file'] . '.php';
 		if (!file_exists($rules_filepath)) throw new \Exception('rules not found.');
@@ -65,7 +64,7 @@ else {
 		});
 
 		// バリデーション実行
-		$vd = new \VD($formdata, $rawdata, $rules, $multiples, ['groups' => @$_VD['groups'], 'options' => @$_VD['options']]);
+		$vd = new \VD($formdata, $rawdata, $rules, ['groups' => @$_VD['groups'], 'options' => @$_VD['options']]);
 		$vd->doValidation();
 		$_VD['rawdata'] = $vd->getRawdata();
 		$_VD['errors'] = $vd->getErorrs();
@@ -95,18 +94,16 @@ class VD
 	private $formdata  = [];
 	private $rawdata   = [];
 	private $rules     = [];
-	private $multiples = [];
 	private $groups    = [];
 	private $options   = [];
 	private $errors    = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array $multiples, array $options = null)
+	public function __construct(array $formdata, array $rawdata, array $rules, array $options = null)
 	{
 		$this->formdata  = $formdata;
 		$this->rawdata   = $rawdata;
 		$this->rules     = $rules;
-		$this->multiples = $multiples;
 		$this->groups    = $options['groups'];
 		$this->options   = $options['options'];
 		$this->errors    = [];
@@ -129,7 +126,7 @@ class VD
 		foreach ($this->rules as $rulekey => $func) {
 			$done = false;
 
-			if (in_array($rulekey, $group_names)) {
+			if(in_array($rulekey, $group_names)) {
 				// グループ要素でバリデーション
 				foreach ($this->groups as $group_name => $element_names) {
 					if ($rulekey === self::remove_brackets($group_name)) {
@@ -156,7 +153,7 @@ class VD
 				}
 			}
 
-			// ここまできてバリデーションが実行されていないのは、チェック等の要素が未選択状態かカスタム要素なので、空要素でバリデーションする
+			// ここまできてバリデーションが実行されていないのは、チェック等の要素が未選択状態かカスタム要素なので、空配列として初期化したデータを$valueとしてバリデーションする
 			if (!$done) {
 				$this->formdata[$rulekey] = [];
 				$this->rawdata[$rulekey] = &$this->formdata[$rulekey];
@@ -209,8 +206,7 @@ class VD
 		global $formdata;
 		global $rawdata;
 		global $rules;
-		global $multiples;
-		$vd = new self($formdata, $rawdata, $rules, $multiples, json_decode($formdata['_vd_groups'], true));
+		$vd = new self($formdata, $rawdata, $rules, json_decode($formdata['_vd_groups'], true));
 		$vd->doValidation();
 		return $vd->getErorrs();
 	}
@@ -420,7 +416,6 @@ class VD
 			} else {
 				$hiddens .= '<input type="hidden" name="' . self::h($key) . '" value="' . self::h($value) . '">' . "\n";
 			}
-			// $hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
 		}
 		return $hiddens;
 	}
@@ -504,7 +499,7 @@ class VD
  * __SELECTED() -> \VD::selected()
  */
 if(!function_exists('__H'))        { function __H(string|null $string) { return \VD::h($string); } };
-if(!function_exists('__HIDDENS'))  { function __HIDDENS(array $form) { return \VD::hiddens($form); } };
+if(!function_exists('__HIDDENS'))  { function __HIDDENS(array|null $form=null) { global $formdata; return \VD::hiddens($form?:$formdata); } };
 if(!function_exists('__VALUED'))   { function __VALUED(string $name) { return \VD::valued($name); } };
 if(!function_exists('__CHECKED'))  { function __CHECKED($name, string|null $value=null) { return \VD::checked($name, $value); } };
 if(!function_exists('__SELECTED')) { function __SELECTED($name, string $value) { return \VD::selected($name, $value); } };
