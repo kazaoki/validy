@@ -261,6 +261,7 @@ class Validy {
 			const return_data = await response.json();
 			if(return_data.fatal) {
 				console.error('Validy PHP: ',return_data.fatal);
+				VALIDY_CRITICAL = true;
 				return result;
 			}
 

@@ -48,7 +48,7 @@ else {
 		// ルールファイル読み込みに失敗したらNG
 		if (!isset($rules)) $rules = [];
 		$rules_filepath = __DIR__ . '/rules/' . $_VD['rule_file'] . '.php';
-		if (!file_exists($rules_filepath)) throw new \Exception('rules not found.');
+		if (!file_exists($rules_filepath)) throw new \Exception('rules `'.$_VD['rule_file'].'` not found.');
 		include_once $rules_filepath;
 
 		// 受信データのデコード/パース/整理

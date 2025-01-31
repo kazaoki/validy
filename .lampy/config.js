@@ -107,7 +107,7 @@ export default {
     'watch': {
       type: 'lp',
       help: 'PHPのログを監視する',
-      args: ['logs', 'php'],
+      args: ['logs', 'php', 'httpd'],
     },
   },
 
