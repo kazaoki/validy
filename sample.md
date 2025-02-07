@@ -428,10 +428,9 @@ pre[class*=language-] { margin-top: 25px; }
             "Eメール"
           ],
           'email' => [
-            null,
-            "",
-            "xxx@xxx.xxx",
-            "",
+            '1' => "",
+            '2' => "xxx@xxx.xxx",
+            '3' => "",
           ],
         ]
         ```
@@ -439,19 +438,6 @@ pre[class*=language-] { margin-top: 25px; }
 
     ※ `data-validy-value` を指定せず、`$formdata` を直接参照してのバリデーションでももちろんOKだけど、複雑な階層構造の場合はこっちの方がすっきりするかも。
     ※ `data-validy-value` の仕様としては、指定の name が `$formdata` にあればそれをセット、なければ `$rawdata` から探してセット、という形になる。
-<!-- prettier-ignore-end -->
-
-<!-- prettier-ignore-start -->
-!!! tip 要素ごと発火時のエラーメッセージ反映する要素を追加する `data-validy-update` オプション
-    通常、要素の発火ごとにバリデーションが実行され、その対象要素のエラーメッセージが反映されるが、追加で別の要素のエラーメッセージ表示を反映させることが可能。
-    ```php {highlight=2}
-      連絡方法：<input type="checkbox" name="way[]" value="その他"<?= __CHECKED('way', 'その他')?>
-        data-validy-update="etc_text"
-      >
-      その他入力：<input type="text" name="etc_text" value="<?= __VALUED('etc_text')">
-    ```
-    例えば「"その他"を選択した場合はテキスト入力必須」というルールが `etc_text` 側に定義済みだとして、連絡方法のチェック状態が切り替わるたびに `etc_text` のエラーメッセージも最新に更新される。
-    尚、カンマ区切りで複数指定も可能。`data-validy-update="aaa,bbb,ccc[10]"`
 <!-- prettier-ignore-end -->
 
 <!-- prettier-ignore-start -->
@@ -466,23 +452,25 @@ pre[class*=language-] { margin-top: 25px; }
     ```
 <!-- prettier-ignore-end -->
 
-
-
-
-
-
-
-
+<!-- prettier-ignore-start -->
+!!! example ルール定義関数の解説
+    |プログラム|解説|
+    |---|---|
+    |$rules['`ルール名`'] = function(|ルール名は添字を外した英数字で指定すること。マッチする name を持つデータがあればそれに対応するルールを実行する。<br>例） `name="colors[]"` → `$rules['color']`、`name="user[50]"` → `$rules['user']`|
+    |&nbsp;&nbsp;&nbsp;&nbsp;&$value,|入ってきた要素の値をセットする。この時配列データ（`[]`）やカスタムルールで複数の値を渡す場合は配列等の構造形式で入ってくるので注意。|
+    |&nbsp;&nbsp;&nbsp;&nbsp;$name,|実際に対応する要素のname値がセットされる。`$rawdata[$name]`することで値にアクセスすることが可能。<br>例） `name="pos[0][lat]"` `$value===$rawdata["pos[0][lat]"]`|
+    |&nbsp;&nbsp;&nbsp;&nbsp;&$targets,|フォームにエラー表示を反映させる name が配列で格納される。変更も可能。|
+    |&nbsp;&nbsp;&nbsp;&nbsp;&$formdata,|入力されたフォームデータが構造化された状態（=`$_POST`）が入る。 `$rawdata` と連動している。|
+    |&nbsp;&nbsp;&nbsp;&nbsp;&$errors,|全要素のエラーメッセージが格納される。直接編集も可能。|
+    |&nbsp;&nbsp;&nbsp;&nbsp;$options|添付ファイル情報やその他追加情報などが要素ごとにセットされる。|
+    |) { |&nbsp;|
+    |&nbsp;&nbsp;&nbsp;&nbsp; if(`...`) return '`エラーメッセージ`';|引数で入ってきた情報などから値をバリデートして、問題があればエラーメッセージを返す。→ コアプログラム側で `$errors` の該当項目にセットされる。|
+    |}|&nbsp;|
+<!-- prettier-ignore-end -->
 
 ここから
 
-
-
-
 <br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
-
-
-
 
 ```php
   <!-- 配列変数の対応 -->
