@@ -124,7 +124,7 @@ class VD
 		);
 
 		// ルール定義を回す
-		foreach ($this->rules as $rulekey => $func) {
+		foreach ($this->rules as $rulekey=>$func) {
 			$done = false;
 
 			if(in_array($rulekey, $group_names)) {
@@ -144,7 +144,7 @@ class VD
 				}
 			} else {
 				// グループでない要素でバリデーション
-				foreach ($this->rawdata as $name => &$value) {
+				foreach ($this->rawdata as $name=>&$value) {
 					if (in_array($name, array_keys($this->groups))) continue; // groups で指定されている要素は除外するようにする（重複回避
 					if ($rulekey === self::remove_brackets($name)) {
 						$error = $func($value, $name, $this->formdata, $this->errors, $this->options);
@@ -172,9 +172,8 @@ class VD
 		foreach (explode('&', $base_str) as $pair) {
 			$parts = explode('=', $pair, 2);
 			$key = urldecode($parts[0]);
-			$value = isset($parts[1]) ? urldecode($parts[1]) : null;
-			parse_str($pair, $_data);
-			$formdata = array_merge_recursive($formdata, $_data);
+			parse_str($pair, $parsed);
+			$formdata = array_replace_recursive($formdata, $parsed);
 			$rawdata[$key] = &self::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
 		}
 	}
@@ -224,9 +223,10 @@ class VD
 	 * @param string $form_slug フォームの識別子
 	 * ---
 	 * ex.
-	 * <input type="hidden" name="_csrf" value="<?= \VD::gen_csrf_token('contact') ?>">
+	 * <input type="hidden" name="_csrf" value="<?= __CSRF_TOKEN() ?>">
+	 * <input type="hidden" name="_csrf" value="<?= \VD::csrf_generate('contact') ?>">
 	 */
-	public static function create_csrf_token(string $form_slug = 'form')
+	public static function csrf_generate(string $form_slug = 'vd-form')
 	{
 		if (@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
 		$csrf_token = bin2hex(random_bytes(32));
@@ -240,9 +240,10 @@ class VD
 	 * @param string $csrf_token フォームから送られてきたトークン
 	 * ---
 	 * ex.
-	 * if(\VD::check_csrf_token($_POST_FLAT['_csrf'], 'contact')) die('CSRF token is invalid');
+	 * if(__CSRF_AUTH($formdata['_csrf'], 'contact') die('CSRF token is invalid');
+	 * if(\VD::csrf_auth($formdata['_csrf'], 'contact')) die('CSRF token is invalid');
 	 */
-	public static function check_csrf_token(string $csrf_token, string $form_slug = 'form')
+	public static function csrf_auth(string $csrf_token, string $form_slug = 'vd-form')
 	{
 		return @$_SESSION['_csrf_token'][$form_slug] === $csrf_token;
 	}
@@ -253,9 +254,10 @@ class VD
 	 * @param string $form_slug フォームの識別子
 	 * ---
 	 * ex.
-	 * \VD::clear_csrf_token('contact');
+	 * __CSRF_CLEAR('contact');
+	 * \VD::csrf_clear('contact');
 	 */
-	public static function clear_csrf_token(string $form_slug = 'form')
+	public static function csrf_clear(string $form_slug = 'vd-form')
 	{
 		$k = $_SESSION['_csrf_token'][$form_slug];
 		unset($_SESSION['_csrf_token'][$form_slug]);
@@ -411,35 +413,91 @@ class VD
 	 * またはエイリアス__HIDDENS()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
 	 * <?= __HIDDENS($_POST) ?>
 	 */
-	public static function hiddens(array $form)
-	{
-		$hiddens = '';
-		foreach ($form as $key => $value) {
-			if (is_array($value)) {
-				foreach ($value as $k => $v) {
-					$hiddens .= '<input type="hidden" name="'.self::h($key).'['.self::h($k).']" value="'.self::h($v).'">'."\n";
+	// public static function hiddens(array $data, string $prefix = ''): string {
+	// 	$html = '';
+	// 	foreach ($data as $key => $value) {
+	// 		// 数値インデックスなら [] を使う
+	// 		$isNumeric = is_int($key);
+	// 		$name = $prefix
+	// 			? ($isNumeric ? "{$prefix}[]" : "{$prefix}[{$key}]")
+	// 			: $key;
+	// 		if (is_array($value)) {
+	// 			$html .= self::hiddens($value, $name);
+	// 		} else {
+	// 			$html .= sprintf(
+	// 				'<input type="hidden" name="%s" value="%s">' . "\n",
+	// 				htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
+	// 				htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
+	// 			);
+	// 		}
+	// 	}
+	// 	return $html;
+	// }
+
+
+	public static function hiddens(array $data, string $prefix = ''): string {
+			$html = '';
+		
+			foreach ($data as $key => $value) {
+				// 明示的な数値キー（例: user[10]）はそのまま使用する
+				if ($prefix !== '' && is_int($key)) {
+					$name = "{$prefix}[{$key}]"; // そのままのキーを使う
+				} else {
+					$name = $prefix ? "{$prefix}[{$key}]" : $key;
 				}
-			} else {
-				$hiddens .= '<input type="hidden" name="'.self::h($key).'" value="'.self::h($value).'">'."\n";
+		
+				if (is_array($value)) {
+					$html .= self::hiddens($value, $name);
+				} else {
+					$html .= sprintf(
+						'<input type="hidden" name="%s" value="%s">' . "\n",
+						htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
+						htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
+					);
+				}
 			}
+		
+			return $html;
 		}
-		return $hiddens;
-	}
+		
+
+
 
 	/**
 	 * 指定キーのフォーム値をエスケープして出力
 	 * 
 	 * @param string $name フォーム要素名
+	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
+	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
 	 * ---
 	 * ex.
 	 * <?= \VD::valued('onamae')) ?>
 	 * またはエイリアス__VALUED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
 	 * <?= __VALUED('onamae') ?>
+	 * ex. 配列の場合１
+	 * <?= __VALUED('colors', '<br>') ?>
+	 * ex. 配列の場合２
+	 * <?= __VALUED('colors', "\n", '・') ?>
 	 */
-	public static function valued(string $name)
+	public static function valued(string $name, string|null $glue=null, string $cap=null)
 	{
+		global $formdata;
 		global $rawdata;
-		return \VD::h(@$rawdata[$name]);
+		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		if(is_array($data)) {
+			// もし引数が１つなら各値をh()した配列を返す
+			if(1===func_num_args() || null===$glue) {
+				return array_map(function($v) {
+					return self::h($v);
+				}, $data);
+			}
+			// もし引数が２つ以上なら各値をh()した上で連結した文字列を返す
+			else {
+				return implode($glue, array_map(function($v) use($cap) { return ($cap?:'').self::h($v); }, $data));
+			}
+		} else {
+			return self::h($data);
+		}
 	}
 
 	/**
@@ -454,6 +512,8 @@ class VD
 	 * またはエイリアス__CHECKED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
 	 * <input type="checkbox" name="hoge" value="1"<?= __CHECKED('gender', '女性') ?>>
 	 * <input type="checkbox" name="hoge" value="1"<?= __CHECKED('女性'===@$_POST['gender']) ?>> または第一数引数のみなら真偽で判定
+	 * 複数選択の場合は`[]`の指定は不要なので注意
+	 * <input type="checkbox" name="colors[]" value="赤"<?= __CHECKED('colors','赤') ?>>
 	 */
 	public static function checked($name, string|null $value=null)
 	{
@@ -498,14 +558,20 @@ class VD
 /**
  * エイリアス関数定義
  * ---
- * __H() -> \VD::h()
- * __HIDDENS() -> \VD::hiddens()
- * __VALUED() -> \VD::valued()
- * __CHECKED() -> \VD::checked()
- * __SELECTED() -> \VD::selected()
+ * __H()          -> \VD::h()
+ * __HIDDENS()    -> \VD::hiddens()
+ * __VALUED()     -> \VD::valued()
+ * __CHECKED()    -> \VD::checked()
+ * __SELECTED()   -> \VD::selected()
+ * __CSRF_GEN()   -> \VD::csrf_generate()
+ * __CSRF_AUTH()  -> \VD::csrf_auth()
+ * __CSRF_CLEAR() -> \VD::csrf_clear()
  */
-if(!function_exists('__H'))        { function __H(string|null $string) { return \VD::h($string); } };
-if(!function_exists('__HIDDENS'))  { function __HIDDENS(array|null $form=null) { global $formdata; return \VD::hiddens($form?:$formdata); } };
-if(!function_exists('__VALUED'))   { function __VALUED(string $name) { return \VD::valued($name); } };
-if(!function_exists('__CHECKED'))  { function __CHECKED($name, string|null $value=null) { return \VD::checked($name, $value); } };
-if(!function_exists('__SELECTED')) { function __SELECTED($name, string $value) { return \VD::selected($name, $value); } };
+if(!function_exists('__H'))          { function __H(...$args)          { return call_user_func_array(['\VD', 'h'],             $args); } };
+if(!function_exists('__HIDDENS'))    { function __HIDDENS(...$args)    { return call_user_func_array(['\VD', 'hiddens'],       $args); } };
+if(!function_exists('__VALUED'))     { function __VALUED(...$args)     { return call_user_func_array(['\VD', 'valued'],        $args); } };
+if(!function_exists('__CHECKED'))    { function __CHECKED(...$args)    { return call_user_func_array(['\VD', 'checked'],       $args); } };
+if(!function_exists('__SELECTED'))   { function __SELECTED(...$args)   { return call_user_func_array(['\VD', 'selected'],      $args); } };
+if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(...$args)   { return call_user_func_array(['\VD', 'csrf_generate'], $args); } };
+if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(...$args)  { return call_user_func_array(['\VD', 'csrf_auth'],     $args); } };
+if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(...$args) { return call_user_func_array(['\VD', 'csrf_clear'],    $args); } };

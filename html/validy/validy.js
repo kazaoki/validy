@@ -188,9 +188,6 @@ class Validy {
 		if(event.target.is_validing) return;
 		event.target.is_validing = true;
 
-		// // State: 'valid' on at form
-		// this.state_on(this.states.valid);
-
 		// group があればまとめて hidden で用意
 		const groups = {};
 		this.form.querySelectorAll('[data-validy-group]').forEach(element=>{
@@ -342,22 +339,13 @@ class Validy {
 			this.hook_run('updated', return_data);
 
 		} catch(error) {
-
 			// Hook 'error': バリデーションエラー
 			this.hook_run('error', this.formdata, error);
-
 			console.warn(error);
 			VALIDY_CRITICAL = true;
-
 		} finally {
-
-			// // State: 'valid' off at form
-			// this.state_off(this.states.valid);
-
 			return result;
-
 		}
-
 	}
 
 	// フォームデータを application/x-www-form-urlencoded データ形式に変換

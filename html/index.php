@@ -19,7 +19,7 @@
       通常の text 入力。
     </p>
     <form action="./forms/text/confirm.php" method="post" data-validy="./validy/validy.php?rules=text" id="text">
-      <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('text') ?>">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('text') ?>">
       <table class="bordered">
         <tr>
           <th>お名前<sup>*</sup></th>
@@ -37,7 +37,7 @@
       通常の radio 選択。
     </p>
     <form action="./forms/radio/confirm.php" method="post" data-validy="./validy/validy.php?rules=radio" id="radio">
-      <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('radio') ?>">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('radio') ?>">
       <table class="bordered">
         <tr>
           <th>性別<sup>*</sup></th>
@@ -46,6 +46,53 @@
             <label><input type="radio" name="gender" value="女性"<?= __CHECKED('gender', '女性') ?>>女性</label>
             <label><input type="radio" name="gender" value="その他"<?= __CHECKED('gender', 'その他') ?>>その他</label>
             <label><input type="radio" name="gender" value="未回答"<?= __CHECKED('gender', '未回答') ?>>未回答</label>
+          </td>
+        </tr>
+      </table>
+      <button>確認する &raquo;</button>
+    </form>
+  </li>
+
+  <!-- checkbox -->
+  <li>
+    <h2>checkbox</h2>
+    <p>
+      通常の checkbox 選択。
+    </p>
+    <form action="./forms/checkbox/confirm.php" method="post" data-validy="./validy/validy.php?rules=checkbox" id="checkbox">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('checkbox') ?>">
+      <table class="bordered">
+        <tr>
+          <th>好きな色（添字なし）<sup>*</sup></th>
+          <td>
+            <label><input type="radio" name="colors_A" value="赤"<?= __CHECKED('colors', '赤') ?>>赤</label>
+            <label><input type="radio" name="colors_A" value="青"<?= __CHECKED('colors', '青') ?>>青</label>
+            <label><input type="radio" name="colors_A" value="黄"<?= __CHECKED('colors', '黄') ?>>黄</label>
+            <label><input type="radio" name="colors_A" value="紫"<?= __CHECKED('colors', '紫') ?>>紫</label>
+            <label><input type="radio" name="colors_A" value="その他"<?= __CHECKED('colors', 'その他') ?>>その他</label>
+            <label><input type="radio" name="colors_A" value="未回答"<?= __CHECKED('colors', '未回答') ?>>未回答</label>
+          </td>
+        </tr>
+        <tr>
+          <th>好きな色（キーなし添字 <code>[]</code>）<sup>*</sup></th>
+          <td>
+            <label><input type="checkbox" name="colors_B[]" value="赤"<?= __CHECKED('colors', '赤') ?>>赤</label>
+            <label><input type="checkbox" name="colors_B[]" value="青"<?= __CHECKED('colors', '青') ?>>青</label>
+            <label><input type="checkbox" name="colors_B[]" value="黄"<?= __CHECKED('colors', '黄') ?>>黄</label>
+            <label><input type="checkbox" name="colors_B[]" value="紫"<?= __CHECKED('colors', '紫') ?>>紫</label>
+            <label><input type="checkbox" name="colors_B[]" value="その他"<?= __CHECKED('colors', 'その他') ?>>その他</label>
+            <label><input type="checkbox" name="colors_B[]" value="未回答"<?= __CHECKED('colors', '未回答') ?>>未回答</label>
+          </td>
+        </tr>
+        <tr>
+          <th>好きな色（キーあり添字 <code>[xxx]</code>）<sup>*</sup></th>
+          <td>
+            <label><input type="checkbox" name="colors_C[999]" value="赤"<?= __CHECKED('colors', '赤') ?>>赤</label>
+            <label><input type="checkbox" name="colors_C[1000]" value="青"<?= __CHECKED('colors', '青') ?>>青</label>
+            <label><input type="checkbox" name="colors_C[abc]" value="黄"<?= __CHECKED('colors', '黄') ?>>黄</label>
+            <label><input type="checkbox" name="colors_C[def]" value="紫"<?= __CHECKED('colors', '紫') ?>>紫</label>
+            <label><input type="checkbox" name="colors_C[5][sub]" value="その他"<?= __CHECKED('colors', 'その他') ?>>その他</label>
+            <label><input type="checkbox" name="colors_C[zzz][123]" value="未回答"<?= __CHECKED('colors', '未回答') ?>>未回答</label>
           </td>
         </tr>
       </table>
@@ -67,7 +114,7 @@
     <h2>標準フォーム</h2>
 
     <form action="confirm.php" method="post" data-validy="/validy/validy.php?rules=dev" data-validy-with-image-size>
-      <input type="hidden" name="_csrf" value="<?= \VD::create_csrf_token('dev') ?>">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('dev') ?>">
       <div data-validy-state="onamae">
         お名前
         <input name="onamae" type="text" value="<?= __VALUED('onamae') ?>">
