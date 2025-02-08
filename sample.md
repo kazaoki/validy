@@ -24,29 +24,29 @@ pre[class*=language-] { margin-top: 25px; }
 
 <!-- フォームに Validy 適用 -->
 <form action="./confirm.php" method="post"
-  data-validy="./validy/validy.php?rules=contact"
-  data-validy-partial="no"
-  data-validy-error-template='<div class="error" aria-live="{ERROR}">{ERROR}</div>'
-  data-validy-error-parent-tag="P,DIV,TD,DD"
-  data-validy-class-init="vd-init"
-  data-validy-class-valid="vd-valid"
-  data-validy-class-ng="vd-ng"
-  data-validy-class-ok="vd-ok"
-  data-validy-hook-ready="data=>console.log()"
-  data-validy-hook-before-fetch="data=>console.log({data})"
-  data-validy-hook-fetched="data=>console.log({data})"
-  data-validy-hook-before-update="data=>console.log({data})"
-  data-validy-hook-updated="data=>console.log({data})"
-  data-validy-hook-error="data=>console.log({data})"
+  data-vd="./validy/validy.php?rules=contact"
+  data-vd-partial="no"
+  data-vd-error-template='<div class="error" aria-live="{ERROR}">{ERROR}</div>'
+  data-vd-error-parent-tag="P,DIV,TD,DD"
+  data-vd-class-init="vd-init"
+  data-vd-class-valid="vd-valid"
+  data-vd-class-ng="vd-ng"
+  data-vd-class-ok="vd-ok"
+  data-vd-hook-ready="data=>console.log()"
+  data-vd-hook-before-fetch="data=>console.log({data})"
+  data-vd-hook-fetched="data=>console.log({data})"
+  data-vd-hook-before-update="data=>console.log({data})"
+  data-vd-hook-updated="data=>console.log({data})"
+  data-vd-hook-error="data=>console.log({data})"
   data-error-scroll="no"
 >
   <table>
     <tr>
       <th>名前</th>
-      <td><?= __VALUED('onamae') ?></td>
+      <td><input type="text" name="onamae" value="<?= __VALUED('onamae') ?>"></td>
     </tr>
   </table>
-  <div class="submits" data-validy-cloak>
+  <div class="submits" data-vd-cloak>
     <button>確認画面へ</button>
   </div>
 </form>
@@ -62,7 +62,7 @@ pre[class*=language-] { margin-top: 25px; }
 <script src="./validy/validy.js"></script>
 
 <!-- フォームに Validy 適用 -->
-<form action="./send.php" method="post" data-validy="./validy/validy.php?rules=contact">
+<form action="./send.php" method="post" data-vd="./validy/validy.php?rules=contact">
   <?= __HIDDENS() ?>
   <table>
     <tr>
@@ -70,7 +70,7 @@ pre[class*=language-] { margin-top: 25px; }
       <td><?= __VALUED('onamae') ?></td>
     </tr>
   </table>
-  <div class="submits" data-validy-cloak>
+  <div class="submits" data-vd-cloak>
     <button formaction="./">戻る</button>
     <button>送信する</button>
   </div>
@@ -82,7 +82,7 @@ pre[class*=language-] { margin-top: 25px; }
     ```php
     <div>
       お名前<br>
-      <input name="onamae" type="text" value="<?= __VALUED('onamae') ?>">
+      <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
     </div>
     ```
     <div class="flex">
@@ -96,17 +96,18 @@ pre[class*=language-] { margin-top: 25px; }
     !!! quote ""
         ###### ルール定義例
         ```php
-        $rules['onamae'] = function(&$value, $name, &$targets, &$formdata, &$errors, $options)
+        $rules['onamae'] = function(&$value, $keys, &$targets, &$formdata, &$errors, $options)
         {
           // 全角に変換
-          $value = mb_convert_kana((string)$value, 'ASKV');
+          $value = \VD::to_zen($value);
           // 入力必須
-          if(!strlen((string)$value)) return 'お名前を入力してください。';
+          if(\VD::is_empty($value)) return 'お名前を入力してください。';
         };
         ```
         ###### ルール定義に入ってくる $value 値の例
         ```php
         $value => '山田 一郎'
+        $keys => ['onamae']
         ```
     </div>
 <!-- prettier-ignore-end -->
@@ -143,6 +144,7 @@ pre[class*=language-] { margin-top: 25px; }
         ###### ルール定義に入ってくる $value 値の例
         ```php
         $value => '申し込み'
+        $name => 'type'
         ```
     </div>
 <!-- prettier-ignore-end -->
@@ -183,6 +185,7 @@ pre[class*=language-] { margin-top: 25px; }
           '回答A',
           '回答C',
         ]
+        $name => 'enquetes[]' // ※但し __HIDDENS() 展開時にキーが付いてしまうかも
         ```
     </div>
 <!-- prettier-ignore-end -->
@@ -225,6 +228,7 @@ pre[class*=language-] { margin-top: 25px; }
         ###### ルール定義に入ってくる $value 値の例
         ```php
         $value => '秋田県'
+        $name => 'pref'
         ```
     </div>
 <!-- prettier-ignore-end -->
@@ -270,6 +274,7 @@ pre[class*=language-] { margin-top: 25px; }
           'カレーライス',
           '焼き肉',
         ]
+        $name => 'foods[]'
         ```
     </div>
 <!-- prettier-ignore-end -->
@@ -304,7 +309,118 @@ pre[class*=language-] { margin-top: 25px; }
         ###### ルール定義に入ってくる $value 値の例
         ```php
         $value => "test1\ntest2\ntest3"
+        $name => 'message'
         ```
+    </div>
+<!-- prettier-ignore-end -->
+
+<!-- prettier-ignore-start -->
+!!! note 要素の配列指定について
+    以下の name の書き方はいずれも違った形で `$value` 値が入ってくる。
+    - `<input name="onamae">` ... 単一の文字列データ。すべての要素で利用可能。
+    - `<input name="onamae[]">` ... 配列キーが自動採番される配列データ。複数選択（checkbox, select multiple）以外での利用は推奨しない。
+    - `<input name="onamae[50]">` ... 配列キーを指定した配列データ。既存IDの情報を編集するフォーム等で活用。
+    - `<input name="onamae[50][first]">` ... 多次元配列のデータになる。複雑な構成のフォーム等で活用。
+
+    ※name が違えば別々にルールが実行されるので、`xxx[50]`, `xxx[90]` はそれぞれルールが実行されるが、`xxx[]`, `xxx[]` は配列にまとまって一度実行されるので、違いに注意。
+    ※ `$value` が配列データとして入ってくるのは、空ブラケット `[]` 指定時と、`data-vd-with` 指定時のみ。
+    ```php
+    <div>
+      単一データ<br>
+      <input type="text" name="data_a" value="<?= __VALUED('data_a') ?>"><br>
+      空ブラケットデータ<br>
+      <input type="checkbox" name="data_b[]" value="あいうえお"<?= __CHECKED('data_b', 'あいうえお') ?>>あいうえお<br>
+      <input type="checkbox" name="data_b[]" value="かきくけこ"<?= __CHECKED('data_b', 'かきくけこ') ?>>かきくけこ<br>
+      配列キー指定データ<br>
+      <input type="text" name="data_c[20250101]" value="<?= __VALUED('data_c[20250101]') ?>"><br>
+      <input type="text" name="data_c[20251231]" value="<?= __VALUED('data_c[20251231]') ?>"><br>
+      多次元配列データ<br>
+      <input type="text" name="data_d[50][firstname]" value="<?= __VALUED('data_d[50][firstname]') ?>"><br>
+      <input type="text" name="data_d[50][lastname]" value="<?= __VALUED('data_d[50][lastname]') ?>"><br>
+      <input type="text" name="data_d[90][firstname]" value="<?= __VALUED('data_d[90][firstname]') ?>"><br>
+      <input type="text" name="data_d[90][lastname]" value="<?= __VALUED('data_d[90][lastname]') ?>"><br>
+      多次元配列データ（バンドル例）<br>
+      <div data-vd-bundle="data_e[50]">
+        <input type="text" name="data_d[50][firstname]" value="<?= __VALUED('data_d[50][firstname]') ?>"><br>
+        <input type="text" name="data_d[50][lastname]" value="<?= __VALUED('data_d[50][lastname]') ?>"><br>
+      </div>
+      <div data-vd-bundle="data_e[90]">
+        <input type="text" name="data_d[90][firstname]" value="<?= __VALUED('data_d[90][firstname]') ?>"><br>
+        <input type="text" name="data_d[90][lastname]" value="<?= __VALUED('data_d[90][lastname]') ?>"><br>
+      </div>
+    </>
+    ```
+    <div class="flex">
+
+    !!! quote ""
+        ###### フォームイメージ
+        <div>
+          単一データ<br>
+          <input type="text" name="data_a" value="さんぷる"><br>
+          <br>
+          空ブラケットデータ<br>
+          <input type="checkbox" name="data_b[]" value="あいうえお" checked>あいうえお<br>
+          <input type="checkbox" name="data_b[]" value="かきくけこ">かきくけこ<br>
+          <input type="checkbox" name="data_b[]" value="さしすせそ" checked>さしすせそ<br>
+          <br>
+          配列キー指定データ<br>
+          <input type="text" name="data_c[20250101]" value="営業日"><br>
+          <input type="text" name="data_c[20251231]" value="休業日"><br>
+          <br>
+          多次元配列データ<br>
+          <input type="text" name="data_d[50][firstname]" value="太郎"><br>
+          <input type="text" name="data_d[50][lastname]" value="山田"><br>
+          <input type="text" name="data_d[90][firstname]" value="花子"><br>
+          <input type="text" name="data_d[90][lastname]" value="佐藤"><br>
+        </div>
+    !!! quote ""
+        ###### ルール定義に入ってくる $value 値の例
+        ```php
+        // 単一データ
+        $value => 'さんぷる'
+        $name => 'data_a'
+
+        // 空ブラケットデータ
+        $value => [
+          'あいうえお',
+          'さしすせそ',
+        ]
+        $name => 'data_b[]'
+
+        // 配列キー指定データ ※個々の処理となるので注意。
+        $value => '営業日'
+        $name => 'data_c[20250101]'
+        ---
+        $value => '休業日'
+        $name => 'data_c[20251231]'
+
+        // 多次元配列データ ※個々の処理となるので注意。
+        $value => '太郎'
+        $name => 'data_d[50][firstname]'
+        ---
+        $value => '山田'
+        $name => 'data_d[50][lastname]'
+        ---
+        $value => '花子'
+        $name => 'data_d[90][firstname]'
+        ---
+        $value => '佐藤'
+        $name => 'data_d[90][lastname]'
+
+        // 多次元配列データ（バンドル例） ※まとめたい場合おすすめ
+        $value => [
+          'firstname' => '太郎',
+          'lastname' => '山田',
+        ]
+        $name => 'data_e[50]'
+        ---
+        $value => [
+          'firstname' => '佐藤',
+          'lastname' => '花子',
+        ]
+        $name => 'data_e[90]'
+        ```
+
     </div>
 <!-- prettier-ignore-end -->
 
@@ -344,18 +460,18 @@ pre[class*=language-] { margin-top: 25px; }
     同系統の複数要素をひとつのルールでバリデートしたい場合に定義する。ルール名を自由に指定でき、エラーもそのルール名で出力される。
     また、このタグで包括した要素間のフォーカス移動はバリデーションを発火させず、まるで１まとまりの要素のように振る舞う。
     ```php
-    <div data-validy-bundle="zip">
+    <div data-vd-bundle="zip">
       郵便番号<br>
       <input type="text" name="zip1" value="<?= __VALUED('zip1')">
       <input type="text" name="zip2" value="<?= __VALUED('zip2')">
-      <!-- <div data-validy-error="zip"></div> ← ここにエラーメッセージがセットされる -->
+      <!-- <div data-vd-error="zip"></div> ← ここにエラーメッセージがセットされる -->
     </div>
     ```
     <div class="flex">
 
     !!! quote ""
         ###### フォームイメージ
-        <div data-validy-bundle="zip">
+        <div data-vd-bundle="zip">
           郵便番号<br>
           <input type="text" name="zip1" value="980" size="3"> -
           <input type="text" name="zip2" value="0001" size="4">
@@ -384,9 +500,59 @@ pre[class*=language-] { margin-top: 25px; }
 <!-- prettier-ignore-end -->
 
 <!-- prettier-ignore-start -->
+!!! tip `data-vd-with` で他要素のデータも `$value` に渡す
+    配列キーが複雑な構成の場合、ルール中で他の対応する要素を見つけるのに `$formdata` を駆使する必要があるが、フォーム側で `data-vd-with` をセットしておけば `$value` に一緒に入ってくるのでシンプルに扱える。
+    この時、指定されたキーには配列キーを含めても含めなくてもOK。`xxx[50]` ならそれだけ、`xxx` ならそのキー全体のデータを配列でセットする。
+    ```php {highlight=5}
+    <div>
+      連絡希望<br>
+      <input type="checkbox" name="hope[50]" value="希望する"<?= __CHECKED('希望する')?>>希望する<br>
+      電話番号<br>
+      <input type="tel" name="tel[50]" value="<?= __VALUED('tel[50]')" data-vd-with="hope[50]">
+    </div>
+    ```
+    <div class="flex">
+
+    !!! quote ""
+        ###### フォームイメージ
+        <div>
+          連絡希望<br>
+          <input type="checkbox" name="hope[50]" value="希望する" checked>希望する<br>
+          <br>
+          電話番号<br>
+          <input type="tel" name="tel[50]" value="000-1111-2222" data-vd-with="hope[50]">
+        </div>
+    !!! quote ""
+        ###### ルール定義例
+        ```php
+        $rules['tel'] = function(&$value, $name, &$targets, &$formdata, &$errors, $options)
+        {
+          // 入力必須
+          if('希望する'===$value['hope']) {
+            if(strlen((string)$value['tel'])) return '電話番号を入力してください';
+          }
+        };
+        ```
+        ###### ルール定義に入ってくる $value 値の例（複数の要素データが入るので配列キーが付与される）
+        ```php
+        $value => [
+          'hope' => '希望する',
+          'tel' => '000-1111-2222',
+        ]
+        $name => 'tel[50]'
+        ```
+        ###### ※`data-vd-with` の指定がない場合は値のみ入る。
+        ```php
+        $value => '000-1111-2222'
+        ```
+    </div>
+<!-- prettier-ignore-end -->
+
+<!-- prettier-ignore-start -->
 !!! tip カスタムルール定義
-    要素ごとのルール定義以外に、新たにルールを定義したい場合は `data-validy-error="カスタムルール名"` を明記して、ルール `$rules['カスタムルール名']` を定義することが可能。また、`data-validy-value` でルール定義に渡す要素名をカンマ区切りで複数指定できる。
-    ただし、このカスタムルールは全体 submit 時にしかエラーメッセージが表示できないので注意。（特定の要素の発火でカスタムルールのエラーメッセージを反映させたいのであればその要素のルール定義中で `$targets` に 指定の要素の  name 値を追加すればOK）
+    要素ごとのルール定義以外に、新たにルールを定義したい場合は `data-vd-error="カスタムルール名"` を明記して、ルール `$rules['カスタムルール名']` を定義することが可能。また、`data-vd-with` でルール定義に渡す要素名をカンマ区切りで複数指定できる。
+    ただし、このカスタムルールは基本的に全体 submit 時にエラーメッセージ反映する。特定の要素の発火でカスタムルールのエラーメッセージを反映させたいのであればその要素のルール定義中で `$targets` に 指定の要素の name 値を追加すればOK。
+    実質的にグルーピング機能だが、`data-vd-bundle` と違い、submit時のみの発火となる点に注意。
     ```php {highlight=8}
     <div>
       連絡方法<br>
@@ -395,7 +561,7 @@ pre[class*=language-] { margin-top: 25px; }
       Eメール1：<input type="text" name="email[1]" value="<?= __VALUED('email[1]')">
       Eメール2：<input type="text" name="email[2]" value="<?= __VALUED('email[2]')">
       Eメール3：<input type="text" name="email[3]" value="<?= __VALUED('email[3]')">
-      <div data-validy-error="renraku_check" data-validy-value="way,email"></div>
+      <div data-vd-error="renraku_check" data-vd-with="way,email"></div>
     </div>
     ```
     <div class="flex">
@@ -406,10 +572,11 @@ pre[class*=language-] { margin-top: 25px; }
           連絡方法<br>
           　<input type="checkbox" name="way[]" value="Eメール" checked>Eメール<br>
           　<input type="checkbox" name="way[]" value="電話">電話<br>
+          <br>
           Eメール1：<input type="text" name="email[1]" value=""><br>
           Eメール2：<input type="text" name="email[2]" value="xxx@xxx.xxx"><br>
           Eメール3：<input type="text" name="email[3]" value=""><br>
-          <div data-validy-error="renraku_check" data-validy-value="way,email"></div>
+          <div data-vd-error="renraku_check" data-vd-with="way,email"></div>
         </div>
     !!! quote ""
         ###### ルール定義例
@@ -433,39 +600,42 @@ pre[class*=language-] { margin-top: 25px; }
             '3' => "",
           ],
         ]
+        $name => '' // 空欄
         ```
     </div>
 
-    ※ `data-validy-value` を指定せず、`$formdata` を直接参照してのバリデーションでももちろんOKだけど、複雑な階層構造の場合はこっちの方がすっきりするかも。
-    ※ `data-validy-value` の仕様としては、指定の name が `$formdata` にあればそれをセット、なければ `$rawdata` から探してセット、という形になる。
+    ※ `data-vd-with` を指定せず、`$formdata` を直接参照してのバリデーションでももちろんOKだけど、複雑な階層構造の場合はこっちの方がすっきりするかも。
+    ※ `data-vd-with` の仕様としては、指定の name が `$formdata` にあればそれをセット、なければ `$rawdata` から探してセット、という形になる。
 <!-- prettier-ignore-end -->
 
 <!-- prettier-ignore-start -->
-!!! tip 要素ごと発火イベントを調整する `data-validy-fire` オプション
+!!! tip 要素ごと発火イベントを調整する `data-vd-fire` オプション
     通常、要素のタイプによって `change` や `blur` のイベントで発火されるようになっているが、これを上書き設定が可能。
     ```php
-      <input type="text" name="onamae" value="<?= __VALUED('onamae')" data-validy-fire="input,change">
+      <input type="text" name="onamae" value="<?= __VALUED('onamae')" data-vd-fire="input,change">
     ```
     `no` を指定することで要素ごとの発火はしないようにできる。ただし、全体 submit 時には実行されるので注意。
     ```php
-      <input type="text" name="onamae" value="<?= __VALUED('onamae')" data-validy-fire="no">
+      <input type="text" name="onamae" value="<?= __VALUED('onamae')" data-vd-fire="no">
     ```
 <!-- prettier-ignore-end -->
 
 <!-- prettier-ignore-start -->
 !!! example ルール定義関数の解説
-    |プログラム|解説|
-    |---|---|
-    |$rules['`ルール名`'] = function(|ルール名は添字を外した英数字で指定すること。マッチする name を持つデータがあればそれに対応するルールを実行する。<br>例） `name="colors[]"` → `$rules['color']`、`name="user[50]"` → `$rules['user']`|
-    |&nbsp;&nbsp;&nbsp;&nbsp;&$value,|入ってきた要素の値をセットする。この時配列データ（`[]`）やカスタムルールで複数の値を渡す場合は配列等の構造形式で入ってくるので注意。|
-    |&nbsp;&nbsp;&nbsp;&nbsp;$name,|実際に対応する要素のname値がセットされる。`$rawdata[$name]`することで値にアクセスすることが可能。<br>例） `name="pos[0][lat]"` `$value===$rawdata["pos[0][lat]"]`|
-    |&nbsp;&nbsp;&nbsp;&nbsp;&$targets,|フォームにエラー表示を反映させる name が配列で格納される。変更も可能。|
-    |&nbsp;&nbsp;&nbsp;&nbsp;&$formdata,|入力されたフォームデータが構造化された状態（=`$_POST`）が入る。 `$rawdata` と連動している。|
-    |&nbsp;&nbsp;&nbsp;&nbsp;&$errors,|全要素のエラーメッセージが格納される。直接編集も可能。|
-    |&nbsp;&nbsp;&nbsp;&nbsp;$options|添付ファイル情報やその他追加情報などが要素ごとにセットされる。|
-    |) { |&nbsp;|
-    |&nbsp;&nbsp;&nbsp;&nbsp; if(`...`) return '`エラーメッセージ`';|引数で入ってきた情報などから値をバリデートして、問題があればエラーメッセージを返す。→ コアプログラム側で `$errors` の該当項目にセットされる。|
-    |}|&nbsp;|
+    | プログラム                                                      | 解説                                                                                                                                                                                                     |
+    | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | $rules['`ルール名※`'] = function(                               | ルール名は配列キーを外した英数字で指定すること。マッチする name を持つデータがあればそれに対応するルールを実行する。<br>例） `name="colors[]"` → `$rules['color']`、`name="user[50]"` → `$rules['user']` |
+    | &nbsp;&nbsp;&nbsp;&nbsp;&$value,                                | 入ってきた要素の値をセットする。この時配列データ（`[]`）やカスタムルールで複数の値を渡す場合は配列等の構造形式で入ってくるので注意。                                                                     |
+    | &nbsp;&nbsp;&nbsp;&nbsp;$keys,                                  | 入ってくるルールキーを配列分解して格納したもの。他要素の参照に利用するなどが可能。 |
+    | &nbsp;&nbsp;&nbsp;&nbsp;&$targets,                              | フォームにエラー表示を反映させる name が配列で格納される。変更も可能。                                                                                                                                   |
+    | &nbsp;&nbsp;&nbsp;&nbsp;&$formdata,                             | 入力されたフォームデータが構造化された状態（=`$_POST`）が入る。 `$rawdata` と連動している。                                                                                                              |
+    | &nbsp;&nbsp;&nbsp;&nbsp;&$errors,                               | 全要素のエラーメッセージが格納される。直接編集も可能。                                                                                                                                                   |
+    | &nbsp;&nbsp;&nbsp;&nbsp;$options                                | 添付ファイル情報やその他追加情報などが要素ごとにセットされる。                                                                                                                                           |
+    | ) {                                                             | &nbsp;                                                                                                                                                                                                   |
+    | &nbsp;&nbsp;&nbsp;&nbsp; if(`...`) return '`エラーメッセージ`'; | 引数で入ってきた情報などから値をバリデートして、問題があればエラーメッセージを返す。→ コアプログラム側で `$errors` の該当項目にセットされる。                                                            |
+    | }                                                               | &nbsp;                                                                                                                                                                                                   |
+
+    ※`ルール名`とは要素の name 値または `data-vd-error` 値に指定される文字列で、ルール内の判定に利用される（ `$keys` に展開される配列キーを利用するなど）となる情報で、`onamae` や `onamae[50][firstname]` といった文字列のこと。
 <!-- prettier-ignore-end -->
 
 ここから
@@ -499,7 +669,7 @@ pre[class*=language-] { margin-top: 25px; }
 
 <!-- prettier-ignore-start -->
 !!! Info 配列変数の対応
-    配列変数の定義は可能だが、**空の添字 `[]` を使っていいのは `checkbox` か `select-multiple` のみ**なので注意。
+    配列変数の定義は可能だが、**空のブラケット `[]` を使っていいのは `checkbox` か `select-multiple` のみ**なので注意。
     ```php
     // ルール定義：$rules['address']
     $value => "青森県八戸市xxx", $keys => ['address', '0']
@@ -537,7 +707,7 @@ pre[class*=language-] { margin-top: 25px; }
     // ルール定義：$rules['family']
     $value => "68.0", $keys => ['family', '2', 'weight']
     ```
-    こんなふうにバラバラにデータが入ってきてそれぞれ実行されるため判定が大変なので、次に説明する `data-validy-group` でまとまった変数を扱えるようにする。
+    こんなふうにバラバラにデータが入ってきてそれぞれ実行されるため判定が大変なので、次に説明する `data-vd-group` でまとまった変数を扱えるようにする。
 <!-- prettier-ignore-end -->
 
 ```php
@@ -546,7 +716,7 @@ pre[class*=language-] { margin-top: 25px; }
     配送先1：<input type="text" name="address[50][0]" value="<?= __VALUED('address[50][0]')"><br>
     配送先2：<input type="text" name="address[50][1]" value="<?= __VALUED('address[50][1]')"><br>
     配送先3：<input type="text" name="address[50][2]" value="<?= __VALUED('address[50][2]')"><br>
-    <!-- <div data-validy-error="user[50]"></div> -->
+    <!-- <div data-vd-error="user[50]"></div> -->
   </div>
   <div>
     緯度：<input type="text" name="pos[50][lat]" value="<?= __VALUED('pos[50][lat]')"><br>
@@ -576,16 +746,116 @@ pre[class*=language-] { margin-top: 25px; }
     ...
 ```
 
-<!-- prettier-ignore-start -->
-!!! Info 配列変数のグループ化対応
-    グループ名の配列添字は、包括する要素名の最初の添字に追加する必要がある。上記例であれば `[50]` がグループの添字なので `address[0]` は `address[50][0]` とすること。あまりないと思うが `[50][AAA]` とかの多次元の添字の場合は `address[50][AAA][0]` とすること。
-    HTML側はごちゃごちゃしてくるが、ルール定義に入ってくる際には添字は消えて各値にアクセス・書き換えしやすくなっているのでご安心を。
-    ```php
-    // ルール定義：$rules['user']
-    $value => [
-      'address' => [
+## バリデートで利用できる関数
 
-      ]
-    ], $keys => ['user', '50']
-    ```
-<!-- prettier-ignore-end -->
+| 関数                         | 説明                     |
+| ---------------------------- | ------------------------ |
+| \VD::to_zen($value)          | 全角に変換               |
+| \VD::to_han($value)          | 半角に変換               |
+| \VD::to_hira($value)         | ひらがなに変換           |
+| \VD::to_kata($value)         | カタカナに変換           |
+| \VD::to_num($value)          | 半角数字に変換           |
+| \VD::is_empty($value)        | 空っぽか                 |
+| \VD::is_num($value)          | 数値っぽいか             |
+| \VD::is_tel($value)          | 電話番号っぽいか         |
+| \VD::is_email($value, false) | E メールアドレスっぽいか |
+
+==他、現行 Validon から探す==
+
+## フローイメージ
+
+### フォーム HTML
+
+<div data-vd-state="all">
+  お名前：<input type="text" name="onamae" value="山田 一郎">
+  <div data-vd-group="zip">
+    郵便番号：
+    <input type="text" name="zip1" value="980"> -
+    <input type="text" name="zip2" value="0001">
+  </div>
+  予定１：
+  AM <input type="time" name="schedules[1][AM]" value="09:00">
+  PM <input type="time" name="schedules[1][PM]" value="13:10"><br>
+  予定２：
+  AM <input type="time" name="schedules[2][AM]" value="11:30">
+  PM <input type="time" name="schedules[2][PM]" value="17:00">
+</div>
+
+```php
+<div data-vd-state="all">
+  お名前：<input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
+  <div data-vd-error="onamae"></div>
+  <div data-vd-group="zip">
+    郵便番号：
+    <input type="text" name="zip1" value="<?= __VALUED('zip1') ?>"> -
+    <input type="text" name="zip2" value="<?= __VALUED('zip2') ?>">
+    <div data-vd-error="zip"></div>
+  </div>
+  予定１：<br>
+  ・AM <input type="time" name="schedules[1][AM]" value="<?= __VALUED('schedules[1][AM]') ?>"><br>
+  ・PM <input type="time" name="schedules[1][PM]" value="<?= __VALUED('schedules[1][PM]') ?>"><br>
+  <div data-vd-error="schedules[1]"></div>
+  予定２：<br>
+  ・AM <input type="time" name="schedules[2][AM]" value="<?= __VALUED('schedules[2][AM]') ?>"><br>
+  ・PM <input type="time" name="schedules[2][PM]" value="<?= __VALUED('schedules[2][PM]') ?>"><br>
+  <div data-vd-error="schedules[2]"></div>
+</div>
+
+<!--
+【要素の個別発火時のエラー連動について】
+<input name="aaa" data-vd-relay="bbb,ccc[50]">
+または
+<div data-vd-error="aaa" data-vd-relay="bbb,ccc[50]"></div>
+としてエラー表示の反映を連動させることも可能。
+</div>
+-->
+```
+
+<div style="break-before:page"></div>
+
+### ルール定義 PHP
+
+```php
+// お名前
+//   | $value => '山田 一郎'
+//   | $keys  => ['onamae']
+$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $options)
+{
+  // 全角に変換
+  $value = \VD::to_zen($value);
+  // 入力必須
+  if(\VD::is_empty($value)) return 'お名前を入力してください。';
+};
+
+// 郵便番号
+//   | $value => ['zip1'=>'980', 'zip2'=>'0001']
+//   | $keys  => ['zip']
+$rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $options)
+{
+  // 半角数字に変換
+  $value['zip1'] = \VD::to_num($value['zip1']);
+  $value['zip2'] = \VD::to_num($value['zip2']);
+  // 入力必須
+  if(
+    \VD::is_empty($value['zip1']) ||
+    \VD::is_empty($value['zip2'])
+  ) return '郵便番号を入力してください。';
+};
+
+// 予定
+//   | $value => ['AM'=>'09:00', 'PM'=>'13:10']
+//   | $keys  => ['schedules', '1']
+$rules['schedules'] = function(&$value, $keys, &$formdata, &$errors, $options)
+{
+  if(explode(':', (string)$value['AM'])[0] > 11) return '予定'.$keys[1].'はAMじゃないです。';
+  if(explode(':', (string)$value['PM'])[0] < 12) return '予定'.$keys[1].'はPMじゃないです。';
+};
+
+// 全体のエラーがあるか
+//   | $value => null
+//   | $keys  => ['all']
+$rules['all'] = function(&$value, $keys, &$formdata, &$errors, $options)
+{
+  if(!\VD::is_empty($errors)) return '入力エラーがありますのでご確認ください。';
+};
+```
