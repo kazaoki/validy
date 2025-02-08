@@ -265,130 +265,6 @@ class VD
 	}
 
 	/**
-	 * バリデーション：全角に変換する
-	 */
-	public static function to_zen(string $string)
-	{
-		return mb_convert_kana($string, 'ASKV');
-	}
-
-	/**
-	 * バリデーション：全角ひらがなに変換する
-	 */
-	public static function to_kana(string $string)
-	{
-		return mb_convert_kana($string, 'ASHV');
-	}
-
-	/**
-	 * バリデーション：全角カタカナに変換する
-	 */
-	public static function to_kata(string $string)
-	{
-		return mb_convert_kana($string, 'ASCKV');
-	}
-
-	/**
-	 * バリデーション：全角英数字→半角英数字にする
-	 */
-	public static function to_han(string $string)
-	{
-		return mb_convert_kana($string, 'a');
-	}
-
-	/**
-	 * バリデーション：正しい日付かチェック
-	 * 
-	 * @param string|int $date_or_year 日付文字列または年
-	 * @param int $month 月
-	 * @param int $day 日
-	 * ---
-	 * ex.
-	 * <?= \VD::is_date('2025-1-2') ?'OK':'NG'?>
-	 * <?= \VD::is_date('2025/1/2') ?'OK':'NG'?>
-	 * <?= \VD::is_date('2025年1月2日') ?'OK':'NG'?>
-	 * <?= \VD::is_date('2025年2月28日') ?'OK':'NG'?>
-	 */
-	public static function is_date(string|int $date_or_year, int $month = null, int $day = null)
-	{
-		if ($month && $day) {
-			return checkdate($month, $day, $date_or_year);
-		} else {
-			if (preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $date_or_year, $matches)) {
-				return checkdate($matches[2], $matches[3], $matches[1]);
-			} else {
-				return false;
-			}
-		}
-	}
-
-	/**
-	 * バリデーション：正しい時間かチェック
-	 * 
-	 * @param string|int $hour_or_year 時間文字列または時
-	 * @param int $minute 分
-	 * @param int $sec 秒
-	 * ---
-	 * ex.
-	 * <?= \VD::is_time('23:59:59') ?'OK':'NG'?>
-	 * <?= \VD::is_time(23,59,59) ?'OK':'NG'?>
-	 * <?= \VD::is_time('23時59分60秒') ?'OK':'NG'?>
-	 */
-	public static function is_time(string|int $hour_or_year, int $minute = null, int $sec = null)
-	{
-		if ($minute && $sec) {
-			return $hour_or_year >= 0 && $hour_or_year <= 23 && $minute >= 0 && $minute <= 59 && $sec >= 0 && $sec <= 59;
-		} else {
-			if (preg_match('/^(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $hour_or_year, $matches)) {
-				return $matches[1] >= 0 && $matches[1] <= 23 && $matches[2] >= 0 && $matches[2] <= 59 && $matches[3] >= 0 && $matches[3] <= 59;
-			} else {
-				return false;
-			}
-		}
-	}
-
-	/**
-	 * バリデーション：正しいURLかチェック
-	 * 
-	 * @param string $url URL文字列
-	 * ---
-	 * ex.
-	 * <?= \VD::is_url('https://example.com') ?'OK':'NG'?>
-	 */
-	public static function is_url(string $url, $domain_check = false)
-	{
-		$result = filter_var($url, FILTER_VALIDATE_URL);
-		if (!$result) return false;
-		// ドメインチェック
-		if ($domain_check) {
-			$domain = parse_url($url, PHP_URL_HOST);
-			$result =
-				checkdnsrr($domain, 'MX') ||
-				checkdnsrr($domain, 'A') ||
-				checkdnsrr($domain, 'AAAA');
-		}
-		return $result;
-	}
-
-	/**
-	 * バリデーション：正しいメールアドレスかチェック
-	 */
-	public static function is_email(string $email, $domain_check = false)
-	{
-		$result = filter_var($email, FILTER_VALIDATE_EMAIL);
-		if (!$result) return false;
-		// ドメインチェック
-		if ($domain_check) {
-			$domain = substr($email, strpos($email, '@') + 1);
-			$result =
-				checkdnsrr($domain, 'MX') ||
-				checkdnsrr($domain, 'A') ||
-				checkdnsrr($domain, 'AAAA');
-		}
-		return $result;
-	}
-
-	/**
 	 * HTML escape
 	 * 
 	 * @param string $string エスケープしたい文字列
@@ -434,36 +310,36 @@ class VD
 	// 	return $html;
 	// }
 
+	// TODO: 検証中..
+	public static function hiddens(array $data=null, string $prefix = ''): string
+	{
+		global $rawdata;
+		if(!isset($data)) $data = $rawdata;
 
-	public static function hiddens(array $data, string $prefix = ''): string {
-			$html = '';
-		
-			foreach ($data as $key => $value) {
-				// 明示的な数値キー（例: user[10]）はそのまま使用する
-				if ($prefix !== '' && is_int($key)) {
-					$name = "{$prefix}[{$key}]"; // そのままのキーを使う
-				} else {
-					$name = $prefix ? "{$prefix}[{$key}]" : $key;
-				}
-		
-				if (is_array($value)) {
-					$html .= self::hiddens($value, $name);
-				} else {
-					$html .= sprintf(
-						'<input type="hidden" name="%s" value="%s">' . "\n",
-						htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
-						htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
-					);
-				}
+		$html = '';
+		foreach ($data as $key => $value) {
+			// 明示的な数値キー（例: user[10]）はそのまま使用する
+			if ($prefix !== '' && is_int($key)) {
+				$name = "{$prefix}[{$key}]"; // そのままのキーを使う
+			} else {
+				$name = $prefix ? "{$prefix}[{$key}]" : $key;
 			}
-		
-			return $html;
+	
+			if (is_array($value)) {
+				$html .= self::hiddens($value, $name);
+			} else {
+				$html .= sprintf(
+					'<input type="hidden" name="%s" value="%s">' . "\n",
+					htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
+					htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
+				);
+			}
 		}
-		
+	
+		return $html;
+	}
 
-
-
-	/**
+		/**
 	 * 指定キーのフォーム値をエスケープして出力
 	 * 
 	 * @param string $name フォーム要素名
@@ -553,7 +429,163 @@ class VD
 			return $data===$value ? ' selected' : '';
 		}
 	}
+
+	// 全角に変換
+	public static function to_zen(string $value)
+	{
+		return mb_convert_kana($value, 'ASKV');
+	}
+
+	// 半角に変換
+	public static function to_han(string $value)
+	{
+		return mb_convert_kana($value, 'ask');
+	}
+
+	// 全角ひらがなに変換
+	public static function to_hira(string $value)
+	{
+		return mb_convert_kana($value, 'HVc');
+	}
+
+	// 全角カタカナに変換
+	public static function to_kata(string $value)
+	{
+		return mb_convert_kana($value, 'KVC');
+	}
+
+	// 半角数字に変換
+	public static function to_num(string $value)
+	{
+		return mb_convert_kana($value, 'rnas');
+	}
+
+	// 空か
+	public static function is_empty(mixed $value)
+	{
+		return is_array($value)
+			? !!count((array)$value)
+			: !!strlen((string)$value)
+		;
+	}
+
+	// 数値か
+	public static function is_num(string $value)
+	{
+		return !!preg_match('/^-?\d+(\.\d+)?$/', $value);
+	}
+
+	// 電話番号っぽいか
+	public static function is_tel(string $value)
+	{
+		return !!preg_match('/^\+?\d{1,4}[-\s]?\(?\d{1,4}\)?[-\s]?\d{1,4}[-\s]?\d{1,4}$/', $value);
+	}
+
+	/**
+	 * Eメールアドレスっぽいか
+	 */
+	public static function is_email(string $email, $domain_check = false)
+	{
+		$result = filter_var($email, FILTER_VALIDATE_EMAIL);
+		if (!$result) return false;
+		// ドメインチェック
+		if ($domain_check) {
+			$domain = substr($email, strpos($email, '@') + 1);
+			$result =
+				checkdnsrr($domain, 'MX') ||
+				checkdnsrr($domain, 'A') ||
+				checkdnsrr($domain, 'AAAA');
+		}
+		return $result;
+	}
+
+	/**
+	 * 日付っぽいか
+	 * 
+	 * @param string|int $date_or_year 日付文字列または年
+	 * @param int $month 月
+	 * @param int $day 日
+	 * ---
+	 * ex.
+	 * <?= \VD::is_date('2025-1-2') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025/1/2') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025年1月2日') ?'OK':'NG'?>
+	 * <?= \VD::is_date('2025年2月28日') ?'OK':'NG'?>
+	 */
+	public static function is_date(string|int $date_or_year, int $month = null, int $day = null)
+	{
+		if ($month && $day) {
+			return checkdate($month, $day, $date_or_year);
+		} else {
+			if (preg_match('/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $date_or_year, $matches)) {
+				return checkdate($matches[2], $matches[3], $matches[1]);
+			} else {
+				return false;
+			}
+		}
+	}
+
+	/**
+	 * 時間っぽいか
+	 * 
+	 * @param string|int $hour_or_year 時間文字列または時
+	 * @param int $minute 分
+	 * @param int $sec 秒
+	 * ---
+	 * ex.
+	 * <?= \VD::is_time('23:59:59') ?'OK':'NG'?>
+	 * <?= \VD::is_time(23,59,59) ?'OK':'NG'?>
+	 * <?= \VD::is_time('23時59分60秒') ?'OK':'NG'?>
+	 */
+	public static function is_time(string|int $hour_or_year, int $minute = null, int $sec = null)
+	{
+		if ($minute && $sec) {
+			return $hour_or_year >= 0 && $hour_or_year <= 23 && $minute >= 0 && $minute <= 59 && $sec >= 0 && $sec <= 59;
+		} else {
+			if (preg_match('/^(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D*$/', $hour_or_year, $matches)) {
+				return $matches[1] >= 0 && $matches[1] <= 23 && $matches[2] >= 0 && $matches[2] <= 59 && $matches[3] >= 0 && $matches[3] <= 59;
+			} else {
+				return false;
+			}
+		}
+	}
+
+	/**
+	 * URLっぽいか
+	 * 
+	 * @param string $url URL文字列
+	 * ---
+	 * ex.
+	 * <?= \VD::is_url('https://example.com') ?'OK':'NG'?>
+	 */
+	public static function is_url(string $url, $domain_check = false)
+	{
+		$result = filter_var($url, FILTER_VALIDATE_URL);
+		if (!$result) return false;
+		// ドメインチェック
+		if ($domain_check) {
+			$domain = parse_url($url, PHP_URL_HOST);
+			$result =
+				checkdnsrr($domain, 'MX') ||
+				checkdnsrr($domain, 'A') ||
+				checkdnsrr($domain, 'AAAA');
+		}
+		return $result;
+	}
+
+	// アクセス元IPを取得
+	public static function get_access_ip()
+	{
+		$ip = explode(',', @$_SERVER['HTTP_X_FORWARDED_FOR'])[0] ?:
+			@$_SERVER['HTTP_X_REAL_IP'] ?:
+			@$_SERVER['HTTP_X_SAKURA_FORWARDED_FOR'] ?:
+			@$_SERVER['HTTP_X_CLIENT_IP'] ?:
+			@$_SERVER['HTTP_CF_CONNECTING_IP'] ?:
+			@$_SERVER['REMOTE_ADDR'];
+		return trim($ip);
+	}
 }
+
 
 /**
  * エイリアス関数定義

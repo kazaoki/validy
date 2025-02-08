@@ -12,6 +12,58 @@
 <main>
 <ul class="form-list">
 
+  <!-- 総合サンプル -->
+  <li>
+    <h2>総合サンプル</h2>
+    <form action="./forms/sample/confirm.php" method="post" data-vd="./validy/validy.php?rules=sample" id="sample">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('sample') ?>">
+      <table class="bordered">
+        <tr>
+          <th>お名前<sup>*</sup></th>
+          <td>
+            <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
+          </td>
+        </tr>
+        <tr>
+          <th>郵便番号<sup>*</sup></th>
+          <td data-vd-group="zip">
+            <input type="text" name="zip1" value="<?= __VALUED('zip1') ?>" size="3"> -
+            <input type="text" name="zip2" value="<?= __VALUED('zip2') ?>" size="4">
+          </td>
+        </tr>
+        <?php foreach(range(1, 2) as $index) { ?>
+        <tr>
+          <th>予定<?= $index ?><?php if(1===$index){ ?><sup>*</sup><?php } ?></th>
+          <td>
+            ・AM <input type="time" name="schedules[<?= $index ?>][AM]" value="<?= __VALUED('schedules['.$index.'][AM]') ?>"><br>
+            ・PM <input type="time" name="schedules[<?= $index ?>][PM]" value="<?= __VALUED('schedules['.$index.'][PM]') ?>"><br>
+            <div data-vd-error="schedules[<?= $index ?>]"></div>
+          </td>
+        </tr>
+        <?php } ?>
+      </table>
+      <button>確認する &raquo;</button>
+    </form>
+  </li>
+
+
+
+
+</ul></main></body></html><?php exit ?>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   <!-- text -->
   <li>
     <h2>text</h2>

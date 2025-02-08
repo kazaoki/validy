@@ -843,12 +843,16 @@ $rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $options)
 };
 
 // 予定
-//   | $value => ['AM'=>'09:00', 'PM'=>'13:10']
-//   | $keys  => ['schedules', '1']
+//   | $value => '09:00']
+//   | $keys  => ['schedules', '1', 'AM']
 $rules['schedules'] = function(&$value, $keys, &$formdata, &$errors, $options)
 {
-  if(explode(':', (string)$value['AM'])[0] > 11) return '予定'.$keys[1].'はAMじゃないです。';
-  if(explode(':', (string)$value['PM'])[0] < 12) return '予定'.$keys[1].'はPMじゃないです。';
+  $set = [];
+  if('AM'===$keys[2] && explode(':', (string)$value['AM'])[0] > 11) $set[] = 'AM';
+  if('PM'===$keys[2] && explode(':', (string)$value['PM'])[0] < 12) $set[] = 'PM';
+  // AM/PMのエラーを 'schedules[x]' に集約
+  if(!\VD::empty($set))
+    $errors['schedules'.$key[1]] = '予定'.$keys[1].'の'.implode('と', $set).'が間違っています';
 };
 
 // 全体のエラーがあるか
