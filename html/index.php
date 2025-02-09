@@ -15,11 +15,11 @@
   <!-- 総合サンプル -->
   <li>
     <h2>総合サンプル</h2>
-    <form action="./forms/sample/confirm.php" method="post" data-vd="./validy/validy.php?rules=sample" id="sample">
+    <form action="./forms/sample/confirm.php" method="post" data-vd="./validy/validy.php?rules=sample" id="sample" data-vd-state="all">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('sample') ?>">
       <small>
         <a href onclick="
-          document.querySelector('[name=onamae]').value = '山田 一郎';
+          document.querySelector('[name=onamae]').value = '山田　一郎';
           document.querySelector('[name=zip1]').value = '980';
           document.querySelector('[name=zip2]').value = '0001';
           document.querySelector('[name=\'schedules[1][AM]\']').value = '10:15';
@@ -28,6 +28,8 @@
           document.querySelector('[name=\'schedules[2][PM]\']').value = '18:00';
           return false;
         ">&raquo; サンプルセット</a>
+        　
+        <a href onclick="document.querySelectorAll('[name]').forEach(element=>element.value='');return false">&raquo; リセット</a>
       </small>
       <table class="bordered">
         <tr>
@@ -55,7 +57,7 @@
         </tr>
         <?php } ?>
       </table>
-      <!-- <div data-vd-error="all" data-vd-trigger="onamae,zip,schedules[1][AM],schedules[1][PM],schedules[2][AM],schedules[2][PM]"></div> -->
+      <!-- <div data-vd-error="all" data-vd-trigger="onamae,zip,schedules[1][AM],schedules[1][PM]"></div> -->
       <!-- <div data-vd-error="all" data-vd-trigger="onamae,zip,schedules"></div> -->
       <div data-vd-error="all" data-vd-trigger="*"></div>
       <button>確認する &raquo;</button>

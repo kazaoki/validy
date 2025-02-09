@@ -124,7 +124,7 @@ class Validy {
 		if('no'!==this.partial) {
 			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
 				element.addEventListener(
-					(['text', 'textarea'].includes(element.type) ? 'blur': 'change'), // テキスト系は blur で発火、それ以外は change で発火
+					(('SELECT'===element.tagName || ['checkbox', 'radio'].includes(element.type)) ? 'change' : 'blur'), // 選択系は change で発火、それ以外は blur で発火
 					event=>{
 						const group_name = this.grouped_at(event.target);
 						setTimeout(async ()=>{
@@ -138,6 +138,31 @@ class Validy {
 							// バリデーション実行
 							let result = await this.validation(event);
 							if(group_name) result = !this.errors[group_name];
+
+							// 表示を反映する対象要素をまとめる
+							const targets = [];
+							if(group_name) {
+								if(!targets.includes(group_name)) targets.push(group_name);
+							} else {
+								if(!targets.includes(event.target.name)) targets.push(event.target.name);
+							}
+							this.form.querySelectorAll('[data-vd-trigger]').forEach(element=>{
+								const triggers = [...new Set(element.getAttribute('data-vd-trigger').split(','))];
+								if(
+									triggers.includes('*') ||
+									triggers.includes(group_name || event.target.name) ||
+									triggers.includes(this.remove_brackets(group_name || event.target.name))
+								) {
+									const trigger_to_name = element.getAttribute('data-vd-error') || element.name;
+									if(!targets.includes(trigger_to_name)) targets.push(trigger_to_name);
+								}
+							});
+
+							// エラー反映
+							this.update_errors(targets);
+
+							// ステートクラス反映
+							this.update_states(targets);
 
 							// stateを反映する
 							this.state_off('valid', event.target);
@@ -165,7 +190,28 @@ class Validy {
 			// バリデーション実行
 			await this.validation(event);
 
-			// 該当フォームのバリデート中の state を解除
+			// 表示を反映する対象要素をまとめる（全要素）
+			const targets = [];
+			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
+				const group_name = this.grouped_at(element);
+				if(group_name) {
+					if(!targets.includes(group_name)) targets.push(group_name);
+				} else {
+					if(!targets.includes(element.name)) targets.push(element.name);
+				}
+			});
+			this.form.querySelectorAll('[data-vd-error]').forEach(element=>{
+				const error_name = element.getAttribute('data-vd-error');
+				if(!targets.includes(error_name)) targets.push(error_name);
+			});
+
+			// エラー反映
+			this.update_errors(targets, true);
+
+			// ステートクラス反映
+			this.update_states(targets);
+
+			// 該当フォームのバリデート中ステートの解除
 			this.state_off('valid');
 
 			// 問題なければフォーム送信
@@ -306,49 +352,6 @@ class Validy {
 				});
 			}
 
-			// エラー表示の反映
-			const template = this.error_template || VALIDY_ERROR_TEMPLATE;
-			const clear_errors = name=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML='');
-			const show_error = (name, error)=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML=template.replace(/\{ERROR\}/g, error));
-			if ('submit'===event.type) {
-				// 全体
-				this.form.querySelectorAll(`[data-vd-error`).forEach(el=>el.innerHTML='');
-				Object.entries(this.errors).forEach(([key, value]) => show_error(key, value));
-			} else {
-				// 個別
-				const error_name = this.grouped_at(event.target) || event.target.name;
-				this.errors[error_name]
-					? show_error(error_name, this.errors[error_name])
-					: clear_errors(error_name)
-				;
-				// data-vd-trigger にその要素が指定されている場合はその要素も反映
-				this.form.querySelectorAll('[data-vd-trigger]').forEach(element=>{
-					const trigger = element.getAttribute('data-vd-trigger');
-					const triggers = element.getAttribute('data-vd-trigger').split(',');
-					if(triggers.includes(error_name) || triggers.includes(this.remove_brackets(error_name)) || '*'===trigger) {
-						const trigger_name = element.getAttribute('data-vd-error') || element.name;
-						this.errors[trigger_name]
-							? show_error(trigger_name, this.errors[trigger_name])
-							: clear_errors(trigger_name)
-						;
-					}
-				});
-			}
-
-			// 最初のエラー要素までスクロール（但し全体submitのときのみ）
-			if ('submit'===event.type) {
-				const error_elements = Array.from(this.form.querySelectorAll('[data-vd-error]')).filter(element=>element.textContent.trim()!=='');
-				if(error_elements.length) {
-					const first_visible_error_element = error_elements.reduce((prev, curr) => {
-						return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
-					});
-					first_visible_error_element.scrollIntoView({
-						behavior: 'smooth',
-						block: 'center',
-					});
-				}
-			}
-
 			// アイテムごとの処理中スイッチを無効に
 			event.target.is_validing = false;
 
@@ -357,12 +360,73 @@ class Validy {
 
 		} catch(error) {
 			// Hook 'error': バリデーションエラー
-			this.hook_run('error', this.formdata, error);
+			this.hook_run('error', this.formdata, aerror);
 			console.warn(error);
 			VALIDY_CRITICAL = true;
 		} finally {
 			return result;
 		}
+	}
+
+	// エラー反映
+	update_errors(targets, scroll=false) {
+
+		// テンプレ等用意
+		const template = this.error_template || VALIDY_ERROR_TEMPLATE;
+		const clear_errors = name=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML='');
+		const show_error = (name, error)=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML=template.replace(/\{ERROR\}/g, error));
+
+		// エラー表示の反映
+		targets.forEach(name=>{
+			this.errors[name]
+				? show_error(name, this.errors[name])
+				: clear_errors(name)
+			;
+		});
+
+		// if ('submit'===event.type) {
+		// 	// 全体
+		// 	this.form.querySelectorAll(`[data-vd-error`).forEach(el=>el.innerHTML='');
+		// 	Object.entries(this.errors).forEach(([key, value]) => show_error(key, value));
+		// } else {
+		// 	// 個別
+		// 	const error_name = this.grouped_at(event.target) || event.target.name;
+		// 	this.errors[error_name]
+		// 		? show_error(error_name, this.errors[error_name])
+		// 		: clear_errors(error_name)
+		// 	;
+		// 	// data-vd-trigger にその要素が指定されている場合はその要素も反映
+		// 	this.form.querySelectorAll('[data-vd-trigger]').forEach(element=>{
+		// 		const trigger = element.getAttribute('data-vd-trigger');
+		// 		const triggers = element.getAttribute('data-vd-trigger').split(',');
+		// 		if(triggers.includes(error_name) || triggers.includes(this.remove_brackets(error_name)) || '*'===trigger) {
+		// 			const trigger_name = element.getAttribute('data-vd-error') || element.name;
+		// 			this.errors[trigger_name]
+		// 				? show_error(trigger_name, this.errors[trigger_name])
+		// 				: clear_errors(trigger_name)
+		// 			;
+		// 		}
+		// 	});
+		// }
+
+		// 最初のエラー要素までスクロール（但し全体submitのときのみ）
+		if(scroll) {
+			const error_elements = Array.from(this.form.querySelectorAll('[data-vd-error]')).filter(element=>element.textContent.trim()!=='');
+			if(error_elements.length) {
+				const first_visible_error_element = error_elements.reduce((prev, curr) => {
+					return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
+				});
+				first_visible_error_element.scrollIntoView({
+					behavior: 'smooth',
+					block: 'center',
+				});
+			}
+		}
+	}
+
+	// ステートクラス反映
+	update_states() {
+		;
 	}
 
 	// フォームデータを application/x-www-form-urlencoded データ形式に変換
