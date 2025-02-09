@@ -7,7 +7,7 @@ let VALIDY_CRITICAL           = false;
 window.addEventListener('DOMContentLoaded', () => {
 
 	// フォーム毎にValidyインスタンスを作成・セットアップ
-	document.querySelectorAll('[data-validy]').forEach(form => {
+	document.querySelectorAll('[data-vd]').forEach(form => {
 
 		// 初期化開始
 		const validy = new Validy(form);
@@ -32,24 +32,24 @@ class Validy {
 		this.form                   = form;
 		this.errors                 = {};
 		this.values                 = {};
-		this.validator_url          = form.getAttribute('data-validy');
-		this.partial                = form.getAttribute('data-validy-partial');
-		this.error_template         = form.getAttribute('data-validy-error-template');
-		this.error_parent_block_tag = form.getAttribute('data-validy-error-parent-tag');
-		this.with_image_size        = form.hasAttribute('data-validy-with-image-size');
+		this.validator_url          = form.getAttribute('data-vd');
+		this.partial                = form.getAttribute('data-vd-partial');
+		this.error_template         = form.getAttribute('data-vd-error-template');
+		this.error_parent_block_tag = form.getAttribute('data-vd-error-parent-tag');
+		this.with_image_size        = form.hasAttribute('data-vd-with-image-size');
 		this.hooks = {
-			ready:        form.getAttribute('data-validy-hook-ready'),
-			beforeFetch:  form.getAttribute('data-validy-hook-before-fetch'),
-			fetched:      form.getAttribute('data-validy-hook-fetched'),
-			beforeUpdate: form.getAttribute('data-validy-hook-before-update'),
-			updated:      form.getAttribute('data-validy-hook-updated'),
-			error:        form.getAttribute('data-validy-hook-error'),
+			ready:        form.getAttribute('data-vd-hook-ready'),
+			beforeFetch:  form.getAttribute('data-vd-hook-before-fetch'),
+			fetched:      form.getAttribute('data-vd-hook-fetched'),
+			beforeUpdate: form.getAttribute('data-vd-hook-before-update'),
+			updated:      form.getAttribute('data-vd-hook-updated'),
+			error:        form.getAttribute('data-vd-hook-error'),
 		};
 		this.states = {
-			init:  form.getAttribute('data-validy-state-init')  || 'vd-init',
-			valid: form.getAttribute('data-validy-state-valid') || 'vd-valid',
-			ok:    form.getAttribute('data-validy-state-ok')    || 'vd-ok',
-			ng:    form.getAttribute('data-validy-state-ng')    || 'vd-ng',
+			init:  form.getAttribute('data-vd-state-init')  || 'vd-init',
+			valid: form.getAttribute('data-vd-state-valid') || 'vd-valid',
+			ok:    form.getAttribute('data-vd-state-ok')    || 'vd-ok',
+			ng:    form.getAttribute('data-vd-state-ng')    || 'vd-ng',
 		};
 	}
 
@@ -58,17 +58,17 @@ class Validy {
 
 		// エラータグの自動用意（手動で用意されているものはそれ使う）
 		const target_elements = [
-			...[...this.form.querySelectorAll('[name]:not([type=hidden]')].filter(el=>!el.closest('[data-validy-group]')), // 通常要素
-			...this.form.querySelectorAll('[data-validy-group]'), // data-validy-group で囲まれた要素は親タグが代表
+			...[...this.form.querySelectorAll('[name]:not([type=hidden]')].filter(el=>!el.closest('[data-vd-group]')), // 通常要素
+			...this.form.querySelectorAll('[data-vd-group]'), // data-vd-group で囲まれた要素は親タグが代表
 		];
 		target_elements.forEach(element=>{
 			const name = element.getAttribute('name')
 				? element.name
-				: element.getAttribute('data-validy-group')
+				: element.getAttribute('data-vd-group')
 			;
-			if(this.form.querySelector(`[data-validy-error="${name}"]`)) return;
+			if(this.form.querySelector(`[data-vd-error="${name}"]`)) return;
 			const error_element = document.createElement('div');
-			error_element.setAttribute('data-validy-error', name);
+			error_element.setAttribute('data-vd-error', name);
 			const parent = this.closest_parent(element, this.error_parent_block_tag);
 			if(parent) {
 				parent.appendChild(error_element);
@@ -77,14 +77,14 @@ class Validy {
 			}
 		});
 
-		// ファイル要素の場合、付加情報を data-validy-options 属性に自動セットするように
+		// ファイル要素の場合、付加情報を data-vd-options 属性に自動セットするように
 		this.form.querySelectorAll('[type=file]').forEach(element=>{
 			element.addEventListener('change', event=>{
-				const options = JSON.parse(element.getAttribute('data-validy-options')||'{}');
+				const options = JSON.parse(element.getAttribute('data-vd-options')||'{}');
 				options.files = [];
 				let completed = 0;
 				Array.from(element.files).forEach(file=>{
-					element.setAttribute('data-validy-reading', '');
+					element.setAttribute('data-vd-reading', '');
 					// 基本情報
 					const fileinfo = {
 						name: file.name,
@@ -113,8 +113,8 @@ class Validy {
 					if(completed!==element.files.length) return setTimeout(()=>{
 						wait_func();
 					},VALIDY_WAIT_INTERVAL);
-					element.removeAttribute('data-validy-reading');
-					element.setAttribute('data-validy-options', JSON.stringify(options));
+					element.removeAttribute('data-vd-reading');
+					element.setAttribute('data-vd-options', JSON.stringify(options));
 				};
 				wait_func();
 			});
@@ -190,8 +190,8 @@ class Validy {
 
 		// group があればまとめて hidden で用意
 		const groups = {};
-		this.form.querySelectorAll('[data-validy-group]').forEach(element=>{
-			const group_name = element.getAttribute('data-validy-group');
+		this.form.querySelectorAll('[data-vd-group]').forEach(element=>{
+			const group_name = element.getAttribute('data-vd-group');
 			if (element.children.length) {
 				if(!groups[group_name]) groups[group_name] = [];
 				element.querySelectorAll('[name]').forEach(child => groups[group_name].push(child.name));
@@ -210,10 +210,10 @@ class Validy {
 			groups_element.value = JSON.stringify(groups);
 		}
 
-		// data-validy-reading がなくなるまで待ち
+		// data-vd-reading がなくなるまで待ち
 		await new Promise(resolve=>{
 			const wait_func = ()=>{
-				if(this.form.querySelector('[data-validy-reading]')) return setTimeout(()=>{
+				if(this.form.querySelector('[data-vd-reading]')) return setTimeout(()=>{
 					wait_func();
 				},VALIDY_WAIT_INTERVAL);
 				resolve();
@@ -223,8 +223,9 @@ class Validy {
 
 		// オプション要素があればまとめて _vd_options にまとめて hidden に用意
 		const options = {};
-		this.form.querySelectorAll('[data-validy-options]').forEach(element=>{
-			options[element.getAttribute('name')] = JSON.parse(element.getAttribute('data-validy-options'));
+		this.form.querySelectorAll('[data-vd-options]').forEach(element=>{
+			const name = element.getAttribute('name') || element.getAttribute('data-vd-group');
+			options[name] = JSON.parse(element.getAttribute('data-vd-options'));
 		});
 		if(Object.keys(options).length) {
 			let options_element = this.form.querySelector('[name=_vd_options]');
@@ -307,8 +308,8 @@ class Validy {
 
 			// エラー表示の反映
 			const template = this.error_template || VALIDY_ERROR_TEMPLATE;
-			const clear_errors = name=>this.form.querySelectorAll(`[data-validy-error="${name}"]`).forEach(el => el.innerHTML = '');
-			const show_error = (name, error)=>this.form.querySelectorAll(`[data-validy-error="${name}"]`).forEach(el => el.innerHTML = template.replace(/\{ERROR\}/g, error));
+			const clear_errors = name=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el => el.innerHTML = '');
+			const show_error = (name, error)=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el => el.innerHTML = template.replace(/\{ERROR\}/g, error));
 			if ('submit'===event.type) {
 				Object.keys(this.errors).forEach(clear_errors);
 				Object.entries(this.errors).forEach(([key, value]) => show_error(key, value));
@@ -320,7 +321,7 @@ class Validy {
 
 			// 最初のエラー要素までスクロール（但し全体submitのときのみ）
 			if ('submit'===event.type) {
-				const error_elements = Array.from(this.form.querySelectorAll('[data-validy-error]')).filter(element=>element.textContent.trim()!=='');
+				const error_elements = Array.from(this.form.querySelectorAll('[data-vd-error]')).filter(element=>element.textContent.trim()!=='');
 				if(error_elements.length) {
 					const first_visible_error_element = error_elements.reduce((prev, curr) => {
 						return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
@@ -375,9 +376,9 @@ class Validy {
 		if(target) {
 			// グループ所属要素ならそのグループ要素に対して
 			this.group_or_element(target).classList.remove(...Object.values(this.states));
-			// 指定要素のnameと同じ dava-validy-state があればその要素も対象
+			// 指定要素のnameと同じ data-vd-state があればその要素も対象
 			let name = this.grouped_at(target) || target.name;
-			const alias = this.form.querySelector(`[data-validy-state="${name}"]`);
+			const alias = this.form.querySelector(`[data-vd-state="${name}"]`);
 			if(alias) alias.classList.remove(...Object.values(this.states));
 		}
 		// 引数未指定ならフォーム含め包括する要素すべて対象
@@ -394,9 +395,9 @@ class Validy {
 		if(target) {
 			// 要素指定ならその要素（またはグループ）のみ
 			this.group_or_element(target).classList.add(this.states[state]);
-			// 指定要素のnameと同じ dava-validy-state があればその要素も対象
+			// 指定要素のnameと同じ data-vd-state があればその要素も対象
 			let name = this.grouped_at(target) || target.name;
-			const alias = this.form.querySelector(`[data-validy-state="${name}"]`);
+			const alias = this.form.querySelector(`[data-vd-state="${name}"]`);
 			if(alias) alias.classList.add(this.states[state]);
 		}
 		// 引数未指定ならフォーム自体に
@@ -408,9 +409,9 @@ class Validy {
 		if(target) {
 			// 要素指定ならその要素（またはグループ）のみ
 			this.group_or_element(target).classList.remove(this.states[state]);
-			// 指定要素のnameと同じ dava-validy-state があればその要素も対象
+			// 指定要素のnameと同じ data-vd-state があればその要素も対象
 			let name = this.grouped_at(target) || target.name;
-			const alias = this.form.querySelector(`[data-validy-state="${name}"]`);
+			const alias = this.form.querySelector(`[data-vd-state="${name}"]`);
 			if(alias) alias.classList.remove(this.states[state]);
 		}
 		// 引数未指定ならフォーム自体に
@@ -428,10 +429,10 @@ class Validy {
 
 	// 所属しているグループ名を返す（直近の祖先 data-validon-group を探す）
 	grouped_at(element, return_element=false) {
-		while (element && !element.hasAttribute('data-validy-group')) {
+		while (element && !element.hasAttribute('data-vd-group')) {
 			element = element.parentElement;
 		}
-		if(element && element.hasAttribute('data-validy-group')) return return_element ? element : element.getAttribute('data-validy-group');
+		if(element && element.hasAttribute('data-vd-group')) return return_element ? element : element.getAttribute('data-vd-group');
 	}
 
 	// 要素を指定すると、グループ所属ならそのグループ要素、そうでなければその要素自体を返す

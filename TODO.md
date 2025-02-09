@@ -1,5 +1,6 @@
 # TODO
 
+- [ ] PHP側でエラーがでるとそれ以降JSが実行できなくなるので、なんとかしたい。ボタンイベントもどすとか処理中スイッチリセットするとかだっけ？
 - [ ] CSRF系関数の調整
     > create_csrf_token -> csrf_generate
     > check_csrf_token -> csrf_auth

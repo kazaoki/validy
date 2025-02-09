@@ -23,7 +23,7 @@ if (debug_backtrace()) {
 else {
 
 	// JSからAjaxとしてのPOSTリクエストでなければ 400 エラーで終了
-	if ('ajax-validate' !== @$_POST['mode']) {
+	if ('ajax-validate'!==@$_POST['mode']) {
 		header('Content-Type: application/json');
 		http_response_code(400);
 		echo json_encode(['status' => 'error']);
@@ -115,52 +115,60 @@ class VD
 	// バリデート実行
 	public function do_validate()
 	{
-		// ブラケットなしグループ名のみ抽出しておく
-		$group_names = array_unique(
-			array_map(
-				function($key) { return self::remove_brackets($key); },
-				array_keys($this->groups)
-			)
-		);
-
 		// ルール定義を回す
 		foreach ($this->rules as $rulekey=>$func) {
-			$done = false;
+			$is_processed = false;
 
-			if(in_array($rulekey, $group_names)) {
-				// グループ要素でバリデーション
-				foreach ($this->groups as $group_name => $element_names) {
-					if ($rulekey === self::remove_brackets($group_name)) {
-						$values = [];
-						$names = [];
-						foreach ($element_names as $element_name) {
-							$values[\VD::remove_brackets($element_name)] = &$this->rawdata[$element_name];
-							$names[] = $element_name;
-						}
-						$error = $func($values, [$group_name => $names], $this->formdata, $this->errors, $this->options);
-						if (strlen($error ?: '')) $this->errors[$group_name] = $error;
-						$done = true;
-					}
+			// グループ要素でバリデーション
+			foreach ($this->groups as $group_name=>$element_names) {
+
+				// 値用意
+				$value = [];
+				foreach ($element_names as $element_name) {
+					$value[$element_name] = &$this->rawdata[$element_name];
 				}
-			} else {
-				// グループでない要素でバリデーション
-				foreach ($this->rawdata as $name=>&$value) {
-					if (in_array($name, array_keys($this->groups))) continue; // groups で指定されている要素は除外するようにする（重複回避
-					if ($rulekey === self::remove_brackets($name)) {
-						$error = $func($value, $name, $this->formdata, $this->errors, $this->options);
-						if (strlen($error ?: '')) $this->errors[$name] = $error;
-						$done = true;
-					}
+
+				// ルールキーとブラケット無しのグループ名がマッチしたら
+				if($rulekey===self::remove_brackets($group_name)) {
+					$error = $func(
+						$value,
+						preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
+						$this->formdata,
+						$this->errors,
+						$this->options
+					);
+					if(!self::is_empty($error)) $this->errors[$group_name] = $error;
+					$is_processed = true;
 				}
 			}
+			if($is_processed) continue;
 
-			// ここまできてバリデーションが実行されていないのは、チェック等の要素が未選択状態かカスタム要素なので、空配列として初期化したデータを$valueとしてバリデーションする
-			if (!$done) {
-				$this->formdata[$rulekey] = [];
-				$this->rawdata[$rulekey] = &$this->formdata[$rulekey];
-				$error = $func($this->rawdata[$rulekey], $rulekey, $this->formdata, $this->errors, $this->options);
-				if (strlen($error ?: '')) $this->errors[$rulekey] = $error;
+			// グループに含まれない要素をバリデーション
+			foreach ($this->rawdata as $name=>&$value) {
+				if($rulekey===self::remove_brackets($name)) {
+					$error = $func(
+						$value,
+						preg_split("/\[(.*?)\]/", $name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
+						$this->formdata,
+						$this->errors,
+						$this->options
+					);
+					if(!self::is_empty($error)) $this->errors[$name] = $error;
+					$is_processed = true;
+				}
 			}
+			if($is_processed) continue;
+
+			// ここまできても特に対象のデータが無いようならそのままバリデーション実行（カスタムバリデーション）
+			$temp = null;
+			$error = $func(
+				$temp,
+				[$rulekey],
+				$this->formdata,
+				$this->errors,
+				$this->options
+			);
+			if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
 		}
 	}
 
@@ -464,8 +472,8 @@ class VD
 	public static function is_empty(mixed $value)
 	{
 		return is_array($value)
-			? !!count((array)$value)
-			: !!strlen((string)$value)
+			? !count((array)$value)
+			: !strlen((string)$value)
 		;
 	}
 

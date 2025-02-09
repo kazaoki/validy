@@ -17,6 +17,18 @@
     <h2>総合サンプル</h2>
     <form action="./forms/sample/confirm.php" method="post" data-vd="./validy/validy.php?rules=sample" id="sample">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('sample') ?>">
+      <small>
+        <a href onclick="
+          document.querySelector('[name=onamae]').value = '山田 一郎';
+          document.querySelector('[name=zip1]').value = '980';
+          document.querySelector('[name=zip2]').value = '0001';
+          document.querySelector('[name=\'schedules[1][AM]\']').value = '10:15';
+          document.querySelector('[name=\'schedules[1][PM]\']').value = '13:30';
+          document.querySelector('[name=\'schedules[2][AM]\']').value = '09:50';
+          document.querySelector('[name=\'schedules[2][PM]\']').value = '18:00';
+          return false;
+        ">&raquo; サンプルセット</a>
+      </small>
       <table class="bordered">
         <tr>
           <th>お名前<sup>*</sup></th>
@@ -36,8 +48,9 @@
           <th>予定<?= $index ?><?php if(1===$index){ ?><sup>*</sup><?php } ?></th>
           <td>
             ・AM <input type="time" name="schedules[<?= $index ?>][AM]" value="<?= __VALUED('schedules['.$index.'][AM]') ?>"><br>
+            <div data-vd-error="schedules[<?= $index ?>][AM]"></div>
             ・PM <input type="time" name="schedules[<?= $index ?>][PM]" value="<?= __VALUED('schedules['.$index.'][PM]') ?>"><br>
-            <div data-vd-error="schedules[<?= $index ?>]"></div>
+            <div data-vd-error="schedules[<?= $index ?>][PM]"></div>
           </td>
         </tr>
         <?php } ?>
