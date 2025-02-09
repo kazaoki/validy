@@ -15,7 +15,7 @@
   <!-- 総合サンプル -->
   <li>
     <h2>総合サンプル</h2>
-    <form action="./forms/sample/confirm.php" method="post" data-vd="./validy/validy.php?rules=sample" id="sample" data-vd-state="all">
+    <form action="./forms/sample/confirm.php" method="post" data-vd="./validy/validy.php?rules=sample" id="sample">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('sample') ?>">
       <small>
         <a href onclick="
@@ -26,13 +26,18 @@
           document.querySelector('[name=\'schedules[1][PM]\']').value = '13:30';
           document.querySelector('[name=\'schedules[2][AM]\']').value = '09:50';
           document.querySelector('[name=\'schedules[2][PM]\']').value = '18:00';
+          document.querySelector('#sample').validation();
           return false;
         ">&raquo; サンプルセット</a>
         　
-        <a href onclick="document.querySelectorAll('[name]').forEach(element=>element.value='');return false">&raquo; リセット</a>
+        <a href onclick="
+          document.querySelectorAll('[name]').forEach(element=>element.value='');
+          document.querySelector('#sample').validation();
+          return false;
+        ">&raquo; リセット</a>
       </small>
       <table class="bordered">
-        <tr>
+        <tr data-vd-state="onamae">
           <th>お名前<sup>*</sup></th>
           <td>
             <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">

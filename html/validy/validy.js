@@ -132,14 +132,14 @@ class Validy {
 							if(group_name && group_name===this.grouped_at(this.form.querySelector('[name]:focus'))) return;
 
 							// stateをすべてクリアしバリデート中のみにする
-							this.state_clear(event.target);
-							this.state_on('valid', event.target);
+							this.state_clear(event.target.name);
+							this.state_on('valid', event.target.name);
 
 							// バリデーション実行
-							let result = await this.validation(event);
+							let result = await this.validation(event.target);
 							if(group_name) result = !this.errors[group_name];
 
-							// 表示を反映する対象要素をまとめる
+							// 表示を反映する対象要素名をまとめる
 							const targets = [];
 							if(group_name) {
 								if(!targets.includes(group_name)) targets.push(group_name);
@@ -159,14 +159,13 @@ class Validy {
 							});
 
 							// エラー反映
-							this.update_errors(targets);
+							this.update_errors(targets, result);
 
 							// ステートクラス反映
-							this.update_states(targets);
+							this.update_states(targets, result);
 
 							// stateを反映する
-							this.state_off('valid', event.target);
-							this.state_on(result ? 'ok':'ng', event.target);
+							this.state_off('valid', event.target.name);
 						}, 0); // 次回のタイミングで実行しないと、最新フォーカスが正しく取れないので。
 					}
 				);
@@ -188,7 +187,7 @@ class Validy {
 			this.state_on('valid');
 
 			// バリデーション実行
-			await this.validation(event);
+			const result = await this.validation(event.target);
 
 			// 表示を反映する対象要素をまとめる（全要素）
 			const targets = [];
@@ -209,30 +208,32 @@ class Validy {
 			this.update_errors(targets, true);
 
 			// ステートクラス反映
-			this.update_states(targets);
+			this.update_states(targets, result);
 
 			// 該当フォームのバリデート中ステートの解除
 			this.state_off('valid');
 
 			// 問題なければフォーム送信
-			if((!Object.keys(this.errors||{}).length) && !VALIDY_CRITICAL) {
+			if(result && !VALIDY_CRITICAL && !event.no_submit) {
 				this.form.submit();
-			} else if(Object.keys(this.errors||{}).length){
-				// エラーがある場合は
-				this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
-					const group_name = this.grouped_at(element);
-					this.state_on(this.errors[group_name||element.name] ? 'ng':'ok', element);
-				});
 			}
 		});
+
+		// フォーム自体に validation() を実装。手動で送信無し全体バリデーションを行うためのもの
+		// 例）document.querySelector('#form').validation();
+		this.form.validation = ()=>{
+			const event = new Event('submit');
+			event.no_submit = true;
+			this.form.dispatchEvent(event);
+		};
 	}
 
 	// バリデーション実行
-	async validation(event) {
+	async validation(target) {
 
 		// アイテムが処理中なら無視（要素ごとのスイッチ）
-		if(event.target.is_validing) return;
-		event.target.is_validing = true;
+		if(target.is_validing) return;
+		target.is_validing = true;
 
 		// group があればまとめて hidden で用意
 		const groups = {};
@@ -317,7 +318,10 @@ class Validy {
 			this.changed = this.restore_array_brackets(return_data.changed);
 
 			// 結果値の検証
-			result = !this.errors[event.target.name];
+			result = target.name
+				? !this.errors[target.name] // 個別のとき
+				: !Object.keys(this.errors).length // 全体のとき
+			;
 
 			// Hook 'beforeUpdate': 結果値のフォーム反映前
 			this.hook_run('beforeUpdate', return_data);
@@ -353,7 +357,7 @@ class Validy {
 			}
 
 			// アイテムごとの処理中スイッチを無効に
-			event.target.is_validing = false;
+			target.is_validing = false;
 
 			// Hook 'beforeUpdate': 結果値のフォーム反映後
 			this.hook_run('updated', return_data);
@@ -384,31 +388,6 @@ class Validy {
 			;
 		});
 
-		// if ('submit'===event.type) {
-		// 	// 全体
-		// 	this.form.querySelectorAll(`[data-vd-error`).forEach(el=>el.innerHTML='');
-		// 	Object.entries(this.errors).forEach(([key, value]) => show_error(key, value));
-		// } else {
-		// 	// 個別
-		// 	const error_name = this.grouped_at(event.target) || event.target.name;
-		// 	this.errors[error_name]
-		// 		? show_error(error_name, this.errors[error_name])
-		// 		: clear_errors(error_name)
-		// 	;
-		// 	// data-vd-trigger にその要素が指定されている場合はその要素も反映
-		// 	this.form.querySelectorAll('[data-vd-trigger]').forEach(element=>{
-		// 		const trigger = element.getAttribute('data-vd-trigger');
-		// 		const triggers = element.getAttribute('data-vd-trigger').split(',');
-		// 		if(triggers.includes(error_name) || triggers.includes(this.remove_brackets(error_name)) || '*'===trigger) {
-		// 			const trigger_name = element.getAttribute('data-vd-error') || element.name;
-		// 			this.errors[trigger_name]
-		// 				? show_error(trigger_name, this.errors[trigger_name])
-		// 				: clear_errors(trigger_name)
-		// 			;
-		// 		}
-		// 	});
-		// }
-
 		// 最初のエラー要素までスクロール（但し全体submitのときのみ）
 		if(scroll) {
 			const error_elements = Array.from(this.form.querySelectorAll('[data-vd-error]')).filter(element=>element.textContent.trim()!=='');
@@ -425,8 +404,18 @@ class Validy {
 	}
 
 	// ステートクラス反映
-	update_states() {
-		;
+	update_states(targets, result) {
+		targets.forEach(name=>{
+			this.form.querySelectorAll(`[name="${name}"], [data-vd-group="${name}"], [data-vd-state="${name}"]`).forEach(element=>{
+				if(result) {
+					if(element.classList.contains(this.states.ng)) element.classList.remove(this.states.ng);
+					element.classList.add(this.states.ok);
+				} else {
+					if(element.classList.contains(this.states.ok)) element.classList.remove(this.states.ok);
+					element.classList.add(this.states.ng);
+				}
+			});
+		});
 	}
 
 	// フォームデータを application/x-www-form-urlencoded データ形式に変換
@@ -451,13 +440,14 @@ class Validy {
 	}
 
 	// クラス状態(state)をクリアする
-	state_clear(target) {
+	state_clear(target_name) {
+		const target = this.form.querySelector(`[name="${target_name}"]`);
 		// 要素指定ならその要素のみ
 		if(target) {
 			// グループ所属要素ならそのグループ要素に対して
 			this.group_or_element(target).classList.remove(...Object.values(this.states));
 			// 指定要素のnameと同じ data-vd-state があればその要素も対象
-			let name = this.grouped_at(target) || target.name;
+			let name = this.grouped_at(target) || target_name;
 			const alias = this.form.querySelector(`[data-vd-state="${name}"]`);
 			if(alias) alias.classList.remove(...Object.values(this.states));
 		}
@@ -471,12 +461,13 @@ class Validy {
 	}
 
 	// クラス状態(state)を追加する
-	state_on(state, target) {
+	state_on(state, target_name) {
+		const target = this.form.querySelector(`[name="${target_name}"]`);
 		if(target) {
 			// 要素指定ならその要素（またはグループ）のみ
 			this.group_or_element(target).classList.add(this.states[state]);
 			// 指定要素のnameと同じ data-vd-state があればその要素も対象
-			let name = this.grouped_at(target) || target.name;
+			let name = this.grouped_at(target) || target_name;
 			const alias = this.form.querySelector(`[data-vd-state="${name}"]`);
 			if(alias) alias.classList.add(this.states[state]);
 		}
@@ -485,12 +476,13 @@ class Validy {
 	}
 
 	// クラス状態(state)を除去する
-	state_off(state, target) {
+	state_off(state, target_name) {
+		const target = this.form.querySelector(`[name="${target_name}"]`);
 		if(target) {
 			// 要素指定ならその要素（またはグループ）のみ
 			this.group_or_element(target).classList.remove(this.states[state]);
 			// 指定要素のnameと同じ data-vd-state があればその要素も対象
-			let name = this.grouped_at(target) || target.name;
+			let name = this.grouped_at(target) || target_name;
 			const alias = this.form.querySelector(`[data-vd-state="${name}"]`);
 			if(alias) alias.classList.remove(this.states[state]);
 		}

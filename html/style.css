@@ -35,3 +35,12 @@ h2 {
     }
   }
 }
+form {
+  .vd-ng { background-color: #fcc; }
+  .vd-ng * { background-color: #fcc; }
+  .vd-ok { background-color: #cff; }
+  .vd-ok * { background-color: #cff; }
+  .vd-valid { background-color: #ff8; }
+  .vd-valid * { background-color: #ff8; }
+}
+

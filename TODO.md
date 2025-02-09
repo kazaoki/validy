@@ -1,14 +1,6 @@
 # TODO
 
 - [ ] PHP側でエラーがでるとそれ以降JSが実行できなくなるので、なんとかしたい。ボタンイベントもどすとか処理中スイッチリセットするとかだっけ？
-- [ ] CSRF系関数の調整
-    > create_csrf_token -> csrf_generate
-    > check_csrf_token -> csrf_auth
-    > clear_csrf_token -> csrf_clear
-    > 及びエイリアス関数の用意
-    > \VD::csrf_generate('aaa') => __CSRF_GEN('aaa')
-    > \VD::csrf_auth('aaa') => __CSRF_AUTH('aaa')
-    > \VD::csrf_clear('aaa') => __CSRF_CLEAR('aaa')
 - [ ] data-validy-cloak 実装
 - [ ] PHP5.5で動くように調整
 - [ ] 各種フォームの用意
