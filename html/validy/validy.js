@@ -308,15 +308,31 @@ class Validy {
 
 			// エラー表示の反映
 			const template = this.error_template || VALIDY_ERROR_TEMPLATE;
-			const clear_errors = name=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el => el.innerHTML = '');
-			const show_error = (name, error)=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el => el.innerHTML = template.replace(/\{ERROR\}/g, error));
+			const clear_errors = name=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML='');
+			const show_error = (name, error)=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML=template.replace(/\{ERROR\}/g, error));
 			if ('submit'===event.type) {
-				Object.keys(this.errors).forEach(clear_errors);
+				// 全体
+				this.form.querySelectorAll(`[data-vd-error`).forEach(el=>el.innerHTML='');
 				Object.entries(this.errors).forEach(([key, value]) => show_error(key, value));
 			} else {
+				// 個別
 				const error_name = this.grouped_at(event.target) || event.target.name;
-				clear_errors(error_name);
-				if(this.errors[error_name]) show_error(error_name, this.errors[error_name]);
+				this.errors[error_name]
+					? show_error(error_name, this.errors[error_name])
+					: clear_errors(error_name)
+				;
+				// data-vd-trigger にその要素が指定されている場合はその要素も反映
+				this.form.querySelectorAll('[data-vd-trigger]').forEach(element=>{
+					const trigger = element.getAttribute('data-vd-trigger');
+					const triggers = element.getAttribute('data-vd-trigger').split(',');
+					if(triggers.includes(error_name) || triggers.includes(this.remove_brackets(error_name)) || '*'===trigger) {
+						const trigger_name = element.getAttribute('data-vd-error') || element.name;
+						this.errors[trigger_name]
+							? show_error(trigger_name, this.errors[trigger_name])
+							: clear_errors(trigger_name)
+						;
+					}
+				});
 			}
 
 			// 最初のエラー要素までスクロール（但し全体submitのときのみ）
@@ -466,5 +482,10 @@ class Validy {
 			});
 		}
 		return obj;
+	}
+
+	// 文字列からブラケット以降を削除する
+	remove_brackets(str) {
+		return str.replace(/\[.*\]$/, '');
 	}
 }

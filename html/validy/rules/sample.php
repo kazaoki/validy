@@ -38,8 +38,10 @@ $rules['schedules'] = function(&$value, $keys, &$formdata, &$errors, $options)
 		if(\VD::is_empty($value)) return '予定'.$keys[1].'の'.$keys[2].'を入力してください。';
 	}
 	// AM/PMの判定
-	if('AM'===$keys[2] && explode(':', (string)$value)[0] > 11) return '予定'.$keys[1].'のAMの時間が間違っています';
-	if('PM'===$keys[2] && explode(':', (string)$value)[0] < 12) return '予定'.$keys[1].'のPMの時間が間違っています';
+	if(!\VD::is_empty($value)) {
+		if('AM'===$keys[2] && explode(':', (string)$value)[0] > 11) return '予定'.$keys[1].'のAMの時間が間違っています';
+		if('PM'===$keys[2] && explode(':', (string)$value)[0] < 12) return '予定'.$keys[1].'のPMの時間が間違っています';
+	}
 };
 
 // 全体のエラーがあるか

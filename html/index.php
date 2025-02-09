@@ -55,6 +55,9 @@
         </tr>
         <?php } ?>
       </table>
+      <!-- <div data-vd-error="all" data-vd-trigger="onamae,zip,schedules[1][AM],schedules[1][PM],schedules[2][AM],schedules[2][PM]"></div> -->
+      <!-- <div data-vd-error="all" data-vd-trigger="onamae,zip,schedules"></div> -->
+      <div data-vd-error="all" data-vd-trigger="*"></div>
       <button>確認する &raquo;</button>
     </form>
   </li>
