@@ -44,3 +44,18 @@ form {
   .vd-valid * { background-color: #ff8; }
 }
 
+#zentai-error {
+  color: red;
+  font-size: 0.8rem;
+  visibility: hidden;
+  &.has-error {
+    visibility: visible;
+  }
+}
+
+.result-ok {
+  color: green;
+}
+.result-ng * {
+  color: red;
+}

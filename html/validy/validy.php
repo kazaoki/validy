@@ -74,8 +74,9 @@ else {
 
 		// 差分情報を見つける
 		$_VD['changed'] = [];
-		foreach ($_VD['rawdata'] as $key => $value) {
-			if (!array_key_exists($key, $original_rawdata) || $original_rawdata[$key] !== $value) {
+		foreach ($_VD['rawdata'] as $key=>$value) {
+			if(preg_match('/^_vd_/', $key)) continue;
+			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key] !== $value) {
 				$_VD['changed'][] = $key;
 			}
 		}
@@ -607,11 +608,11 @@ class VD
  * __CSRF_AUTH()  -> \VD::csrf_auth()
  * __CSRF_CLEAR() -> \VD::csrf_clear()
  */
-if(!function_exists('__H'))          { function __H(...$args)          { return call_user_func_array(['\VD', 'h'],             $args); } };
-if(!function_exists('__HIDDENS'))    { function __HIDDENS(...$args)    { return call_user_func_array(['\VD', 'hiddens'],       $args); } };
-if(!function_exists('__VALUED'))     { function __VALUED(...$args)     { return call_user_func_array(['\VD', 'valued'],        $args); } };
-if(!function_exists('__CHECKED'))    { function __CHECKED(...$args)    { return call_user_func_array(['\VD', 'checked'],       $args); } };
-if(!function_exists('__SELECTED'))   { function __SELECTED(...$args)   { return call_user_func_array(['\VD', 'selected'],      $args); } };
-if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(...$args)   { return call_user_func_array(['\VD', 'csrf_generate'], $args); } };
-if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(...$args)  { return call_user_func_array(['\VD', 'csrf_auth'],     $args); } };
-if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(...$args) { return call_user_func_array(['\VD', 'csrf_clear'],    $args); } };
+if(!function_exists('__H'))          { function __H(string|null $string)                                         { return \VD::h            (...func_get_args()); } };
+if(!function_exists('__HIDDENS'))    { function __HIDDENS(array $data=null, string $prefix='')                   { return \VD::hiddens      (...func_get_args()); } };
+if(!function_exists('__VALUED'))     { function __VALUED(string $name, string|null $glue=null, string $cap=null) { return \VD::valued       (...func_get_args()); } };
+if(!function_exists('__CHECKED'))    { function __CHECKED($name, string|null $value=null)                        { return \VD::checked      (...func_get_args()); } };
+if(!function_exists('__SELECTED'))   { function __SELECTED(string $name, string $value)                          { return \VD::selected     (...func_get_args()); } };
+if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(string $form_slug='vd-form')                          { return \VD::csrf_generate(...func_get_args()); } };
+if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(string $csrf_token, string $form_slug='vd-form')     { return \VD::csrf_auth    (...func_get_args()); } };
+if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(string $form_slug='vd-form')                        { return \VD::csrf_clear   (...func_get_args()); } };

@@ -15,7 +15,10 @@
   <!-- 総合サンプル -->
   <li>
     <h2>総合サンプル</h2>
-    <form action="./forms/sample/confirm.php" method="post" data-vd="./validy/validy.php?rules=sample" id="sample">
+    <form action="./forms/sample/confirm.php" method="post" id="sample"
+      data-vd="./validy/validy.php?rules=sample"
+      data-vd-hook-updated="data=>document.querySelector('#zentai-error').classList.toggle('has-error', Object.keys(data.errors).length)"
+    >
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('sample') ?>">
       <small>
         <a href onclick="
@@ -31,7 +34,7 @@
         ">&raquo; サンプルセット</a>
         　
         <a href onclick="
-          document.querySelectorAll('[name]').forEach(element=>element.value='');
+          document.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.value='');
           document.querySelector('#sample').validation();
           return false;
         ">&raquo; リセット</a>
@@ -62,9 +65,7 @@
         </tr>
         <?php } ?>
       </table>
-      <!-- <div data-vd-error="all" data-vd-trigger="onamae,zip,schedules[1][AM],schedules[1][PM]"></div> -->
-      <!-- <div data-vd-error="all" data-vd-trigger="onamae,zip,schedules"></div> -->
-      <div data-vd-error="all" data-vd-trigger="*"></div>
+      <div id="zentai-error">エラーが残ってます。</div>
       <button>確認する &raquo;</button>
     </form>
   </li>

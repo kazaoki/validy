@@ -136,8 +136,7 @@ class Validy {
 							this.state_on('valid', event.target.name);
 
 							// バリデーション実行
-							let result = await this.validation(event.target);
-							if(group_name) result = !this.errors[group_name];
+							await this.validation(event.target);
 
 							// 表示を反映する対象要素名をまとめる
 							const targets = [];
@@ -146,23 +145,12 @@ class Validy {
 							} else {
 								if(!targets.includes(event.target.name)) targets.push(event.target.name);
 							}
-							this.form.querySelectorAll('[data-vd-trigger]').forEach(element=>{
-								const triggers = [...new Set(element.getAttribute('data-vd-trigger').split(','))];
-								if(
-									triggers.includes('*') ||
-									triggers.includes(group_name || event.target.name) ||
-									triggers.includes(this.remove_brackets(group_name || event.target.name))
-								) {
-									const trigger_to_name = element.getAttribute('data-vd-error') || element.name;
-									if(!targets.includes(trigger_to_name)) targets.push(trigger_to_name);
-								}
-							});
 
 							// エラー反映
-							this.update_errors(targets, result);
+							this.update_errors(targets);
 
 							// ステートクラス反映
-							this.update_states(targets, result);
+							this.update_states(targets);
 
 							// stateを反映する
 							this.state_off('valid', event.target.name);
@@ -404,10 +392,10 @@ class Validy {
 	}
 
 	// ステートクラス反映
-	update_states(targets, result) {
+	update_states(targets) {
 		targets.forEach(name=>{
 			this.form.querySelectorAll(`[name="${name}"], [data-vd-group="${name}"], [data-vd-state="${name}"]`).forEach(element=>{
-				if(result) {
+				if(!this.errors[name]) {
 					if(element.classList.contains(this.states.ng)) element.classList.remove(this.states.ng);
 					element.classList.add(this.states.ok);
 				} else {
