@@ -21,23 +21,25 @@
     >
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('sample') ?>">
       <small>
-        <a href onclick="
-          document.querySelector('[name=onamae]').value = '山田　一郎';
-          document.querySelector('[name=zip1]').value = '980';
-          document.querySelector('[name=zip2]').value = '0001';
-          document.querySelector('[name=\'schedules[1][AM]\']').value = '10:15';
-          document.querySelector('[name=\'schedules[1][PM]\']').value = '13:30';
-          document.querySelector('[name=\'schedules[2][AM]\']').value = '09:50';
-          document.querySelector('[name=\'schedules[2][PM]\']').value = '18:00';
-          document.querySelector('#sample').validation();
+        <a href onclick="{
+          const form = document.querySelector('form#sample');
+          form.querySelector('[name=onamae]').value = '山田　一郎';
+          form.querySelector('[name=zip1]').value = '980';
+          form.querySelector('[name=zip2]').value = '0001';
+          form.querySelector('[name=\'schedules[1][AM]\']').value = '10:15';
+          form.querySelector('[name=\'schedules[1][PM]\']').value = '13:30';
+          form.querySelector('[name=\'schedules[2][AM]\']').value = '09:50';
+          form.querySelector('[name=\'schedules[2][PM]\']').value = '18:00';
+          form.validation();
           return false;
-        ">&raquo; サンプルセット</a>
+        }">&raquo; サンプルセット</a>
         　
-        <a href onclick="
-          document.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.value='');
-          document.querySelector('#sample').validation();
+        <a href onclick="{
+          const form = document.querySelector('form#sample');
+          form.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.value='');
+          form.validation();
           return false;
-        ">&raquo; リセット</a>
+        }">&raquo; リセット</a>
       </small>
       <table class="bordered">
         <tr data-vd-state="onamae">
@@ -70,6 +72,50 @@
     </form>
   </li>
 
+  <!-- text -->
+  <li>
+    <h2>text</h2>
+    <p>
+      通常の text 入力。
+    </p>
+    <form action="./forms/text/confirm.php" method="post" id="text" data-vd="./validy/validy.php?rules=text">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('text') ?>">
+      <small>
+        <a href onclick="{
+          const form = document.querySelector('form#text');
+          form.querySelector('[name=onamae]').value = '山田　一郎';
+          form.validation();
+          return false;
+        }">&raquo; サンプルセット</a>
+        　
+        <a href onclick="{
+          const form = document.querySelector('form#text');
+          form.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.value='');
+          form.validation();
+          return false;
+        }">&raquo; リセット</a>
+      </small>
+      <table class="bordered">
+        <tr data-vd-state="onamae">
+          <th>お名前<sup>*</sup></th>
+          <td>
+            <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
+          </td>
+        </tr>
+      </table>
+      <button>確認する &raquo;</button>
+    </form>
+  </li>
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -85,26 +131,6 @@
 
 
 
-
-
-
-  <!-- text -->
-  <li>
-    <h2>text</h2>
-    <p>
-      通常の text 入力。
-    </p>
-    <form action="./forms/text/confirm.php" method="post" data-validy="./validy/validy.php?rules=text" id="text">
-      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('text') ?>">
-      <table class="bordered">
-        <tr>
-          <th>お名前<sup>*</sup></th>
-          <td><input type="text" name="onamae" value="<?= __VALUED('onamae') ?>"></td>
-        </tr>
-      </table>
-      <button>確認する &raquo;</button>
-    </form>
-  </li>
 
   <!-- radio -->
   <li>

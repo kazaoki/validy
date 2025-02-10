@@ -1,13 +1,14 @@
 <?php
 
 global $rules;
-$rules = [];
 
 // お名前
-$rules['onamae'] = function(&$value, $name, &$targets, &$formdata, &$errors, $options)
+//   | $value => '山田 一郎'
+//   | $keys  => ['onamae']
+$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $options)
 {
 	// 全角に変換
-	$value = mb_convert_kana((string)$value, 'ASKV');
+	$value = \VD::to_zen($value);
 	// 入力必須
-	if(!strlen((string)$value)) return 'お名前を入力してください。';
+	if(\VD::is_empty($value)) return 'お名前を入力してください。';
 };

@@ -1,12 +1,10 @@
 <?php
+$ng = [];
 require __DIR__.'/../../validy/validy.php';
 require __DIR__.'/../../validy/rules/text.php';
+if(!__CSRF_AUTH($formdata['_csrf'], 'text')) $ng['csrf'] = '失敗';
 $errors = \VD::validation();
-if(array_keys($errors)) {
-  http_response_code(400);
-  echo 'Unexpected error occurred: '.implode(', ', array_keys($errors));
-  exit;
-}
+if(array_keys($errors)) $ng['validation'] = '失敗';
 ?>
 <!DOCTYPE html>
 <html lang="ja">
@@ -20,11 +18,12 @@ if(array_keys($errors)) {
 <main>
 
 <ul class="form-list">
-  <li>
+  <li class="result-<?= \VD::is_empty($ng) ? 'ok' : 'ng' ?>">
     <h2>text</h2>
-    <p>
-      正常完了
-    </p>
+    <ul>
+      <li>CSRFチェック ... <?= $ng['csrf'] ?? 'OK' ?></li>
+      <li>最終バリデーション ... <?= $ng['validation'] ?? 'OK' ?></li>
+    </ul>
   </li>
 </ul>
 
