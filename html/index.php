@@ -15,6 +15,9 @@
   <!-- 総合サンプル -->
   <li>
     <h2>総合サンプル</h2>
+    <p>
+      開発用色々
+    </p>
     <form action="./forms/sample/confirm.php" method="post" id="sample"
       data-vd="./validy/validy.php?rules=sample"
       data-vd-hook-updated="data=>document.querySelector('#zentai-error').classList.toggle('has-error', Object.keys(data.errors).length)"
@@ -96,7 +99,7 @@
         }">&raquo; リセット</a>
       </small>
       <table class="bordered">
-        <tr data-vd-state="onamae">
+        <tr>
           <th>お名前<sup>*</sup></th>
           <td>
             <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
@@ -107,10 +110,43 @@
     </form>
   </li>
 
-
-
-
-
+  <!-- radio -->
+  <li>
+    <h2>radio</h2>
+    <p>
+      通常の radio 入力。
+    </p>
+    <form action="./forms/radio/confirm.php" method="post" id="radio" data-vd="./validy/validy.php?rules=radio">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('radio') ?>">
+      <small>
+        <a href onclick="{
+          const form = document.querySelector('form#radio');
+          form.querySelectorAll('[name=gender]')[1].checked=true; // 女性にチェック
+          form.validation();
+          return false;
+        }">&raquo; サンプルセット</a>
+        　
+        <a href onclick="{
+          const form = document.querySelector('form#radio');
+          form.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.checked=false);
+          form.validation();
+          return false;
+        }">&raquo; リセット</a>
+      </small>
+      <table class="bordered">
+        <tr>
+          <th>性別<sup>*</sup></th>
+          <td>
+            <label><input type="radio" name="gender" value="男性"<?= __CHECKED('gender', '男性') ?>>男性</label>
+            <label><input type="radio" name="gender" value="女性"<?= __CHECKED('gender', '女性') ?>>女性</label>
+            <label><input type="radio" name="gender" value="その他"<?= __CHECKED('gender', 'その他') ?>>その他</label>
+            <label><input type="radio" name="gender" value="未回答"<?= __CHECKED('gender', '未回答') ?>>未回答</label>
+          </td>
+        </tr>
+      </table>
+      <button>確認する &raquo;</button>
+    </form>
+  </li>
 
 
 
@@ -131,29 +167,6 @@
 
 
 
-
-  <!-- radio -->
-  <li>
-    <h2>radio</h2>
-    <p>
-      通常の radio 選択。
-    </p>
-    <form action="./forms/radio/confirm.php" method="post" data-validy="./validy/validy.php?rules=radio" id="radio">
-      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('radio') ?>">
-      <table class="bordered">
-        <tr>
-          <th>性別<sup>*</sup></th>
-          <td>
-            <label><input type="radio" name="gender" value="男性"<?= __CHECKED('gender', '男性') ?>>男性</label>
-            <label><input type="radio" name="gender" value="女性"<?= __CHECKED('gender', '女性') ?>>女性</label>
-            <label><input type="radio" name="gender" value="その他"<?= __CHECKED('gender', 'その他') ?>>その他</label>
-            <label><input type="radio" name="gender" value="未回答"<?= __CHECKED('gender', '未回答') ?>>未回答</label>
-          </td>
-        </tr>
-      </table>
-      <button>確認する &raquo;</button>
-    </form>
-  </li>
 
   <!-- checkbox -->
   <li>

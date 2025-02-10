@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Validy form test</title>
+<title>Validy form radio</title>
 <script src="/validy/validy.js"></script>
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -18,7 +18,7 @@
       <?= __HIDDENS() ?>
       <table class="bordered">
         <tr>
-          <th>性別</th>
+          <th>性別<sup>*</sup></th>
           <td><?= __VALUED('gender') ?></td>
         </tr>
       </table>
