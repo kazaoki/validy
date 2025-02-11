@@ -13,9 +13,8 @@ if (debug_backtrace()) {
 	// $rawdata  = フラット版
 	// ↑ それぞれのデータは同じ値へのリファレンスを持つ
 	if ('POST'===@$_SERVER['REQUEST_METHOD']) {
-		$formdata = [];
-		$rawdata = [];
-		\VD::create_relayed_data_pair(http_build_query($_POST), $formdata, $rawdata);
+		$formdata = $_POST;
+		\VD::flatten_with_reference($formdata, $rawdata);
 	}
 }
 
@@ -51,10 +50,9 @@ else {
 		if (!file_exists($rules_filepath)) throw new \Exception('rules `'.$_VD['rule_file'].'` not found.');
 		include_once $rules_filepath;
 
-		// 受信データのデコード/パース/整理
-		$formdata = [];
-		$rawdata = [];
-		\VD::create_relayed_data_pair(@$_POST['encoded_formdata'], $formdata, $rawdata);
+		// 受信データのデコード/パース/$formdataと$rawdataとのリファレンス連結
+		parse_str(@$_POST['encoded_formdata'], $formdata);
+		\VD::flatten_with_reference($formdata, $rawdata);
 		$original_rawdata = unserialize(serialize($rawdata));
 
 		// 追加情報JSONを戻す
@@ -173,34 +171,15 @@ class VD
 		}
 	}
 
-	// フォームデータの連結文字列を元に、リレーされたフォームデータ２種データを生成する（構造化版=$formdata、フラット版=$rawdata）
-	public static function create_relayed_data_pair($base_str, &$formdata, &$rawdata)
-	{
-		$formdata = [];
-		$rawdata = [];
-		foreach (explode('&', $base_str) as $pair) {
-			$parts = explode('=', $pair, 2);
-			$key = urldecode($parts[0]);
-			parse_str($pair, $parsed);
-			$formdata = array_replace_recursive($formdata, $parsed);
-			$rawdata[$key] = &self::get_reference_by_key_path($formdata, $key); // これで、$formdata と $rawdata はキーは違えど同じ値へのリファレンスを共有してることになる。
-		}
-	}
-
-	// キー文字列を使って、指定の変数構造から値へのリファレンスを返す
-	// ex. $ref = get_reference_by_key_path($formdata,'words[1]['main']');
-	public static function &get_reference_by_key_path(&$array, $key_path)
-	{
-		$keys = preg_split('/[\[\]]+/', $key_path, -1, PREG_SPLIT_NO_EMPTY);
-		foreach ($keys as $key) {
-			if (is_array($array) && array_key_exists($key, $array)) {
-				$array = &$array[$key];
+	public static function flatten_with_reference(&$source, &$result, $prefix='') {
+		foreach ($source as $key=>&$value) {
+			$fullKey = $prefix==='' ? $key : "{$prefix}[$key]";
+			if (is_array($value)) {
+				self::flatten_with_reference($value, $result, $fullKey);
 			} else {
-				$null = null;
-				return $null;
+				$result[$fullKey] = &$value;
 			}
 		}
-		return $array;
 	}
 
 	// 添字カッコ以降を除去する
@@ -354,6 +333,7 @@ class VD
 	 * @param string $name フォーム要素名
 	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
 	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
+	 * ※一応、多階層も対応。出力処理時はフラット化して連結する
 	 * ---
 	 * ex.
 	 * <?= \VD::valued('onamae')) ?>
@@ -370,15 +350,20 @@ class VD
 		global $rawdata;
 		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
 		if(is_array($data)) {
-			// もし引数が１つなら各値をh()した配列を返す
+			// もし引数が１つなら各値をh()したデータを返す（多階層対応）
 			if(1===func_num_args() || null===$glue) {
-				return array_map(function($v) {
-					return self::h($v);
-				}, $data);
+				array_walk_recursive($data, function(&$v) {
+					$v = self::h($v);
+				});
+				return $data;
 			}
-			// もし引数が２つ以上なら各値をh()した上で連結した文字列を返す
+			// もし引数が２つ以上なら各値をh()した上で連結した文字列を返す（多階層はフラット化して連結）
 			else {
-				return implode($glue, array_map(function($v) use($cap) { return ($cap?:'').self::h($v); }, $data));
+				$list = [];
+				array_walk_recursive($data, function($v) use(&$list) {
+					$list[] = $v;
+				});
+				return implode($glue, array_map(function($v) use($cap) { return ($cap?:'').self::h($v); }, $list));
 			}
 		} else {
 			return self::h($data);
@@ -440,33 +425,33 @@ class VD
 	}
 
 	// 全角に変換
-	public static function to_zen(string $value)
+	public static function to_zen(string|null $value)
 	{
-		return mb_convert_kana($value, 'ASKV');
+		return mb_convert_kana((string)$value, 'ASKV');
 	}
 
 	// 半角に変換
-	public static function to_han(string $value)
+	public static function to_han(string|null $value)
 	{
-		return mb_convert_kana($value, 'ask');
+		return mb_convert_kana((string)$value, 'ask');
 	}
 
 	// 全角ひらがなに変換
-	public static function to_hira(string $value)
+	public static function to_hira(string|null $value)
 	{
-		return mb_convert_kana($value, 'HVc');
+		return mb_convert_kana((string)$value, 'HVc');
 	}
 
 	// 全角カタカナに変換
-	public static function to_kata(string $value)
+	public static function to_kata(string|null $value)
 	{
-		return mb_convert_kana($value, 'KVC');
+		return mb_convert_kana((string)$value, 'KVC');
 	}
 
 	// 半角数字に変換
-	public static function to_num(string $value)
+	public static function to_num(string|null $value)
 	{
-		return mb_convert_kana($value, 'rnas');
+		return mb_convert_kana((string)$value, 'rnas');
 	}
 
 	// 空か

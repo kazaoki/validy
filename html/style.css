@@ -59,3 +59,33 @@ form {
 .result-ng * {
   color: red;
 }
+
+code {
+  background: #ddd;
+  font-weight: normal;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: #333;
+  font-style: italic;
+}
+
+td.note-cell {
+  text-indent: -1rem !important;
+  padding-left: 25px !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  font-size: 0.8rem !important;
+  color: #00681f !important;
+  code {
+    color: #00681f !important;
+    background: #00681f22 !important;
+  }
+  &::before {
+    content: '※';
+  }
+}
+
+.red {
+  color:red;
+}

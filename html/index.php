@@ -39,7 +39,7 @@
         　
         <a href onclick="{
           const form = document.querySelector('form#sample');
-          form.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.value='');
+          form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.value='');
           form.validation();
           return false;
         }">&raquo; リセット</a>
@@ -93,7 +93,7 @@
         　
         <a href onclick="{
           const form = document.querySelector('form#text');
-          form.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.value='');
+          form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.value='');
           form.validation();
           return false;
         }">&raquo; リセット</a>
@@ -128,7 +128,7 @@
         　
         <a href onclick="{
           const form = document.querySelector('form#radio');
-          form.querySelectorAll('[name]:not([type=hidden]').forEach(element=>element.checked=false);
+          form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.checked=false);
           form.validation();
           return false;
         }">&raquo; リセット</a>
@@ -148,72 +148,112 @@
     </form>
   </li>
 
-
-
-
-
-
-
-
-</ul></main></body></html><?php exit ?>
-
-
-
-
-
-
-
-
-
-
-
-
   <!-- checkbox -->
   <li>
     <h2>checkbox</h2>
     <p>
       通常の checkbox 選択。
     </p>
-    <form action="./forms/checkbox/confirm.php" method="post" data-validy="./validy/validy.php?rules=checkbox" id="checkbox">
+    <form action="./forms/checkbox/confirm.php" method="post" data-vd="./validy/validy.php?rules=checkbox" id="checkbox">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('checkbox') ?>">
+      <small>
+        <a href onclick="{
+          const form = document.querySelector('form#checkbox');
+          // A
+          form.querySelectorAll('[name=colors_A]')[0].checked=true;
+          form.querySelectorAll('[name=colors_A]')[1].checked=true;
+          form.querySelectorAll('[name=colors_A]')[2].checked=true;
+          form.querySelectorAll('[name=colors_A]')[3].checked=true;
+          form.querySelectorAll('[name=colors_A]')[4].checked=true;
+          // B
+          form.querySelectorAll('[name^=colors_B]')[0].checked=true;
+          form.querySelectorAll('[name^=colors_B]')[1].checked=true;
+          form.querySelectorAll('[name^=colors_B]')[2].checked=true;
+          form.querySelectorAll('[name^=colors_B]')[3].checked=true;
+          form.querySelectorAll('[name^=colors_B]')[4].checked=true;
+          // C
+          form.querySelectorAll('[name^=colors_C]')[0].checked=true;
+          form.querySelectorAll('[name^=colors_C]')[1].checked=true;
+          form.querySelectorAll('[name^=colors_C]')[2].checked=true;
+          form.querySelectorAll('[name^=colors_C]')[3].checked=true;
+          form.querySelectorAll('[name^=colors_C]')[4].checked=true;
+          form.validation();
+          return false;
+        }">&raquo; サンプルセット</a>
+        　
+        <a href onclick="{
+          const form = document.querySelector('form#checkbox');
+          form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.checked=false);
+          form.validation();
+          return false;
+        }">&raquo; リセット</a>
+      </small>
       <table class="bordered">
         <tr>
-          <th>好きな色（添字なし）<sup>*</sup></th>
+          <th>好きな色<sup>*</sup> <code>name="colors_A"</code></th>
           <td>
-            <label><input type="radio" name="colors_A" value="赤"<?= __CHECKED('colors', '赤') ?>>赤</label>
-            <label><input type="radio" name="colors_A" value="青"<?= __CHECKED('colors', '青') ?>>青</label>
-            <label><input type="radio" name="colors_A" value="黄"<?= __CHECKED('colors', '黄') ?>>黄</label>
-            <label><input type="radio" name="colors_A" value="紫"<?= __CHECKED('colors', '紫') ?>>紫</label>
-            <label><input type="radio" name="colors_A" value="その他"<?= __CHECKED('colors', 'その他') ?>>その他</label>
-            <label><input type="radio" name="colors_A" value="未回答"<?= __CHECKED('colors', '未回答') ?>>未回答</label>
+            <label><input type="checkbox" name="colors_A" value="赤"<?= __CHECKED('colors_A', '赤') ?>>赤</label>
+            <label><input type="checkbox" name="colors_A" value="青"<?= __CHECKED('colors_A', '青') ?>>青</label>
+            <label><input type="checkbox" name="colors_A" value="黄"<?= __CHECKED('colors_A', '黄') ?>>黄</label>
+            <label><input type="checkbox" name="colors_A" value="紫"<?= __CHECKED('colors_A', '紫') ?>>紫</label>
+            <label><input type="checkbox" name="colors_A" value="その他"<?= __CHECKED('colors_A', 'その他') ?>>その他</label>
+            <label><input type="checkbox" name="colors_A" value="未回答"<?= __CHECKED('colors_A', '未回答') ?>>未回答</label>
+          </td>
+          <td class="note-cell">
+            name に <code>[]</code> が無いので最後の要素しかPHPに渡らない。
           </td>
         </tr>
         <tr>
-          <th>好きな色（キーなし添字 <code>[]</code>）<sup>*</sup></th>
+          <th>好きな色<sup>*</sup> <code>name="colors_B[]"</code></th>
           <td>
-            <label><input type="checkbox" name="colors_B[]" value="赤"<?= __CHECKED('colors', '赤') ?>>赤</label>
-            <label><input type="checkbox" name="colors_B[]" value="青"<?= __CHECKED('colors', '青') ?>>青</label>
-            <label><input type="checkbox" name="colors_B[]" value="黄"<?= __CHECKED('colors', '黄') ?>>黄</label>
-            <label><input type="checkbox" name="colors_B[]" value="紫"<?= __CHECKED('colors', '紫') ?>>紫</label>
-            <label><input type="checkbox" name="colors_B[]" value="その他"<?= __CHECKED('colors', 'その他') ?>>その他</label>
-            <label><input type="checkbox" name="colors_B[]" value="未回答"<?= __CHECKED('colors', '未回答') ?>>未回答</label>
+            <label><input type="checkbox" name="colors_B[]" value="赤"<?= __CHECKED('colors_B', '赤') ?>>赤</label>
+            <label><input type="checkbox" name="colors_B[]" value="青"<?= __CHECKED('colors_B', '青') ?>>青</label>
+            <label><input type="checkbox" name="colors_B[]" value="黄"<?= __CHECKED('colors_B', '黄') ?>>黄</label>
+            <label><input type="checkbox" name="colors_B[]" value="紫"<?= __CHECKED('colors_B', '紫') ?>>紫</label>
+            <label><input type="checkbox" name="colors_B[]" value="その他"<?= __CHECKED('colors_B', 'その他') ?>>その他</label>
+            <label><input type="checkbox" name="colors_B[]" value="未回答"<?= __CHECKED('colors_B', '未回答') ?>>未回答</label>
+          </td>
+          <td class="note-cell"
+            キーなし添字の場合は、<br>
+            <code>__CHECKED('colors_B<span class="red">[]</span>', '赤')</code> ではなく<br>
+            <code>__CHECKED('colors_B', '赤')</code> とすると良。オート採番なので。
           </td>
         </tr>
         <tr>
-          <th>好きな色（キーあり添字 <code>[xxx]</code>）<sup>*</sup></th>
+          <th>好きな色<sup>*</sup> <code>name="colors_C[**]"</code></th>
           <td>
-            <label><input type="checkbox" name="colors_C[999]" value="赤"<?= __CHECKED('colors', '赤') ?>>赤</label>
-            <label><input type="checkbox" name="colors_C[1000]" value="青"<?= __CHECKED('colors', '青') ?>>青</label>
-            <label><input type="checkbox" name="colors_C[abc]" value="黄"<?= __CHECKED('colors', '黄') ?>>黄</label>
-            <label><input type="checkbox" name="colors_C[def]" value="紫"<?= __CHECKED('colors', '紫') ?>>紫</label>
-            <label><input type="checkbox" name="colors_C[5][sub]" value="その他"<?= __CHECKED('colors', 'その他') ?>>その他</label>
-            <label><input type="checkbox" name="colors_C[zzz][123]" value="未回答"<?= __CHECKED('colors', '未回答') ?>>未回答</label>
+            <label><input type="checkbox" name="colors_C[999]" value="赤"<?= __CHECKED('colors_C[999]', '赤') ?>>赤</label>
+            <label><input type="checkbox" name="colors_C[1000]" value="青"<?= __CHECKED('colors_C[1000]', '青') ?>>青</label>
+            <label><input type="checkbox" name="colors_C[abc]" value="黄"<?= __CHECKED('colors_C[abc]', '黄') ?>>黄</label>
+            <label><input type="checkbox" name="colors_C[def]" value="紫"<?= __CHECKED('colors_C[def]', '紫') ?>>紫</label>
+            <label><input type="checkbox" name="colors_C[5][sub]" value="その他"<?= __CHECKED('colors_C[5][sub]', 'その他') ?>>その他</label>
+            <label><input type="checkbox" name="colors_C[zzz][123]" value="未回答"<?= __CHECKED('colors_C[zzz][123]', '未回答') ?>>未回答</label>
+          </td>
+          <td class="note-cell"
+            キーなし添字の場合は、<br>
+            <code>__CHECKED('colors_C<span class="red">[5][sub]</span>', 'その他')</code> のように全てのキーを指定する。
           </td>
         </tr>
       </table>
       <button>確認する &raquo;</button>
     </form>
   </li>
+
+
+
+
+
+
+  </ul></main></body></html><?php exit ?>
+
+
+
+
+
+
+
+
+
 
 <!--
 

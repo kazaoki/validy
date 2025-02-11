@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Validy form test</title>
+<title>Validy form checkbox</title>
 <script src="/validy/validy.js"></script>
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -18,15 +18,15 @@
       <?= __HIDDENS() ?>
       <table class="bordered">
         <tr>
-          <th>好きな色（添字なし）</th>
+          <th>好きな色<sup>*</sup> <code>name="colors_A"</code></th>
           <td><?= __VALUED('colors_A', '<br>', '・') ?></td>
         </tr>
         <tr>
-          <th>好きな色（キーなし添字 <code>[]</code>）</th>
+          <th>好きな色<sup>*</sup> <code>name="colors_B[]"</code></th>
           <td><?= __VALUED('colors_B', '<br>', '・') ?></td>
         </tr>
         <tr>
-          <th>好きな色（キーあり添字 <code>[xxx]</code>）</th>
+          <th>好きな色<sup>*</sup> <code>name="colors_C[**]"</code></th>
           <td><?= __VALUED('colors_C', '<br>', '・') ?></td>
         </tr>
       </table>
