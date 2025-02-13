@@ -38,8 +38,8 @@ h2 {
 form {
   .vd-ng { background-color: #fcc; }
   .vd-ng * { background-color: #fcc; }
-  .vd-ok { background-color: #cff; }
-  .vd-ok * { background-color: #cff; }
+  .vd-ok { background-color: #cfc; }
+  .vd-ok * { background-color: #cfc; }
   .vd-valid { background-color: #ff8; }
   .vd-valid * { background-color: #ff8; }
 }
@@ -88,4 +88,19 @@ td.note-cell {
 
 .red {
   color:red;
+}
+
+i {
+  font-weight: normal;
+  font-size: 0.6rem;
+  padding: 0px 4px;
+  border-radius: 10px;
+  &.group {
+    color: #403600;
+    background: #e5fba7;
+  }
+  &.withkey {
+    color: #003a40;
+    background: #a7fbf7;
+  }
 }

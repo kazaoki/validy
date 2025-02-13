@@ -74,7 +74,7 @@ else {
 		$_VD['changed'] = [];
 		foreach ($_VD['rawdata'] as $key=>$value) {
 			if(preg_match('/^_vd_/', $key)) continue;
-			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key] !== $value) {
+			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
 				$_VD['changed'][] = $key;
 			}
 		}
@@ -118,19 +118,48 @@ class VD
 		foreach ($this->rules as $rulekey=>$func) {
 			$is_processed = false;
 
-			// グループ要素でバリデーション
-			foreach ($this->groups as $group_name=>$element_names) {
+			// ルールキー頭に `@` が含まれていたら除去して、個別実行モードにする。
+			$individual_mode = false;
+			if (0===strpos($rulekey, '@')) {
+				$rulekey = str_replace('@', '', $rulekey);
+				$individual_mode = true;
+			}
 
-				// 値用意
-				$value = [];
-				foreach ($element_names as $element_name) {
-					$value[$element_name] = &$this->rawdata[$element_name];
+			// グループ単位の処理
+			{
+				// グループを回す
+				$values = [];
+				foreach ($this->groups as $group_name=>$element_names) {
+					// 値用意
+					$value = [];
+					foreach ($element_names as $element_name) {
+						$value[$element_name] = &$this->rawdata[$element_name];
+					}
+					// ルールキーとブラケット無しのグループ名がマッチしたら処理
+					if($rulekey===self::remove_brackets($group_name)) {
+						// 個別実行モードなら個々にバリデーション実行
+						if($individual_mode) {
+							$error = $func(
+								$value,
+								preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
+								$this->formdata,
+								$this->errors,
+								$this->options
+							);
+							if(!self::is_empty($error)) $this->errors[$group_name] = $error;
+							$is_processed = true;
+						}
+						// 個別実行モードでなければデータをまとめていく
+						else {
+							$values[] = $value;
+						}
+					}
 				}
-
-				// ルールキーとブラケット無しのグループ名がマッチしたら
-				if($rulekey===self::remove_brackets($group_name)) {
+				// まとめたデータがあればバリデーション実行
+				if($count=count($values)){
+					if(1===$count) $values = $values[0]; // 1つなら配列にしない
 					$error = $func(
-						$value,
+						$values,
 						preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 						$this->formdata,
 						$this->errors,
@@ -140,35 +169,61 @@ class VD
 					$is_processed = true;
 				}
 			}
-			if($is_processed) continue;
 
-			// グループに含まれない要素をバリデーション
-			foreach ($this->rawdata as $name=>&$value) {
-				if($rulekey===self::remove_brackets($name)) {
+			if($is_processed) continue; // ここまでで処理済みなら次のルールへ
+
+			// 要素単位の処理（非グループ）
+			{
+				// 個別実行モードなら要素ごとにバリデーション実行
+				if($individual_mode) {
+					foreach ($this->rawdata as $name=>&$value) {
+						if($rulekey===self::remove_brackets($name)) {
+							$error = $func(
+								$value,
+								preg_split("/\[(.*?)\]/", $name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
+								$this->formdata,
+								$this->errors,
+								$this->options
+							);
+							if(!self::is_empty($error)) $this->errors[$name] = $error;
+							$is_processed = true;
+						}
+					}
+				}
+				// 個別実行モードでなければ同名要素まとめてバリデーション実行
+				else {
 					$error = $func(
-						$value,
-						preg_split("/\[(.*?)\]/", $name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
+						$this->formdata[$rulekey],
+						$rulekey,
 						$this->formdata,
 						$this->errors,
 						$this->options
 					);
-					if(!self::is_empty($error)) $this->errors[$name] = $error;
+					if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
 					$is_processed = true;
 				}
 			}
-			if($is_processed) continue;
 
-			// ここまできても特に対象のデータが無いようならそのままバリデーション実行（カスタムバリデーション）
-			$temp = null;
-			$error = $func(
-				$temp,
-				[$rulekey],
-				$this->formdata,
-				$this->errors,
-				$this->options
-			);
-			if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
+			if($is_processed) continue; // ここまでで処理済みなら次のルールへ
+
+			// ここまできても特に対象のデータが無いようならそのままバリデーション実行
+			{
+				$temp = null;
+				$error = $func(
+					$temp,
+					[$rulekey],
+					$this->formdata,
+					$this->errors,
+					$this->options
+				);
+				if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
+			}
 		}
+
+		// フォームデータの再バインド
+		$this->rawdata = null;
+		\VD::flatten_with_reference($this->formdata, $this->rawdata);
+
 	}
 
 	public static function flatten_with_reference(&$source, &$result, $prefix='') {

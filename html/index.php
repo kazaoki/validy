@@ -52,7 +52,7 @@
           </td>
         </tr>
         <tr>
-          <th>郵便番号<sup>*</sup></th>
+          <th>郵便番号<sup>*</sup><br><i class="group">グループ</i></th>
           <td data-vd-group="zip">
             <input type="text" name="zip1" value="<?= __VALUED('zip1') ?>" size="3"> -
             <input type="text" name="zip2" value="<?= __VALUED('zip2') ?>" size="4">
@@ -60,7 +60,7 @@
         </tr>
         <?php foreach(range(1, 2) as $index) { ?>
         <tr>
-          <th>予定<?= $index ?><?php if(1===$index){ ?><sup>*</sup><?php } ?></th>
+          <th>予定<?= $index ?><?php if(1===$index){ ?><sup>*</sup><?php } ?><br><i class="withkey">配列キー</i></th>
           <td>
             ・AM <input type="time" name="schedules[<?= $index ?>][AM]" value="<?= __VALUED('schedules['.$index.'][AM]') ?>"><br>
             <div data-vd-error="schedules[<?= $index ?>][AM]"></div>
@@ -87,6 +87,8 @@
         <a href onclick="{
           const form = document.querySelector('form#text');
           form.querySelector('[name=onamae]').value = '山田　一郎';
+          form.querySelector('[name=\'position[lat]\']').value = '99.000';
+          form.querySelector('[name=\'position[lng]\']').value = '111.222';
           form.validation();
           return false;
         }">&raquo; サンプルセット</a>
@@ -103,6 +105,13 @@
           <th>お名前<sup>*</sup></th>
           <td>
             <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
+          </td>
+        </tr>
+        <tr>
+          <th>位置<sup>*</sup><br><i class="withkey">配列キー</i></th>
+          <td>
+            緯度 <small>[lat]</small>：<input type="text" name="position[lat]" value="<?= __VALUED('position[lat]') ?>" size="7"><br>
+            経度 <small>[lng]</small>：<input type="text" name="position[lng]" value="<?= __VALUED('position[lng]') ?>" size="7">
           </td>
         </tr>
       </table>

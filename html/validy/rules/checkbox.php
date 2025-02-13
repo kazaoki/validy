@@ -12,6 +12,9 @@ $rules['colors_A'] = function(&$value, $keys, &$formdata, &$errors, $options)
 // 好きな色（キーなし添字 <code>[]</code>）
 $rules['colors_B'] = function(&$value, $keys, &$formdata, &$errors, $options)
 {
+
+	error_log(implode(',', (array)$keys));
+
 	// 選択必須
 	if(\VD::is_empty($value)) return '好きな色を１つ以上選択してください。';
 

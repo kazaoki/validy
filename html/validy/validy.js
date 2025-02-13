@@ -318,7 +318,9 @@ class Validy {
 			if(this.changed.length) {
 				this.changed.forEach(name=>{
 					const value = this.rawdata[name];
-					const target = this.form.querySelector(`[name="${name}"]`);
+					let target = this.form.querySelector(`[name="${name}"]`);
+					if(!target) { name = this.remove_brackets(name); target = this.form.querySelector(`[name="${name}"]`) };
+					if(!target) { name = this.remove_brackets(name)+'[]'; target = this.form.querySelector(`[name="${name}"]`) };
 					if (target) {
 						switch (target.type) {
 							case 'file':
