@@ -1,12 +1,10 @@
 <?php
+$ng = [];
 require __DIR__.'/../../validy/validy.php';
-require __DIR__.'/../../validy/rules/checkbox.php';
+require __DIR__.'/../../validy/rules/textarea.php';
+if(!__CSRF_AUTH($formdata['_csrf'], 'textarea')) $ng['csrf'] = '失敗';
 $errors = \VD::validation();
-if(array_keys($errors)) {
-  http_response_code(400);
-  echo 'Unexpected error occurred: '.implode(', ', array_keys($errors));
-  exit;
-}
+if(!\VD::is_empty($errors)) $ng['validation'] = '失敗';
 ?>
 <!DOCTYPE html>
 <html lang="ja">
@@ -21,10 +19,11 @@ if(array_keys($errors)) {
 
 <ul class="form-list">
   <li>
-    <h2>checkbox</h2>
-    <p>
-      正常完了
-    </p>
+    <h2>textarea</h2>
+    <ul>
+      <li class="result-<?= \VD::is_empty(@$ng['csrf']) ? 'ok' : 'ng' ?>">CSRFチェック ... <?= $ng['csrf'] ?? 'OK' ?></li>
+      <li class="result-<?= \VD::is_empty(@$ng['validation']) ? 'ok' : 'ng' ?>">最終バリデーション ... <?= $ng['validation'] ?? 'OK' ?></li>
+    </ul>
   </li>
 </ul>
 

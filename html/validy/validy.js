@@ -250,6 +250,16 @@ class Validy {
 			if(!empty_brackets.includes(no_empty_bracket_name)) empty_brackets.push(no_empty_bracket_name);
 		});
 
+		// まとめたデータは hidden にセットしておく（確認画面とか通っても維持するよう）
+		let vd_additions = this.form.querySelector('[name="_vd_additions"]');
+		if(!vd_additions) {
+			vd_additions = document.createElement('input');
+			vd_additions.type = 'hidden';
+			vd_additions.name = '_vd_additions';
+			this.form.appendChild(vd_additions);
+		}
+		vd_additions.value = JSON.stringify({ groups, options, empty_brackets });
+
 		// data-vd-reading がなくなるまで待ち
 		await new Promise(resolve=>{
 			const wait_func = ()=>{
@@ -265,9 +275,9 @@ class Validy {
 		const body = new FormData();
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
-		body.append('groups', JSON.stringify(groups));
-		body.append('options', JSON.stringify(options));
-		body.append('empty_brackets', JSON.stringify(empty_brackets));
+		// body.append('groups', JSON.stringify(groups));
+		// body.append('options', JSON.stringify(options));
+		// body.append('empty_brackets', JSON.stringify(empty_brackets));
 
 		// Hook 'beforeFetch': バリデーション前
 		this.hook_run('beforeFetch', body);

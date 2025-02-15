@@ -4,7 +4,7 @@ require __DIR__.'/../../validy/validy.php';
 require __DIR__.'/../../validy/rules/radio.php';
 if(!__CSRF_AUTH($formdata['_csrf'], 'radio')) $ng['csrf'] = '失敗';
 $errors = \VD::validation();
-if(array_keys($errors)) $ng['validation'] = '失敗';
+if(!\VD::is_empty($errors)) $ng['validation'] = '失敗';
 ?>
 <!DOCTYPE html>
 <html lang="ja">
@@ -18,11 +18,11 @@ if(array_keys($errors)) $ng['validation'] = '失敗';
 <main>
 
 <ul class="form-list">
-  <li class="result-<?= \VD::is_empty($ng) ? 'ok' : 'ng' ?>">
+  <li>
     <h2>radio</h2>
     <ul>
-      <li>CSRFチェック ... <?= $ng['csrf'] ?? 'OK' ?></li>
-      <li>最終バリデーション ... <?= $ng['validation'] ?? 'OK' ?></li>
+      <li class="result-<?= \VD::is_empty(@$ng['csrf']) ? 'ok' : 'ng' ?>">CSRFチェック ... <?= $ng['csrf'] ?? 'OK' ?></li>
+      <li class="result-<?= \VD::is_empty(@$ng['validation']) ? 'ok' : 'ng' ?>">最終バリデーション ... <?= $ng['validation'] ?? 'OK' ?></li>
     </ul>
   </li>
 </ul>

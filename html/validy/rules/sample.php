@@ -19,8 +19,8 @@ $rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $options)
 $rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $options)
 {
 	// 半角数字に変換
-	$value['zip1'] = \VD::to_num($value['zip1']);
-	$value['zip2'] = \VD::to_num($value['zip2']);
+	$value['zip1'] = \VD::to_num(@$value['zip1']);
+	$value['zip2'] = \VD::to_num(@$value['zip2']);
 	// 入力必須
 	if(
 		\VD::is_empty($value['zip1']) ||

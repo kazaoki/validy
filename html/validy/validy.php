@@ -50,15 +50,15 @@ else {
 		if (!file_exists($rules_filepath)) throw new \Exception('rules `'.$_VD['rule_file'].'` not found.');
 		include_once $rules_filepath;
 
-		// 受信データのデコード/パース/$formdataと$rawdataとのリファレンス連結
+		// 受信データのデコード
 		parse_str(@$_POST['encoded_formdata'], $formdata);
+		$_vd_additions = $formdata['_vd_additions'] ? json_decode($formdata['_vd_additions'], true) : null;
+		unset($formdata['_vd_additions']);
+		$_VD = array_merge($_VD, $_vd_additions);
+
+		// $formdataと$rawdataとのリファレンス連結
 		\VD::flatten_with_reference($formdata, $rawdata);
 		$original_rawdata = unserialize(serialize($rawdata));
-
-		// 追加情報JSONを戻す
-		$_VD['groups'] = json_decode($_POST['groups'], true);
-		$_VD['options'] = json_decode($_POST['options'], true);
-		$_VD['empty_brackets'] = json_decode($_POST['empty_brackets'], true);
 
 		// 値の前後トリム除去（全角などの空白文字も対象）
 		array_walk_recursive($formdata, function (&$item) {
@@ -84,10 +84,8 @@ else {
 			}
 		}
 		foreach ($_VD['rawdata'] as $key=>$value) {
-			// if(preg_match('/^_vd_/', $key)) continue;
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				// $_VD['changed'][] = \VD::remove_brackets($key);
 				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['empty_brackets'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
@@ -267,6 +265,7 @@ class VD
 	// 現在のフォームデータを元にバリデートを実行する（確認画面や送信直前チェック時など）
 	public static function validation()
 	{
+		$_vd_additions = @$_POST['_vd_additions'] ? json_decode($_POST['_vd_additions'], true) : null;
 		global $formdata;
 		global $rawdata;
 		global $rules;
@@ -274,9 +273,9 @@ class VD
 			$formdata,
 			$rawdata,
 			$rules,
-			json_decode($_POST['groups'], true),
-			json_decode($_POST['options'], true),
-			json_decode($_POST['empty_brackets'], true),
+			@$_vd_additions['groups'],
+			@$_vd_additions['options'],
+			@$_vd_additions['empty_brackets'],
 		);
 		$vd->do_validate();
 		return $vd->errors;
