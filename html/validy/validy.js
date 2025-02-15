@@ -176,6 +176,7 @@ class Validy {
 
 			// バリデーション実行
 			const result = await this.validation(event.target);
+			if(VALIDY_CRITICAL) return;
 
 			// 表示を反映する対象要素をまとめる（全要素）
 			const targets = [];
@@ -329,7 +330,7 @@ class Validy {
 									// [] の場合は配列として処理
 									this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => element.checked = value.includes(element.value));
 								} else {
-									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値でcheckedしてく）
+									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で checked してく）
 									this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
 										element.checked = this.rawdata[element.name]===element.value;
 									});
@@ -340,7 +341,7 @@ class Validy {
 									// [] の場合は配列として処理
 									this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => element.selected = value.includes(element.value));
 								} else {
-									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値でcheckedしてく）
+									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で selected してく）
 									this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
 										element.selected = this.rawdata[element.name]===element.value;
 									});

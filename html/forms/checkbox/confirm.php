@@ -25,10 +25,6 @@
           <th>好きな色<sup>*</sup> <code>name="colors_B[]"</code></th>
           <td><?= __VALUED('colors_B', '<br>', '・') ?></td>
         </tr>
-        <tr>
-          <th>好きな色<sup>*</sup> <code>name="colors_C[**]"</code></th>
-          <td><?= __VALUED('colors_C', '<br>', '・') ?></td>
-        </tr>
       </table>
       <button formaction="/#checkbox">&laquo; 戻る</button>
       <button>送信する &raquo;</button>

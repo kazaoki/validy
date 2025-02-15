@@ -143,7 +143,7 @@
         }">&raquo; リセット</a>
       </small>
       <table class="bordered">
-        <tr>
+        <tr data-vd-state="gender">
           <th>性別<sup>*</sup></th>
           <td>
             <label><input type="radio" name="gender" value="男性"<?= __CHECKED('gender', '男性') ?>>男性</label>
@@ -220,6 +220,66 @@
             キーなし添字の場合は、<br>
             <code>__CHECKED('colors_B<span class="red">[]</span>', '赤')</code> ではなく<br>
             <code>__CHECKED('colors_B', '赤')</code> とすると良。オート採番なので。
+          </td>
+        </tr>
+      </table>
+      <button>確認する &raquo;</button>
+    </form>
+  </li>
+
+  <!-- select -->
+  <li>
+    <h2>select</h2>
+    <p>
+      通常の select 選択。
+    </p>
+    <form action="./forms/select/confirm.php" method="post" data-vd="./validy/validy.php?rules=select" id="select">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('select') ?>">
+      <small>
+        <a href onclick="{
+          const form = document.querySelector('form#select');
+          form.querySelector('[name=pref]').value='宮城県';
+          form.querySelector('[name=\'license[]\'] option[value=資格1]').selected=false;
+          form.querySelector('[name=\'license[]\'] option[value=資格2]').selected=false;
+          form.querySelector('[name=\'license[]\'] option[value=資格3]').selected=true;
+          form.querySelector('[name=\'license[]\'] option[value=資格4]').selected=true;
+          form.querySelector('[name=\'license[]\'] option[value=資格5]').selected=true;
+          form.validation();
+          return false;
+        }">&raquo; サンプルセット</a>
+        　
+        <a href onclick="{
+          const form = document.querySelector('form#select');
+          form.querySelectorAll('[name]:not([type=hidden]), option').forEach(element=>element.selected=false);
+          form.validation();
+          return false;
+        }">&raquo; リセット</a>
+      </small>
+      <table class="bordered">
+        <tr data-vd-state="pref">
+          <th>都道府県<sup>*</sup></th>
+          <td>
+            <select name="pref">
+              <option value="">‐</option>
+              <option value="青森県"<?= __SELECTED('pref', '青森県') ?>>青森県</option>
+              <option value="岩手県"<?= __SELECTED('pref', '岩手県') ?>>岩手県</option>
+              <option value="宮城県"<?= __SELECTED('pref', '宮城県') ?>>宮城県</option>
+              <option value="秋田県"<?= __SELECTED('pref', '秋田県') ?>>秋田県</option>
+              <option value="山形県"<?= __SELECTED('pref', '山形県') ?>>山形県</option>
+              <option value="福島県"<?= __SELECTED('pref', '福島県') ?>>福島県</option>
+            </select>
+          </td>
+        </tr>
+        <tr data-vd-state="license">
+          <th>取得免許<sup>*</sup></th>
+          <td>
+            <select name="license[]" multiple size="5">
+              <option value="資格1"<?= __SELECTED('license', '資格1') ?>>資格1</option>
+              <option value="資格2"<?= __SELECTED('license', '資格2') ?>>資格2</option>
+              <option value="資格3"<?= __SELECTED('license', '資格3') ?>>資格3</option>
+              <option value="資格4"<?= __SELECTED('license', '資格4') ?>>資格4</option>
+              <option value="資格5"<?= __SELECTED('license', '資格5') ?>>資格5</option>
+            </select>
           </td>
         </tr>
       </table>
