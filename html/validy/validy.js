@@ -223,7 +223,7 @@ class Validy {
 		if(target.is_validing) return;
 		target.is_validing = true;
 
-		// group があればまとめて hidden で用意
+		// グループがあればまとめておく
 		const groups = {};
 		this.form.querySelectorAll('[data-vd-group]').forEach(element=>{
 			const group_name = element.getAttribute('data-vd-group');
@@ -234,16 +234,20 @@ class Validy {
 				groups[group_name] = [element.name];
 			}
 		});
-		if(Object.keys(groups).length) {
-			let groups_element = this.form.querySelector('[name=_vd_groups]');
-			if(!groups_element) {
-				groups_element = document.createElement('input');
-				groups_element.type = 'hidden';
-				groups_element.name = '_vd_groups';
-				this.form.appendChild(groups_element);
-			}
-			groups_element.value = JSON.stringify(groups);
-		}
+
+		// 要素オプションがあればまとめておく
+		const options = {};
+		this.form.querySelectorAll('[data-vd-options]').forEach(element=>{
+			const name = element.getAttribute('name') || element.getAttribute('data-vd-group');
+			options[name] = JSON.parse(element.getAttribute('data-vd-options'));
+		});
+
+		// 空ブラケットの要素があればまとめておく（'~[]'は配列として扱うため）
+		let empty_brackets = [];
+		this.form.querySelectorAll('[name$="[]"]').forEach(element=>{
+			const no_empty_bracket_name = element.name.replace(/\[\]$/, '');
+			if(!empty_brackets.includes(no_empty_bracket_name)) empty_brackets.push(no_empty_bracket_name);
+		});
 
 		// data-vd-reading がなくなるまで待ち
 		await new Promise(resolve=>{
@@ -256,27 +260,13 @@ class Validy {
 			wait_func();
 		});
 
-		// オプション要素があればまとめて _vd_options にまとめて hidden に用意
-		const options = {};
-		this.form.querySelectorAll('[data-vd-options]').forEach(element=>{
-			const name = element.getAttribute('name') || element.getAttribute('data-vd-group');
-			options[name] = JSON.parse(element.getAttribute('data-vd-options'));
-		});
-		if(Object.keys(options).length) {
-			let options_element = this.form.querySelector('[name=_vd_options]');
-			if(!options_element) {
-				options_element = document.createElement('input');
-				options_element.type = 'hidden';
-				options_element.name = '_vd_options';
-				this.form.appendChild(options_element);
-			}
-			options_element.value = JSON.stringify(options);
-		}
-
 		// 送信データ用意
 		const body = new FormData();
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
+		body.append('groups', JSON.stringify(groups));
+		body.append('options', JSON.stringify(options));
+		body.append('empty_brackets', JSON.stringify(empty_brackets));
 
 		// Hook 'beforeFetch': バリデーション前
 		this.hook_run('beforeFetch', body);
@@ -301,8 +291,6 @@ class Validy {
 			// Hook 'fetched': バリデーション後
 			this.hook_run('fetched', return_data);
 
-			// this.errors = this.restore_array_brackets(return_data.errors);
-			// this.rawdata = this.restore_array_brackets(return_data.rawdata);
 			this.errors = return_data.errors;
 			this.rawdata = return_data.rawdata;
 			this.formdata = JSON.parse(return_data.formdata_json);
@@ -320,7 +308,14 @@ class Validy {
 			// 入力値の反映
 			if(this.changed.length) {
 				this.changed.forEach(name=>{
-					const value = this.formdata[name];
+
+					// 配列要素（name="~[]"）ならば
+					let value;
+					if(empty_brackets.includes(name)) {
+						value = this.formdata[name];
+					} else {
+						value = this.rawdata[name];
+					}
 					const target = this.form.querySelector(`[name="${name}"], [name^="${name}["`);
 					if(target) {
 						switch (target.type) {
@@ -426,6 +421,7 @@ class Validy {
 	// ステートクラス反映
 	update_states(targets) {
 		targets.forEach(name=>{
+			name = name.replace(/\[\]$/, '');
 			this.form.querySelectorAll(`[name="${name}"], [data-vd-group="${name}"], [data-vd-state="${name}"]`).forEach(element=>{
 				if(!this.errors[name]) {
 					if(element.classList.contains(this.states.ng)) element.classList.remove(this.states.ng);

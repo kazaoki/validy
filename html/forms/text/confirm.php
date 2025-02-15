@@ -21,6 +21,13 @@
           <th>お名前<sup>*</sup></th>
           <td><?= __VALUED('onamae') ?></td>
         </tr>
+        <tr>
+          <th>位置<sup>*</sup></th>
+          <td>
+            緯度：<?= __VALUED('position[lat]') ?><br>
+            経度：<?= __VALUED('position[lng]') ?><br>
+          </td>
+        </tr>
       </table>
       <button formaction="/#text">&laquo; 戻る</button>
       <button>送信する &raquo;</button>

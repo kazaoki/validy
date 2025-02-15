@@ -28,10 +28,10 @@ $rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $options)
 	) return '郵便番号を入力してください。';
 };
 
-// 予定 @個別処理
+// 予定
 //   | $value => '09:00']
 //   | $keys  => ['schedules', '1', 'AM']
-$rules['@schedules'] = function(&$value, $keys, &$formdata, &$errors, $options)
+$rules['schedules'] = function(&$value, $keys, &$formdata, &$errors, $options)
 {
 	// １つ目のみ必須チェック
 	if(1===(int)$keys[1]) {

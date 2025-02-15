@@ -56,8 +56,9 @@ else {
 		$original_rawdata = unserialize(serialize($rawdata));
 
 		// 追加情報JSONを戻す
-		if (isset($formdata['_vd_groups'])) $_VD['groups'] = json_decode($formdata['_vd_groups'], true);
-		if (isset($formdata['_vd_options'])) $_VD['options'] = json_decode($formdata['_vd_options'], true);
+		$_VD['groups'] = json_decode($_POST['groups'], true);
+		$_VD['options'] = json_decode($_POST['options'], true);
+		$_VD['empty_brackets'] = json_decode($_POST['empty_brackets'], true);
 
 		// 値の前後トリム除去（全角などの空白文字も対象）
 		array_walk_recursive($formdata, function (&$item) {
@@ -65,7 +66,7 @@ else {
 		});
 
 		// バリデート実行
-		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['groups'], @$_VD['options']);
+		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['groups'], @$_VD['options'], @$_VD['empty_brackets']);
 		$vd->do_validate();
 		$_VD['rawdata'] = $vd->rawdata;
 		$_VD['formdata_json'] = json_encode($vd->formdata);
@@ -75,14 +76,22 @@ else {
 		$_VD['changed'] = [];
 		foreach ($original_rawdata as $key=>$value) {
 			if($value!==@$_VD['rawdata'][$key]) {
-				$_VD['changed'][] = \VD::remove_brackets($key);
+				// $_VD['changed'][] = \VD::remove_brackets($key);
+				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['empty_brackets'])
+					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
+					: $key
+				;
 			}
 		}
 		foreach ($_VD['rawdata'] as $key=>$value) {
 			// if(preg_match('/^_vd_/', $key)) continue;
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				$_VD['changed'][] = \VD::remove_brackets($key);
+				// $_VD['changed'][] = \VD::remove_brackets($key);
+				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['empty_brackets'])
+					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
+					: $key
+				;
 			}
 		}
 		$_VD['changed'] = array_unique($_VD['changed']);
@@ -101,22 +110,24 @@ else {
  */
 class VD
 {
-	public $formdata = [];
-	public $rawdata  = [];
-	public $rules    = [];
-	public $groups   = [];
-	public $options  = [];
-	public $errors   = [];
+	public $formdata       = [];
+	public $rawdata        = [];
+	public $rules          = [];
+	public $groups         = [];
+	public $options        = [];
+	public $empty_brackets = [];
+	public $errors         = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array|null $groups, array|null $options)
+	public function __construct(array $formdata, array $rawdata, array $rules, array|null $groups, array|null $options, array|null $empty_brackets)
 	{
-		$this->formdata  = $formdata;
-		$this->rawdata   = $rawdata;
-		$this->rules     = $rules;
-		$this->groups    = $groups ?: [];
-		$this->options   = $options ?: [];
-		$this->errors    = [];
+		$this->formdata       = $formdata;
+		$this->rawdata        = $rawdata;
+		$this->rules          = $rules;
+		$this->groups         = $groups ?: [];
+		$this->options        = $options ?: [];
+		$this->empty_brackets = $empty_brackets ?: [];
+		$this->errors         = [];
 	}
 
 	// バリデート実行
@@ -126,12 +137,14 @@ class VD
 		foreach ($this->rules as $rulekey=>$func) {
 			$is_processed = false;
 
-			// ルールキー頭に `@` が含まれていたら除去して、個別実行モードにする。
-			$individual_mode = false;
-			if (0===strpos($rulekey, '@')) {
-				$rulekey = str_replace('@', '', $rulekey);
-				$individual_mode = true;
-			}
+			// // ルールキー頭に `@` が含まれていたら除去して、個別実行モードにする。
+			// $individual_mode = false;
+			// if (0===strpos($rulekey, '@')) {
+			// 	$rulekey = str_replace('@', '', $rulekey);
+			// 	$individual_mode = true;
+			// }
+			// empty_brackets情報にルールキーがリストされていれば name="~[]" の要素なので配列として扱う
+			$array_values_mode = in_array($rulekey, $this->empty_brackets);
 
 			// グループ単位の処理
 			{
@@ -139,16 +152,20 @@ class VD
 				$values = [];
 				foreach ($this->groups as $group_name=>$element_names) {
 					// 値用意
-					$value = [];
+					$_value = [];
 					foreach ($element_names as $element_name) {
-						$value[$element_name] = &$this->rawdata[$element_name];
+						$_value[$element_name] = &$this->rawdata[$element_name];
 					}
 					// ルールキーとブラケット無しのグループ名がマッチしたら処理
 					if($rulekey===self::remove_brackets($group_name)) {
-						// 個別実行モードなら個々にバリデーション実行
-						if($individual_mode) {
+						// 配列要素ならデータをまとめていく
+						if($array_values_mode) {
+							$values[] = $_value;
+						}
+						// 配列要素でなければ個々にバリデーション実行
+						else {
 							$error = $func(
-								$value,
+								$_value,
 								preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 								$this->formdata,
 								$this->errors,
@@ -156,10 +173,6 @@ class VD
 							);
 							if(!self::is_empty($error)) $this->errors[$group_name] = $error;
 							$is_processed = true;
-						}
-						// 個別実行モードでなければデータをまとめていく
-						else {
-							$values[] = $value;
 						}
 					}
 				}
@@ -182,8 +195,20 @@ class VD
 
 			// 要素単位の処理（非グループ）
 			{
-				// 個別実行モードなら要素ごとにバリデーション実行
-				if($individual_mode) {
+				// 配列要素なら同名要素まとめてバリデーション実行
+				if($array_values_mode) {
+					$error = $func(
+						$this->formdata[$rulekey],
+						$rulekey,
+						$this->formdata,
+						$this->errors,
+						$this->options
+					);
+					if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
+					$is_processed = true;
+				}
+				// 配列要素モードでなければ要素ごとにバリデーション実行
+				else {
 					foreach ($this->rawdata as $name=>&$value) {
 						if($rulekey===self::remove_brackets($name)) {
 							$error = $func(
@@ -197,18 +222,6 @@ class VD
 							$is_processed = true;
 						}
 					}
-				}
-				// 個別実行モードでなければ同名要素まとめてバリデーション実行
-				else {
-					$error = $func(
-						$this->formdata[$rulekey],
-						$rulekey,
-						$this->formdata,
-						$this->errors,
-						$this->options
-					);
-					if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
-					$is_processed = true;
 				}
 			}
 
@@ -261,8 +274,9 @@ class VD
 			$formdata,
 			$rawdata,
 			$rules,
-			(isset($formdata['_vd_groups']) ? json_decode($formdata['_vd_groups'], true) : []),
-			(isset($formdata['_vd_options']) ? json_decode($formdata['_vd_options'], true) : []),
+			json_decode($_POST['groups'], true),
+			json_decode($_POST['options'], true),
+			json_decode($_POST['empty_brackets'], true),
 		);
 		$vd->do_validate();
 		return $vd->errors;

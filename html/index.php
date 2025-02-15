@@ -180,12 +180,6 @@
           form.querySelectorAll('[name^=colors_B]')[2].checked=true;
           form.querySelectorAll('[name^=colors_B]')[3].checked=true;
           form.querySelectorAll('[name^=colors_B]')[4].checked=true;
-          // C
-          form.querySelectorAll('[name^=colors_C]')[0].checked=true;
-          form.querySelectorAll('[name^=colors_C]')[1].checked=true;
-          form.querySelectorAll('[name^=colors_C]')[2].checked=true;
-          form.querySelectorAll('[name^=colors_C]')[3].checked=true;
-          form.querySelectorAll('[name^=colors_C]')[4].checked=true;
           form.validation();
           return false;
         }">&raquo; サンプルセット</a>
@@ -198,7 +192,7 @@
         }">&raquo; リセット</a>
       </small>
       <table class="bordered">
-        <tr>
+        <tr data-vd-state="colors_A">
           <th>好きな色<sup>*</sup> <code>name="colors_A"</code></th>
           <td>
             <label><input type="checkbox" name="colors_A" value="赤"<?= __CHECKED('colors_A', '赤') ?>>赤</label>
@@ -212,8 +206,8 @@
             name に <code>[]</code> が無いので最後の要素しかPHPに渡らない。
           </td>
         </tr>
-        <tr>
-          <th>好きな色<sup>*</sup> <code>name="colors_B[]"</code></th>
+        <tr data-vd-state="colors_B">
+          <th>好きな色<sup>*</sup> <code>name="colors_B[]"</code><br><i class="withkey">配列キー</i></th>
           <td>
             <label><input type="checkbox" name="colors_B[]" value="赤"<?= __CHECKED('colors_B', '赤') ?>>赤</label>
             <label><input type="checkbox" name="colors_B[]" value="青"<?= __CHECKED('colors_B', '青') ?>>青</label>
