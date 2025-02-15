@@ -203,7 +203,7 @@
             <label><input type="checkbox" name="colors_A" value="未回答"<?= __CHECKED('colors_A', '未回答') ?>>未回答</label>
           </td>
           <td class="note-cell">
-            name に <code>[]</code> が無いので最後の要素しかPHPに渡らない。
+            name に <code>[]</code> が無いので<red>最後の要素しかPHPに渡らない</red>。
           </td>
         </tr>
         <tr data-vd-state="colors_B">
@@ -218,7 +218,7 @@
           </td>
           <td class="note-cell"
             キーなし添字の場合は、<br>
-            <code>__CHECKED('colors_B<span class="red">[]</span>', '赤')</code> ではなく<br>
+            <code>__CHECKED('colors_B<red>[]</red>', '赤')</code> ではなく<br>
             <code>__CHECKED('colors_B', '赤')</code> とすると良。オート採番なので。
           </td>
         </tr>
@@ -280,6 +280,41 @@
               <option value="資格4"<?= __SELECTED('license', '資格4') ?>>資格4</option>
               <option value="資格5"<?= __SELECTED('license', '資格5') ?>>資格5</option>
             </select>
+          </td>
+        </tr>
+      </table>
+      <button>確認する &raquo;</button>
+    </form>
+  </li>
+
+  <!-- textarea -->
+  <li>
+    <h2>textarea</h2>
+    <p>
+      通常の textarea 選択。
+    </p>
+    <form action="./forms/textarea/confirm.php" method="post" data-vd="./validy/validy.php?rules=textarea" id="textarea">
+      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('textarea') ?>">
+      <small>
+        <a href onclick="{
+          const form = document.querySelector('form#textarea');
+          form.querySelector('[name=comment]').value='      　　　　　　　☺️送信テストです。\n万が一受信された際は、お手数ですが破棄をお願いいたします。\ntest1\ntest2\ntest3\nてすと ﾃｽﾄ';
+          form.validation();
+          return false;
+        }">&raquo; サンプルセット</a>
+        　
+        <a href onclick="{
+          const form = document.querySelector('form#textarea');
+          form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.value='');
+          form.validation();
+          return false;
+        }">&raquo; リセット</a>
+      </small>
+      <table class="bordered">
+        <tr data-vd-state="comment">
+          <th>コメント<sup>*</sup></th>
+          <td>
+            <textarea name="comment" rows="10"><?= __VALUED('comment') ?></textarea>
           </td>
         </tr>
       </table>
