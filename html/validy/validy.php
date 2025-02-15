@@ -68,16 +68,24 @@ else {
 		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['groups'], @$_VD['options']);
 		$vd->do_validate();
 		$_VD['rawdata'] = $vd->rawdata;
+		$_VD['formdata_json'] = json_encode($vd->formdata);
 		$_VD['errors'] = $vd->errors;
 
 		// 差分情報を見つける
 		$_VD['changed'] = [];
-		foreach ($_VD['rawdata'] as $key=>$value) {
-			if(preg_match('/^_vd_/', $key)) continue;
-			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				$_VD['changed'][] = $key;
+		foreach ($original_rawdata as $key=>$value) {
+			if($value!==@$_VD['rawdata'][$key]) {
+				$_VD['changed'][] = \VD::remove_brackets($key);
 			}
 		}
+		foreach ($_VD['rawdata'] as $key=>$value) {
+			// if(preg_match('/^_vd_/', $key)) continue;
+			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
+			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
+				$_VD['changed'][] = \VD::remove_brackets($key);
+			}
+		}
+		$_VD['changed'] = array_unique($_VD['changed']);
 	} catch (\Exception $e) {
 		$_VD['fatal'] = 'Validy PHP fatal error: ' . $e->getMessage();
 	}
@@ -206,7 +214,7 @@ class VD
 
 			if($is_processed) continue; // ここまでで処理済みなら次のルールへ
 
-			// ここまできても特に対象のデータが無いようならそのままバリデーション実行
+			// ここまできても特に対象のデータが無いようならそのままバリデーション実行（カスタムルール）
 			{
 				$temp = null;
 				$error = $func(

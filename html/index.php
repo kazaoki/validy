@@ -228,21 +228,6 @@
             <code>__CHECKED('colors_B', '赤')</code> とすると良。オート採番なので。
           </td>
         </tr>
-        <tr>
-          <th>好きな色<sup>*</sup> <code>name="colors_C[**]"</code></th>
-          <td>
-            <label><input type="checkbox" name="colors_C[999]" value="赤"<?= __CHECKED('colors_C[999]', '赤') ?>>赤</label>
-            <label><input type="checkbox" name="colors_C[1000]" value="青"<?= __CHECKED('colors_C[1000]', '青') ?>>青</label>
-            <label><input type="checkbox" name="colors_C[abc]" value="黄"<?= __CHECKED('colors_C[abc]', '黄') ?>>黄</label>
-            <label><input type="checkbox" name="colors_C[def]" value="紫"<?= __CHECKED('colors_C[def]', '紫') ?>>紫</label>
-            <label><input type="checkbox" name="colors_C[5][sub]" value="その他"<?= __CHECKED('colors_C[5][sub]', 'その他') ?>>その他</label>
-            <label><input type="checkbox" name="colors_C[zzz][123]" value="未回答"<?= __CHECKED('colors_C[zzz][123]', '未回答') ?>>未回答</label>
-          </td>
-          <td class="note-cell"
-            キーなし添字の場合は、<br>
-            <code>__CHECKED('colors_C<span class="red">[5][sub]</span>', 'その他')</code> のように全てのキーを指定する。
-          </td>
-        </tr>
       </table>
       <button>確認する &raquo;</button>
     </form>

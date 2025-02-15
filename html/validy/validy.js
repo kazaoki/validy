@@ -301,9 +301,12 @@ class Validy {
 			// Hook 'fetched': バリデーション後
 			this.hook_run('fetched', return_data);
 
-			this.errors = this.restore_array_brackets(return_data.errors);
-			this.rawdata = this.restore_array_brackets(return_data.rawdata);
-			this.changed = this.restore_array_brackets(return_data.changed);
+			// this.errors = this.restore_array_brackets(return_data.errors);
+			// this.rawdata = this.restore_array_brackets(return_data.rawdata);
+			this.errors = return_data.errors;
+			this.rawdata = return_data.rawdata;
+			this.formdata = JSON.parse(return_data.formdata_json);
+			this.changed = return_data.changed;
 
 			// 結果値の検証
 			result = target.name
@@ -317,25 +320,35 @@ class Validy {
 			// 入力値の反映
 			if(this.changed.length) {
 				this.changed.forEach(name=>{
-					const value = this.rawdata[name];
-					let target = this.form.querySelector(`[name="${name}"]`);
-					if(!target) { name = this.remove_brackets(name); target = this.form.querySelector(`[name="${name}"]`) };
-					if(!target) { name = this.remove_brackets(name)+'[]'; target = this.form.querySelector(`[name="${name}"]`) };
-					if (target) {
+					const value = this.formdata[name];
+					const target = this.form.querySelector(`[name="${name}"], [name^="${name}["`);
+					if(target) {
 						switch (target.type) {
 							case 'file':
 								break;
 							case 'radio':
-								this.form.querySelectorAll(`input[name="${name}"]`).forEach(element => element.checked = value===element.value);
+								this.form.querySelectorAll(`[name="${name}"]`).forEach(element => element.checked = value===element.value);
 								break;
 							case 'checkbox':
-								if (Array.isArray(value)) {
-									this.form.querySelectorAll(`input[name="${name}"]`).forEach(element => element.checked = value.includes(element.value));
+								if(target.name.match(/\[\]$/)) {
+									// [] の場合は配列として処理
+									this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => element.checked = value.includes(element.value));
+								} else {
+									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値でcheckedしてく）
+									this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
+										element.checked = this.rawdata[element.name]===element.value;
+									});
 								}
 								break;
 							case 'select-multiple':
-								if (Array.isArray(value)) {
-									this.form.querySelectorAll(`select[name="${name}"] option`).forEach(element => element.selected = value.includes(element.value));
+								if(target.name.match(/\[\]$/)) {
+									// [] の場合は配列として処理
+									this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => element.selected = value.includes(element.value));
+								} else {
+									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値でcheckedしてく）
+									this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
+										element.selected = this.rawdata[element.name]===element.value;
+									});
 								}
 								break;
 							default:
@@ -354,7 +367,7 @@ class Validy {
 
 		} catch(error) {
 			// Hook 'error': バリデーションエラー
-			this.hook_run('error', this.formdata, aerror);
+			this.hook_run('error', this.formdata, error);
 			console.warn(error);
 			VALIDY_CRITICAL = true;
 		} finally {
@@ -372,10 +385,27 @@ class Validy {
 
 		// エラー表示の反映
 		targets.forEach(name=>{
-			this.errors[name]
-				? show_error(name, this.errors[name])
-				: clear_errors(name)
-			;
+			const name_empty_bracket = this.remove_brackets(name)+'[]';
+			const name_no_bracket = this.remove_brackets(name);
+			let done = false;
+			// name そのまま（例：data[XXX][999]
+			if(this.errors[name]) {
+				show_error(name, this.errors[name])
+				done = true;
+			}
+			if(done) return;
+			// name 空ブラケットに（例：data[]
+			if(this.errors[name_empty_bracket]) {
+				show_error(name, this.errors[name_empty_bracket])
+				done = true;
+			}
+			if(done) return;
+			// name ブラケット外し（例：data
+			if(this.errors[name_no_bracket]) {
+				show_error(name, this.errors[name_no_bracket])
+				done = true;
+			}
+			if(!done) clear_errors(name);
 		});
 
 		// 最初のエラー要素までスクロール（但し全体submitのときのみ）
