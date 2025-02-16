@@ -52,9 +52,9 @@ else {
 
 		// 受信データのデコード
 		parse_str(@$_POST['encoded_formdata'], $formdata);
-		$_vd_additions = $formdata['_vd_additions'] ? json_decode($formdata['_vd_additions'], true) : null;
+		$_VD['additions'] = $formdata['_vd_additions'] ? json_decode($formdata['_vd_additions'], true) : null;
 		unset($formdata['_vd_additions']);
-		$_VD = array_merge($_VD, $_vd_additions);
+		// $_VD = array_merge($_VD, $_vd_additions);
 
 		// $formdataと$rawdataとのリファレンス連結
 		\VD::flatten_with_reference($formdata, $rawdata);
@@ -66,7 +66,7 @@ else {
 		});
 
 		// バリデート実行
-		$vd = new \VD($formdata, $rawdata, $rules, @$_VD['groups'], @$_VD['options'], @$_VD['empty_brackets']);
+		$vd = new \VD($formdata, $rawdata, $rules, $_VD['additions']);
 		$vd->do_validate();
 		$_VD['rawdata'] = $vd->rawdata;
 		$_VD['formdata_json'] = json_encode($vd->formdata);
@@ -77,7 +77,7 @@ else {
 		foreach ($original_rawdata as $key=>$value) {
 			if($value!==@$_VD['rawdata'][$key]) {
 				// $_VD['changed'][] = \VD::remove_brackets($key);
-				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['empty_brackets'])
+				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
 				;
@@ -86,7 +86,7 @@ else {
 		foreach ($_VD['rawdata'] as $key=>$value) {
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['empty_brackets'])
+				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
 				;
@@ -112,37 +112,49 @@ class VD
 	public $rawdata        = [];
 	public $rules          = [];
 	public $groups         = [];
-	public $options        = [];
 	public $empty_brackets = [];
+	public $files          = [];
 	public $errors         = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array|null $groups, array|null $options, array|null $empty_brackets)
+	public function __construct(array $formdata, array $rawdata, array $rules, array|null $additions)
 	{
 		$this->formdata       = $formdata;
 		$this->rawdata        = $rawdata;
 		$this->rules          = $rules;
-		$this->groups         = $groups ?: [];
-		$this->options        = $options ?: [];
-		$this->empty_brackets = $empty_brackets ?: [];
+		$this->groups         = @$additions['groups'] ?: [];
+		$this->empty_brackets = @$additions['empty_brackets'] ?: [];
+		$this->files          = @$additions['files'] ?: [];
 		$this->errors         = [];
 	}
 
 	// バリデート実行
 	public function do_validate()
 	{
+		// 追加情報まとめ
+		$additions = [
+			'groups'         => &$this->groups,
+			'empty_brackets' => &$this->empty_brackets,
+			'files'          => &$this->files,
+		];
+
 		// ルール定義を回す
 		foreach ($this->rules as $rulekey=>$func) {
 			$is_processed = false;
 
-			// // ルールキー頭に `@` が含まれていたら除去して、個別実行モードにする。
-			// $individual_mode = false;
-			// if (0===strpos($rulekey, '@')) {
-			// 	$rulekey = str_replace('@', '', $rulekey);
-			// 	$individual_mode = true;
-			// }
 			// empty_brackets情報にルールキーがリストされていれば name="~[]" の要素なので配列として扱う
 			$array_values_mode = in_array($rulekey, $this->empty_brackets);
+
+			// $valueをセットする際に調整する関数（ファイル等であればそのデータをセットする）
+			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$additions) use($func) {
+
+				
+				// TODO: ファイルデーたを$valueにセットする処理を追加
+
+				
+
+				return $func($value, $keys, $formdata, $errors, $additions);
+			};
 
 			// グループ単位の処理
 			{
@@ -162,12 +174,12 @@ class VD
 						}
 						// 配列要素でなければ個々にバリデーション実行
 						else {
-							$error = $func(
+							$error = $adujst_func(
 								$_value,
 								preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 								$this->formdata,
 								$this->errors,
-								$this->options
+								$additions
 							);
 							if(!self::is_empty($error)) $this->errors[$group_name] = $error;
 							$is_processed = true;
@@ -177,12 +189,12 @@ class VD
 				// まとめたデータがあればバリデーション実行
 				if($count=count($values)){
 					if(1===$count) $values = $values[0]; // 1つなら配列にしない
-					$error = $func(
+					$error = $adujst_func(
 						$values,
 						preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 						$this->formdata,
 						$this->errors,
-						$this->options
+						$additions
 					);
 					if(!self::is_empty($error)) $this->errors[$group_name] = $error;
 					$is_processed = true;
@@ -195,12 +207,12 @@ class VD
 			{
 				// 配列要素なら同名要素まとめてバリデーション実行
 				if($array_values_mode) {
-					$error = $func(
+					$error = $adujst_func(
 						$this->formdata[$rulekey],
 						$rulekey,
 						$this->formdata,
 						$this->errors,
-						$this->options
+						$additions
 					);
 					if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
 					$is_processed = true;
@@ -209,12 +221,12 @@ class VD
 				else {
 					foreach ($this->rawdata as $name=>&$value) {
 						if($rulekey===self::remove_brackets($name)) {
-							$error = $func(
+							$error = $adujst_func(
 								$value,
 								preg_split("/\[(.*?)\]/", $name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 								$this->formdata,
 								$this->errors,
-								$this->options
+								$additions
 							);
 							if(!self::is_empty($error)) $this->errors[$name] = $error;
 							$is_processed = true;
@@ -228,12 +240,12 @@ class VD
 			// ここまできても特に対象のデータが無いようならそのままバリデーション実行（カスタムルール）
 			{
 				$temp = null;
-				$error = $func(
+				$error = $adujst_func(
 					$temp,
 					[$rulekey],
 					$this->formdata,
 					$this->errors,
-					$this->options
+					$additions
 				);
 				if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
 			}
@@ -273,9 +285,7 @@ class VD
 			$formdata,
 			$rawdata,
 			$rules,
-			@$_vd_additions['groups'],
-			@$_vd_additions['options'],
-			@$_vd_additions['empty_brackets'],
+			$_vd_additions
 		);
 		$vd->do_validate();
 		return $vd->errors;

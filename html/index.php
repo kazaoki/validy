@@ -335,7 +335,7 @@
         <tr>
           <th>添付ファイル１（単数）<sup>*</sup></th>
           <td>
-            <input name="file" type="file">
+            <input name="file1" type="file">
           </td>
           <td class="note">file</td>
         </tr>

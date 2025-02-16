@@ -3,7 +3,7 @@
 global $rules;
 
 // お名前
-$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $options)
+$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);
@@ -12,7 +12,7 @@ $rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $options)
 };
 
 // 緯度経度（[lat][lng]）
-$rules['position'] = function(&$value, $keys, &$formdata, &$errors, $options)
+$rules['position'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);

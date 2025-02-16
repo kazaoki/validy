@@ -77,11 +77,14 @@ class Validy {
 			}
 		});
 
-		// ファイル要素の場合、付加情報を data-vd-options 属性に自動セットするように
+		// ファイル要素の場合、付加情報を data-vd-filedata 属性に自動セットするように
 		this.form.querySelectorAll('[type=file]').forEach(element=>{
+
+			element.hasAttribute('data-vd-filedata') || element.setAttribute('data-vd-filedata', '{}');
+
 			element.addEventListener('change', event=>{
-				const options = JSON.parse(element.getAttribute('data-vd-options')||'{}');
-				options.files = [];
+				const filedata = JSON.parse(element.getAttribute('data-vd-filedata')||'{}');
+				filedata.files = [];
 				let completed = 0;
 				Array.from(element.files).forEach(file=>{
 					element.setAttribute('data-vd-reading', '');
@@ -107,14 +110,14 @@ class Validy {
 					} else {
 						completed ++;
 					}
-					options.files.push(fileinfo);
+					filedata.files.push(fileinfo);
 				});
 				const wait_func = ()=>{
 					if(completed!==element.files.length) return setTimeout(()=>{
 						wait_func();
 					},VALIDY_WAIT_INTERVAL);
 					element.removeAttribute('data-vd-reading');
-					element.setAttribute('data-vd-options', JSON.stringify(options));
+					element.setAttribute('data-vd-filedata', JSON.stringify(filedata));
 				};
 				wait_func();
 			});
@@ -124,7 +127,15 @@ class Validy {
 		if('no'!==this.partial) {
 			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
 				element.addEventListener(
-					(('SELECT'===element.tagName || ['checkbox', 'radio'].includes(element.type)) ? 'change' : 'blur'), // 選択系は change で発火、それ以外は blur で発火
+					(
+						(
+							'file'===element.type ||
+							'SELECT'===element.tagName ||
+							['checkbox', 'radio'].includes(element.type)
+						)
+							? 'change' // 選択系は change で発火
+							: 'blur'   // それ以外は blur で発火
+						),
 					event=>{
 						const group_name = this.grouped_at(event.target);
 						setTimeout(async ()=>{
@@ -224,6 +235,17 @@ class Validy {
 		if(target.is_validing) return;
 		target.is_validing = true;
 
+		// data-vd-reading がなくなるまで待ち
+		await new Promise(resolve=>{
+			const wait_func = ()=>{
+				if(this.form.querySelector('[data-vd-reading]')) return setTimeout(()=>{
+					wait_func();
+				},VALIDY_WAIT_INTERVAL);
+				resolve();
+			};
+			wait_func();
+		});
+
 		// グループがあればまとめておく
 		const groups = {};
 		this.form.querySelectorAll('[data-vd-group]').forEach(element=>{
@@ -236,19 +258,26 @@ class Validy {
 			}
 		});
 
-		// 要素オプションがあればまとめておく
-		const options = {};
-		this.form.querySelectorAll('[data-vd-options]').forEach(element=>{
-			const name = element.getAttribute('name') || element.getAttribute('data-vd-group');
-			options[name] = JSON.parse(element.getAttribute('data-vd-options'));
-		});
-
 		// 空ブラケットの要素があればまとめておく（'~[]'は配列として扱うため）
 		let empty_brackets = [];
 		this.form.querySelectorAll('[name$="[]"]').forEach(element=>{
 			const no_empty_bracket_name = element.name.replace(/\[\]$/, '');
 			if(!empty_brackets.includes(no_empty_bracket_name)) empty_brackets.push(no_empty_bracket_name);
 		});
+
+		// ファイル要素があればまとめておく
+		// let files = Array.from(this.form.querySelectorAll('[type=file][name]')).map(element=>element.name);
+		let files = [];
+		this.form.querySelectorAll('[data-vd-filedata]').forEach(element=>{
+			files[element.name] = JSON.parse(element.getAttribute('data-vd-filedata'));
+		});
+
+		// // 要素オプションがあればまとめておく
+		// const options = {};
+		// this.form.querySelectorAll('[data-vd-options]').forEach(element=>{
+		// 	const name = element.getAttribute('name') || element.getAttribute('data-vd-group');
+		// 	options[name] = JSON.parse(element.getAttribute('data-vd-options'));
+		// });
 
 		// まとめたデータは hidden にセットしておく（確認画面とか通っても維持するよう）
 		let vd_additions = this.form.querySelector('[name="_vd_additions"]');
@@ -258,26 +287,13 @@ class Validy {
 			vd_additions.name = '_vd_additions';
 			this.form.appendChild(vd_additions);
 		}
-		vd_additions.value = JSON.stringify({ groups, options, empty_brackets });
+		vd_additions.value = JSON.stringify({ groups, empty_brackets, files});
 
-		// data-vd-reading がなくなるまで待ち
-		await new Promise(resolve=>{
-			const wait_func = ()=>{
-				if(this.form.querySelector('[data-vd-reading]')) return setTimeout(()=>{
-					wait_func();
-				},VALIDY_WAIT_INTERVAL);
-				resolve();
-			};
-			wait_func();
-		});
 
 		// 送信データ用意
 		const body = new FormData();
 		body.append('mode', 'ajax-validate');
 		body.append('encoded_formdata', this.encoded_formdata());
-		// body.append('groups', JSON.stringify(groups));
-		// body.append('options', JSON.stringify(options));
-		// body.append('empty_brackets', JSON.stringify(empty_brackets));
 
 		// Hook 'beforeFetch': バリデーション前
 		this.hook_run('beforeFetch', body);
