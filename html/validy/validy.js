@@ -267,9 +267,9 @@ class Validy {
 
 		// ファイル要素があればまとめておく
 		// let files = Array.from(this.form.querySelectorAll('[type=file][name]')).map(element=>element.name);
-		let files = [];
+		let files = {};
 		this.form.querySelectorAll('[data-vd-filedata]').forEach(element=>{
-			files[element.name] = JSON.parse(element.getAttribute('data-vd-filedata'));
+			files[element.name.replace(/\[\]$/, '')] = JSON.parse(element.getAttribute('data-vd-filedata'));
 		});
 
 		// // 要素オプションがあればまとめておく

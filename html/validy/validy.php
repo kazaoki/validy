@@ -146,13 +146,17 @@ class VD
 			$array_values_mode = in_array($rulekey, $this->empty_brackets);
 
 			// $valueをセットする際に調整する関数（ファイル等であればそのデータをセットする）
-			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$additions) use($func) {
+			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$additions) use($rulekey, $func, $array_values_mode) {
 
-				
-				// TODO: ファイルデーたを$valueにセットする処理を追加
+				// ファイル要素の場合、data-vd-filedata にセットされた情報をもとに $value にセットする
+				if(@$additions['files'][$rulekey]) {
+					$value = $array_values_mode
+						? @$additions['files'][$rulekey]['files']
+						: @$additions['files'][$rulekey]['files'][0]
+					;
+				}
 
-				
-
+				// ルール定義実行
 				return $func($value, $keys, $formdata, $errors, $additions);
 			};
 
