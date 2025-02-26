@@ -40,7 +40,7 @@
         <a href onclick="{
           const form = document.querySelector('form#sample');
           form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.value='');
-          form.validation();
+          form.reset();
           return false;
         }">&raquo; リセット</a>
       </small>
@@ -78,9 +78,6 @@
   <!-- text -->
   <li>
     <h2>text</h2>
-    <p>
-      通常の text 入力。
-    </p>
     <form action="./forms/text/confirm.php" method="post" id="text" data-vd="./validy/validy.php?rules=text">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('text') ?>">
       <small>
@@ -96,7 +93,7 @@
         <a href onclick="{
           const form = document.querySelector('form#text');
           form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.value='');
-          form.validation();
+          form.reset();
           return false;
         }">&raquo; リセット</a>
       </small>
@@ -122,9 +119,6 @@
   <!-- radio -->
   <li>
     <h2>radio</h2>
-    <p>
-      通常の radio 入力。
-    </p>
     <form action="./forms/radio/confirm.php" method="post" id="radio" data-vd="./validy/validy.php?rules=radio">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('radio') ?>">
       <small>
@@ -138,7 +132,7 @@
         <a href onclick="{
           const form = document.querySelector('form#radio');
           form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.checked=false);
-          form.validation();
+          form.reset();
           return false;
         }">&raquo; リセット</a>
       </small>
@@ -160,9 +154,6 @@
   <!-- checkbox -->
   <li>
     <h2>checkbox</h2>
-    <p>
-      通常の checkbox 選択。
-    </p>
     <form action="./forms/checkbox/confirm.php" method="post" data-vd="./validy/validy.php?rules=checkbox" id="checkbox">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('checkbox') ?>">
       <small>
@@ -187,7 +178,7 @@
         <a href onclick="{
           const form = document.querySelector('form#checkbox');
           form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.checked=false);
-          form.validation();
+          form.reset();
           return false;
         }">&raquo; リセット</a>
       </small>
@@ -230,9 +221,6 @@
   <!-- select -->
   <li>
     <h2>select</h2>
-    <p>
-      通常の select 選択。
-    </p>
     <form action="./forms/select/confirm.php" method="post" data-vd="./validy/validy.php?rules=select" id="select">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('select') ?>">
       <small>
@@ -251,7 +239,7 @@
         <a href onclick="{
           const form = document.querySelector('form#select');
           form.querySelectorAll('[name]:not([type=hidden]), option').forEach(element=>element.selected=false);
-          form.validation();
+          form.reset();
           return false;
         }">&raquo; リセット</a>
       </small>
@@ -292,9 +280,6 @@
   <!-- textarea -->
   <li>
     <h2>textarea</h2>
-    <p>
-      通常の textarea 選択。
-    </p>
     <form action="./forms/textarea/confirm.php" method="post" data-vd="./validy/validy.php?rules=textarea" id="textarea">
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('textarea') ?>">
       <small>
@@ -308,7 +293,7 @@
         <a href onclick="{
           const form = document.querySelector('form#textarea');
           form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>element.value='');
-          form.validation();
+          form.reset();
           return false;
         }">&raquo; リセット</a>
       </small>
@@ -330,19 +315,29 @@
     <form action="./forms/upload/confirm.php" method="post" id="upload"
       data-vd="./validy/validy.php?rules=upload"
     >
-      <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('upload') ?>">
+    <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('upload') ?>">
+    <?= __HIDDENS([
+      'file1_temp'  => $formdata['file1_temp'],
+      'files2_temp' => $formdata['files2_temp'],
+    ]) ?>
       <table class="bordered">
         <tr>
           <th>添付ファイル１（単数）<sup>*</sup></th>
           <td>
             <input name="file1" type="file">
+            <?php if(!VD::is_empty($formdata['file1_temp'])) { ?>
+              <div><small>（一時アップ名：<?= $formdata['file1_temp'] ?>）</small></div>
+            <?php } ?>
           </td>
           <td class="note">file</td>
         </tr>
         <tr>
-          <th>添付ファイル２（複数）<sup>*</sup></th>
+          <th>添付ファイル２（複数）<sup>*</sup><br><i class="withkey">配列キー</i></th>
           <td>
             <input name="files2[]" type="file" multiple>
+            <?php if(!VD::is_empty($formdata['file1_temp'])) { ?>
+              <div><small>（一時アップ名：<?= implode('、', $formdata['files2_temp']) ?>）</small></div>
+            <?php } ?>
           </td>
           <td class="note">file multiple</td>
         </tr>

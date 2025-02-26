@@ -149,7 +149,7 @@ class VD
 			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$additions) use($rulekey, $func, $array_values_mode) {
 
 				// ファイル要素の場合、data-vd-filedata にセットされた情報をもとに $value にセットする
-				if(@$additions['files'][$rulekey]) {
+				if(isset($additions['files'][$rulekey])) {
 					$value = $array_values_mode
 						? @$additions['files'][$rulekey]['files']
 						: @$additions['files'][$rulekey]['files'][0]
@@ -391,29 +391,34 @@ class VD
 	// TODO: 検証中..
 	public static function hiddens(array $data=null, string $prefix = ''): string
 	{
-		global $rawdata;
-		if(!isset($data)) $data = $rawdata;
 
+		// フォームデータ更新
+		global $formdata;
+		global $rawdata;
+		\VD::flatten_with_reference($formdata, $rawdata);
+
+		// 再帰しながらデータ展開
+		if(!isset($data)) $data = $rawdata;
 		$html = '';
-		foreach ($data as $key => $value) {
-			// 明示的な数値キー（例: user[10]）はそのまま使用する
-			if ($prefix !== '' && is_int($key)) {
-				$name = "{$prefix}[{$key}]"; // そのままのキーを使う
-			} else {
-				$name = $prefix ? "{$prefix}[{$key}]" : $key;
+		$_recursive = function($data, $prefix) use(&$html, &$_recursive) {
+			foreach ($data as $key => $value) {
+				// 数値インデックスなら [] を使う
+				$isNumeric = is_int($key);
+				$name = $prefix
+					? ($isNumeric ? "{$prefix}[]" : "{$prefix}[{$key}]")
+					: $key;
+				if (is_array($value)) {
+					$_recursive($value, $name);
+				} else {
+					$html .= sprintf(
+						'<input type="hidden" name="%s" value="%s">' . "\n",
+						htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
+						htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
+					);
+				}
 			}
-	
-			if (is_array($value)) {
-				$html .= self::hiddens($value, $name);
-			} else {
-				$html .= sprintf(
-					'<input type="hidden" name="%s" value="%s">' . "\n",
-					htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
-					htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
-				);
-			}
-		}
-	
+		};
+		$_recursive($data, $prefix);
 		return $html;
 	}
 

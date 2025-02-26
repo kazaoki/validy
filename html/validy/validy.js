@@ -79,10 +79,8 @@ class Validy {
 
 		// ファイル要素の場合、付加情報を data-vd-filedata 属性に自動セットするように
 		this.form.querySelectorAll('[type=file]').forEach(element=>{
-
 			element.hasAttribute('data-vd-filedata') || element.setAttribute('data-vd-filedata', '{}');
-
-			element.addEventListener('change', event=>{
+			element.addEventListener('input', event=>{
 				const filedata = JSON.parse(element.getAttribute('data-vd-filedata')||'{}');
 				filedata.files = [];
 				let completed = 0;
@@ -226,6 +224,15 @@ class Validy {
 			event.no_submit = true;
 			this.form.dispatchEvent(event);
 		};
+
+		// フォームの reset() メソッドを書き換え、完全リセットに。
+		// 例）document.querySelector('#form').reset();
+		this.form.addEventListener('reset', event=>{
+			event.preventDefault();
+			event.stopPropagation();
+			this.state_clear();
+			document.querySelectorAll('[data-vd-error]').forEach(element=>element.innerHTML='');
+		});
 	}
 
 	// バリデーション実行
@@ -266,18 +273,10 @@ class Validy {
 		});
 
 		// ファイル要素があればまとめておく
-		// let files = Array.from(this.form.querySelectorAll('[type=file][name]')).map(element=>element.name);
 		let files = {};
 		this.form.querySelectorAll('[data-vd-filedata]').forEach(element=>{
 			files[element.name.replace(/\[\]$/, '')] = JSON.parse(element.getAttribute('data-vd-filedata'));
 		});
-
-		// // 要素オプションがあればまとめておく
-		// const options = {};
-		// this.form.querySelectorAll('[data-vd-options]').forEach(element=>{
-		// 	const name = element.getAttribute('name') || element.getAttribute('data-vd-group');
-		// 	options[name] = JSON.parse(element.getAttribute('data-vd-options'));
-		// });
 
 		// まとめたデータは hidden にセットしておく（確認画面とか通っても維持するよう）
 		let vd_additions = this.form.querySelector('[name="_vd_additions"]');
@@ -288,7 +287,6 @@ class Validy {
 			this.form.appendChild(vd_additions);
 		}
 		vd_additions.value = JSON.stringify({ groups, empty_brackets, files});
-
 
 		// 送信データ用意
 		const body = new FormData();
@@ -449,7 +447,14 @@ class Validy {
 	update_states(targets) {
 		targets.forEach(name=>{
 			name = name.replace(/\[\]$/, '');
-			this.form.querySelectorAll(`[name="${name}"], [data-vd-group="${name}"], [data-vd-state="${name}"]`).forEach(element=>{
+			this.form.querySelectorAll(`
+				[name="${name}"],
+				[name="${name}[]"],
+				[data-vd-group="${name}"],
+				[data-vd-group="${name}[]"],
+				[data-vd-state="${name}"],
+				[data-vd-state="${name}[]"]
+			`).forEach(element=>{
 				if(!this.errors[name]) {
 					if(element.classList.contains(this.states.ng)) element.classList.remove(this.states.ng);
 					element.classList.add(this.states.ok);
