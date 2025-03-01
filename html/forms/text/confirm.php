@@ -28,6 +28,23 @@
             経度：<?= __VALUED('position[lng]') ?><br>
           </td>
         </tr>
+        <tr>
+          <th>追加メール先</th>
+          <td>
+            <!--
+              追加1：<?= __VALUED('mail[0]') ?><br>
+              追加2：<?= __VALUED('mail[1]') ?><br>
+              追加3：<?= __VALUED('mail[2]') ?><br>
+            -->
+            <?= __VALUED('mail', '<br>', '・') ?><br>
+            </td>
+        </tr>
+        <tr>
+          <th>追加メール先B</th>
+          <td>
+            <?= __VALUED('mailB', '<br>', '・') ?><br>
+            </td>
+        </tr>
       </table>
       <button formaction="/#text">&laquo; 戻る</button>
       <button>送信する &raquo;</button>

@@ -77,7 +77,8 @@ else {
 		foreach ($original_rawdata as $key=>$value) {
 			if($value!==@$_VD['rawdata'][$key]) {
 				// $_VD['changed'][] = \VD::remove_brackets($key);
-				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
+				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
+				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
 				;
@@ -86,7 +87,8 @@ else {
 		foreach ($_VD['rawdata'] as $key=>$value) {
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				$_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
+				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
+				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
 				;
@@ -112,7 +114,7 @@ class VD
 	public $rawdata        = [];
 	public $rules          = [];
 	public $groups         = [];
-	public $empty_brackets = [];
+	// public $empty_brackets = [];
 	public $files          = [];
 	public $errors         = [];
 
@@ -123,7 +125,7 @@ class VD
 		$this->rawdata        = $rawdata;
 		$this->rules          = $rules;
 		$this->groups         = @$additions['groups'] ?: [];
-		$this->empty_brackets = @$additions['empty_brackets'] ?: [];
+		// $this->empty_brackets = @$additions['empty_brackets'] ?: [];
 		$this->files          = @$additions['files'] ?: [];
 		$this->errors         = [];
 	}
@@ -134,7 +136,7 @@ class VD
 		// 追加情報まとめ
 		$additions = [
 			'groups'         => &$this->groups,
-			'empty_brackets' => &$this->empty_brackets,
+			// 'empty_brackets' => &$this->empty_brackets,
 			'files'          => &$this->files,
 		];
 
@@ -143,7 +145,10 @@ class VD
 			$is_processed = false;
 
 			// empty_brackets情報にルールキーがリストされていれば name="~[]" の要素なので配列として扱う
-			$array_values_mode = in_array($rulekey, $this->empty_brackets);
+			// $array_values_mode = in_array($rulekey, $this->empty_brackets);
+			// ルールキーの末尾が`[]`なら配列として扱う
+			$array_values_mode = !!preg_match('/\[\]$/', $rulekey);
+			if($array_values_mode) $rulekey = preg_replace('/\[\]$/', '', $rulekey);
 
 			// $valueをセットする際に調整する関数（ファイル等であればそのデータをセットする）
 			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$additions) use($rulekey, $func, $array_values_mode) {
@@ -292,6 +297,7 @@ class VD
 			$_vd_additions
 		);
 		$vd->do_validate();
+		$_POST = array_merge($_POST, $rawdata);
 		return $vd->errors;
 	}
 

@@ -265,12 +265,12 @@ class Validy {
 			}
 		});
 
-		// 空ブラケットの要素があればまとめておく（'~[]'は配列として扱うため）
-		let empty_brackets = [];
-		this.form.querySelectorAll('[name$="[]"]').forEach(element=>{
-			const no_empty_bracket_name = element.name.replace(/\[\]$/, '');
-			if(!empty_brackets.includes(no_empty_bracket_name)) empty_brackets.push(no_empty_bracket_name);
-		});
+		// // 空ブラケットの要素があればまとめておく（'~[]'は配列として扱うため）
+		// let empty_brackets = [];
+		// this.form.querySelectorAll('[name$="[]"]').forEach(element=>{
+		// 	const no_empty_bracket_name = element.name.replace(/\[\]$/, '');
+		// 	if(!empty_brackets.includes(no_empty_bracket_name)) empty_brackets.push(no_empty_bracket_name);
+		// });
 
 		// ファイル要素があればまとめておく
 		let files = {};
@@ -286,7 +286,8 @@ class Validy {
 			vd_additions.name = '_vd_additions';
 			this.form.appendChild(vd_additions);
 		}
-		vd_additions.value = JSON.stringify({ groups, empty_brackets, files});
+		// vd_additions.value = JSON.stringify({ groups, empty_brackets, files});
+		vd_additions.value = JSON.stringify({ groups, files});
 
 		// 送信データ用意
 		const body = new FormData();
@@ -331,51 +332,107 @@ class Validy {
 			this.hook_run('beforeUpdate', return_data);
 
 			// 入力値の反映
-			if(this.changed.length) {
-				this.changed.forEach(name=>{
+			if(Object.keys(this.changed).length) {
+				Object.values(this.changed).forEach(name=>{
 
-					// 配列要素（name="~[]"）ならば
-					let value;
-					if(empty_brackets.includes(name)) {
-						value = this.formdata[name];
-					} else {
-						value = this.rawdata[name];
+					const targets = [];
+					if(Object.keys(this.rawdata).find(key=>key===name || key.startsWith(name+'['))) {
+						// name または name+'[' から始まるキーが this.rawdataにあればそのキーをそのまま name とした該当の要素を対象に更新
+						this.form.querySelectorAll(`[name="${name}"], [name^="${name}["`).forEach(element=>{
+							targets.push(element);
+						});
 					}
-					const target = this.form.querySelector(`[name="${name}"], [name^="${name}["`);
-					if(target) {
-						switch (target.type) {
-							case 'file':
-								break;
-							case 'radio':
-								this.form.querySelectorAll(`[name="${name}"]`).forEach(element => element.checked = value===element.value);
-								break;
-							case 'checkbox':
-								if(target.name.match(/\[\]$/)) {
-									// [] の場合は配列として処理
-									this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => element.checked = value.includes(element.value));
-								} else {
-									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で checked してく）
-									this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
-										element.checked = this.rawdata[element.name]===element.value;
-									});
-								}
-								break;
-							case 'select-multiple':
-								if(target.name.match(/\[\]$/)) {
-									// [] の場合は配列として処理
-									this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => element.selected = value.includes(element.value));
-								} else {
-									// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で selected してく）
-									this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
-										element.selected = this.rawdata[element.name]===element.value;
-									});
-								}
-								break;
-							default:
-								target.value = value;
-						}
-						target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
+
+					{
+						// その他要素は value セットするのみ
+						targets.forEach((target, index)=>{
+							// rawdataにあればそれを利用
+							if(target.name in this.rawdata) {
+								target.value = this.rawdata[target.name];
+							}
+							// [] で終わるキーがあればそれを利用
+							else if(target.name.match(/\[\]$/)) {
+								target.value = this.formdata[name][index];
+							}
+						});
+						
+						
+						// if(is_empty_bracket) {
+						// 	// [] の場合は配列として処理（[0]～割り当てる）
+						// 	this.form.querySelectorAll(`[name="${name}[]"]`).forEach((element, index) => {
+						// 		element.value = values[index]
+						// 	});
+						// } else {
+						// 	// [] でない場合は単一値として処理
+						// 	target.value = value
+						// }
 					}
+					
+					
+					// if(name in this.rawdata) {
+					// 	;
+					// }
+					// // name+'[' から始まるデータが this.rawdataにあるか
+					// else if(Object.keys(this.rawdata).find(key=>key.startsWith(name+'['))) {
+					// 	;
+					// }
+					
+					// const target = this.form.querySelector(`[name="${name}"], [name^="${name}["`);
+					// if(target) {
+
+					// 	const is_empty_bracket = !!target.name.match(/\[\]$/);
+					// 	const value = this.rawdata[name];
+					// 	const values = this.formdata[name];
+
+					// 	// 要素のタイプによって処理を切り分け
+					// 	switch (target.type) {
+					// 		case 'file':
+					// 			break;
+					// 		case 'radio':
+					// 			this.form.querySelectorAll(`[name="${name}"]`).forEach(element => {
+					// 				element.checked = value===element.value;
+					// 			});
+					// 			break;
+					// 		case 'checkbox':
+					// 			if(is_empty_bracket) {
+					// 				// [] の場合は配列として処理
+					// 				this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => {
+					// 					element.checked = values.includes(element.value);
+					// 				});
+					// 			} else {
+					// 				// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で checked してく）
+					// 				this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
+					// 					element.checked = this.rawdata[element.name]===element.value;
+					// 				});
+					// 			}
+					// 			break;
+					// 		case 'select-multiple':
+					// 			if(is_empty_bracket) {
+					// 				// [] の場合は配列として処理
+					// 				this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => {
+					// 					element.selected = values.includes(element.value);
+					// 				});
+					// 			} else {
+					// 				// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で selected してく）
+					// 				this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
+					// 					element.selected = this.rawdata[element.name]===element.value;
+					// 				});
+					// 			}
+					// 			break;
+					// 		default:
+					// 			// その他要素は value セットするのみ
+					// 			if(is_empty_bracket) {
+					// 				// [] の場合は配列として処理（[0]～割り当てる）
+					// 				this.form.querySelectorAll(`[name="${name}[]"]`).forEach((element, index) => {
+					// 					element.value = values[index]
+					// 				});
+					// 			} else {
+					// 				// [] でない場合は単一値として処理
+					// 				target.value = value
+					// 			}
+					// 		}
+					// 	target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
+					// }
 				});
 			}
 
