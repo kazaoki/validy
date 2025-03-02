@@ -3,7 +3,7 @@
 global $rules;
 
 // お名前
-$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);
@@ -12,7 +12,7 @@ $rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 };
 
 // 緯度経度（[lat][lng]）
-$rules['position'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['position'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);
@@ -22,7 +22,7 @@ $rules['position'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 };
 
 // 追加メール先（[1][2][3]）※配列受けルール
-$rules['mail[]'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['mail[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	foreach($value as $index=>$input) {
 		// 全角に変換
@@ -33,7 +33,7 @@ $rules['mail[]'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 };
 
 // 追加メール先B（[][]]）※配列受けルール
-$rules['mailB[]'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['mailB[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	$count = 0;
 	foreach($value as $index=>$input) {

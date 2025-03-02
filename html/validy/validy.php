@@ -52,9 +52,9 @@ else {
 
 		// 受信データのデコード
 		parse_str(@$_POST['encoded_formdata'], $formdata);
-		$_VD['additions'] = $formdata['_vd_additions'] ? json_decode($formdata['_vd_additions'], true) : null;
-		unset($formdata['_vd_additions']);
-		// $_VD = array_merge($_VD, $_vd_additions);
+		$_VD['adds'] = $formdata['_vd_adds'] ? json_decode($formdata['_vd_adds'], true) : null;
+		unset($formdata['_vd_adds']);
+		// $_VD = array_merge($_VD, $_vd_adds);
 
 		// $formdataと$rawdataとのリファレンス連結
 		\VD::flatten_with_reference($formdata, $rawdata);
@@ -66,7 +66,7 @@ else {
 		});
 
 		// バリデート実行
-		$vd = new \VD($formdata, $rawdata, $rules, $_VD['additions']);
+		$vd = new \VD($formdata, $rawdata, $rules, $_VD['adds']);
 		$vd->do_validate();
 		$_VD['rawdata'] = $vd->rawdata;
 		$_VD['formdata_json'] = json_encode($vd->formdata);
@@ -77,7 +77,7 @@ else {
 		foreach ($original_rawdata as $key=>$value) {
 			if($value!==@$_VD['rawdata'][$key]) {
 				// $_VD['changed'][] = \VD::remove_brackets($key);
-				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
+				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['adds']['empty_brackets'])
 				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
@@ -87,7 +87,7 @@ else {
 		foreach ($_VD['rawdata'] as $key=>$value) {
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['additions']['empty_brackets'])
+				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['adds']['empty_brackets'])
 				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
@@ -119,14 +119,14 @@ class VD
 	public $errors         = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array|null $additions)
+	public function __construct(array $formdata, array $rawdata, array $rules, array|null $adds)
 	{
 		$this->formdata       = $formdata;
 		$this->rawdata        = $rawdata;
 		$this->rules          = $rules;
-		$this->groups         = @$additions['groups'] ?: [];
-		// $this->empty_brackets = @$additions['empty_brackets'] ?: [];
-		$this->files          = @$additions['files'] ?: [];
+		$this->groups         = @$adds['groups'] ?: [];
+		// $this->empty_brackets = @$adds['empty_brackets'] ?: [];
+		$this->files          = @$adds['files'] ?: [];
 		$this->errors         = [];
 	}
 
@@ -134,7 +134,7 @@ class VD
 	public function do_validate()
 	{
 		// 追加情報まとめ
-		$additions = [
+		$adds = [
 			'groups'         => &$this->groups,
 			// 'empty_brackets' => &$this->empty_brackets,
 			'files'          => &$this->files,
@@ -151,18 +151,18 @@ class VD
 			if($array_values_mode) $rulekey = preg_replace('/\[\]$/', '', $rulekey);
 
 			// $valueをセットする際に調整する関数（ファイル等であればそのデータをセットする）
-			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$additions) use($rulekey, $func, $array_values_mode) {
+			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$adds) use($rulekey, $func, $array_values_mode) {
 
 				// ファイル要素の場合、data-vd-filedata にセットされた情報をもとに $value にセットする
-				if(isset($additions['files'][$rulekey])) {
+				if(isset($adds['files'][$rulekey])) {
 					$value = $array_values_mode
-						? @$additions['files'][$rulekey]['files']
-						: @$additions['files'][$rulekey]['files'][0]
+						? @$adds['files'][$rulekey]['files']
+						: @$adds['files'][$rulekey]['files'][0]
 					;
 				}
 
 				// ルール定義実行
-				return $func($value, $keys, $formdata, $errors, $additions);
+				return $func($value, $keys, $formdata, $errors, $adds);
 			};
 
 			// グループ単位の処理
@@ -188,7 +188,7 @@ class VD
 								preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 								$this->formdata,
 								$this->errors,
-								$additions
+								$adds
 							);
 							if(!self::is_empty($error)) $this->errors[$group_name] = $error;
 							$is_processed = true;
@@ -203,7 +203,7 @@ class VD
 						preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 						$this->formdata,
 						$this->errors,
-						$additions
+						$adds
 					);
 					if(!self::is_empty($error)) $this->errors[$group_name] = $error;
 					$is_processed = true;
@@ -221,7 +221,7 @@ class VD
 						$rulekey,
 						$this->formdata,
 						$this->errors,
-						$additions
+						$adds
 					);
 					if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
 					$is_processed = true;
@@ -235,7 +235,7 @@ class VD
 								preg_split("/\[(.*?)\]/", $name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
 								$this->formdata,
 								$this->errors,
-								$additions
+								$adds
 							);
 							if(!self::is_empty($error)) $this->errors[$name] = $error;
 							$is_processed = true;
@@ -254,7 +254,7 @@ class VD
 					[$rulekey],
 					$this->formdata,
 					$this->errors,
-					$additions
+					$adds
 				);
 				if(!self::is_empty($error)) $this->errors[$rulekey] = $error;
 			}
@@ -286,7 +286,7 @@ class VD
 	// 現在のフォームデータを元にバリデートを実行する（確認画面や送信直前チェック時など）
 	public static function validation()
 	{
-		$_vd_additions = @$_POST['_vd_additions'] ? json_decode($_POST['_vd_additions'], true) : null;
+		$_vd_adds = @$_POST['_vd_adds'] ? json_decode($_POST['_vd_adds'], true) : null;
 		global $formdata;
 		global $rawdata;
 		global $rules;
@@ -294,7 +294,7 @@ class VD
 			$formdata,
 			$rawdata,
 			$rules,
-			$_vd_additions
+			$_vd_adds
 		);
 		$vd->do_validate();
 		$_POST = array_merge($_POST, $rawdata);

@@ -5,7 +5,7 @@ global $rules;
 // お名前
 //   | $value => '山田 一郎'
 //   | $keys  => ['onamae']
-$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);
@@ -16,7 +16,7 @@ $rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 // 郵便番号
 //   | $value => ['zip1'=>'980', 'zip2'=>'0001']
 //   | $keys  => ['zip']
-$rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 半角数字に変換
 	$value['zip1'] = \VD::to_num(@$value['zip1']);
@@ -31,7 +31,7 @@ $rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 // 予定
 //   | $value => '09:00']
 //   | $keys  => ['schedules', '1', 'AM']
-$rules['schedules'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['schedules'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// １つ目のみ必須チェック
 	if(1===(int)$keys[1]) {
@@ -47,7 +47,7 @@ $rules['schedules'] = function(&$value, $keys, &$formdata, &$errors, $additions)
 // 全体のエラーがあるか
 //   | $value => null
 //   | $keys  => ['all']
-$rules['all'] = function(&$value, $keys, &$formdata, &$errors, $additions)
+$rules['all'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	if(!\VD::is_empty($errors)) return '入力エラーがありますのでご確認ください。';
 };

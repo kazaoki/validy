@@ -279,15 +279,15 @@ class Validy {
 		});
 
 		// まとめたデータは hidden にセットしておく（確認画面とか通っても維持するよう）
-		let vd_additions = this.form.querySelector('[name="_vd_additions"]');
-		if(!vd_additions) {
-			vd_additions = document.createElement('input');
-			vd_additions.type = 'hidden';
-			vd_additions.name = '_vd_additions';
-			this.form.appendChild(vd_additions);
+		let vd_adds = this.form.querySelector('[name="_vd_adds"]');
+		if(!vd_adds) {
+			vd_adds = document.createElement('input');
+			vd_adds.type = 'hidden';
+			vd_adds.name = '_vd_adds';
+			this.form.appendChild(vd_adds);
 		}
-		// vd_additions.value = JSON.stringify({ groups, empty_brackets, files});
-		vd_additions.value = JSON.stringify({ groups, files});
+		// vd_adds.value = JSON.stringify({ groups, empty_brackets, files});
+		vd_adds.value = JSON.stringify({ groups, files});
 
 		// 送信データ用意
 		const body = new FormData();
