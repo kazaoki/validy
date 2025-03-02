@@ -331,23 +331,23 @@
     </form>
   </li>
 
-  <!-- ファイル添付 -->
+  <!-- ファイル添付（標準） -->
   <li>
-    <h2>ファイル添付</h2>
-    <form action="./forms/upload/confirm.php" method="post" id="upload"
-      data-vd="./validy/validy.php?rules=upload"
+    <h2>ファイル添付（標準）</h2>
+    <form action="./forms/file/confirm.php" method="post" id="file"
+      data-vd="./validy/validy.php?rules=file"
     >
-    <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('upload') ?>">
+    <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('file') ?>">
     <?= __HIDDENS([
-      'file1_temp'  => $formdata['file1_temp'],
-      'files2_temp' => $formdata['files2_temp'],
+//      'file1_temp'  => $formdata['file1_temp'],
+//      'files2_temp' => $formdata['files2_temp'],
     ]) ?>
       <table class="bordered">
         <tr>
           <th>添付ファイル１（単数）<sup>*</sup></th>
           <td>
             <input name="file1" type="file">
-            <?php if(!VD::is_empty($formdata['file1_temp'])) { ?>
+            <?php if(!VD::is_empty(@$formdata['file1_temp'])) { ?>
               <div><small>（一時アップ名：<?= $formdata['file1_temp'] ?>）</small></div>
             <?php } ?>
           </td>
@@ -357,7 +357,7 @@
           <th>添付ファイル２（複数）<sup>*</sup><br><i class="withkey">配列キー</i></th>
           <td>
             <input name="files2[]" type="file" multiple>
-            <?php if(!VD::is_empty($formdata['file1_temp'])) { ?>
+            <?php if(!VD::is_empty(@$formdata['file1_temp'])) { ?>
               <div><small>（一時アップ名：<?= implode('、', $formdata['files2_temp']) ?>）</small></div>
             <?php } ?>
           </td>
