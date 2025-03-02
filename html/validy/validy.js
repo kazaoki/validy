@@ -333,7 +333,7 @@ class Validy {
 
 			// 入力値の反映
 			if(Object.keys(this.changed).length) {
-				Object.values(this.changed).forEach(name=>{
+				Object.values(this.changed).forEach(name=>{ // 変更があった name のブレース無し文字列が回る ex.'mail[0]'->'mail'
 
 					const targets = [];
 					if(Object.keys(this.rawdata).find(key=>key===name || key.startsWith(name+'['))) {
@@ -343,30 +343,37 @@ class Validy {
 						});
 					}
 
-					{
-						// その他要素は value セットするのみ
-						targets.forEach((target, index)=>{
-							// rawdataにあればそれを利用
-							if(target.name in this.rawdata) {
-								target.value = this.rawdata[target.name];
-							}
-							// [] で終わるキーがあればそれを利用
-							else if(target.name.match(/\[\]$/)) {
-								target.value = this.formdata[name][index];
-							}
-						});
-						
-						
-						// if(is_empty_bracket) {
-						// 	// [] の場合は配列として処理（[0]～割り当てる）
-						// 	this.form.querySelectorAll(`[name="${name}[]"]`).forEach((element, index) => {
-						// 		element.value = values[index]
-						// 	});
-						// } else {
-						// 	// [] でない場合は単一値として処理
-						// 	target.value = value
-						// }
+					switch (target.type) {
+						case 'radio':
+						case 'checkbox':
+							targets.forEach((target, index)=>{
+								target.checked = this.formdata[name].includes(target.value);
+							});
+							break;
+						case 'select-multiple':
+							targets.forEach((target, index)=>{
+								Array.from(target.options).forEach(option_tag=>{
+									option_tag.selected = this.formdata[name].includes(option_tag.value);
+								});
+							});
+							break;
+						case 'file':
+							// TODO:まだ
+							break;
+						default:
+							// その他要素は value セットするのみ（selectもこれでOK）
+							targets.forEach((target, index)=>{
+								// rawdataにあればそれを利用
+								if(target.name in this.rawdata) {
+									target.value = this.rawdata[target.name];
+								}
+								// [] で終わるキーがあればそれを利用
+								else if(target.name.match(/\[\]$/)) {
+									target.value = this.formdata[name][index];
+								}
+							});
 					}
+
 					
 					
 					// if(name in this.rawdata) {
