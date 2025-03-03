@@ -334,7 +334,7 @@
   <!-- ファイル添付（標準） -->
   <li>
     <h2>ファイル添付（標準）</h2>
-    <form action="./forms/file/confirm.php" method="post" id="file"
+    <form action="./forms/file/confirm.php" method="post" id="file" enctype="multipart/form-data"
       data-vd="./validy/validy.php?rules=file"
     >
     <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('file') ?>">

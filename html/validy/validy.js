@@ -357,9 +357,6 @@ class Validy {
 								});
 							});
 							break;
-						case 'file':
-							// TODO:まだ
-							break;
 						default:
 							// その他要素は value セットするのみ（selectもこれでOK）
 							targets.forEach((target, index)=>{

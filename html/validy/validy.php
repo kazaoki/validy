@@ -2,6 +2,11 @@
 
 @session_start(); // for CSRF token
 
+// POSTリクエストのサイズをチェック
+if (isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > 8388608) {
+    die("エラー: POSTデータのサイズが制限（8MB）を超えています。");
+}
+
 /**
  * JSからのバリデーション開始
  */
@@ -65,16 +70,37 @@ else {
 			$item = preg_replace('/^\s+|\s+$/u', '', $item);
 		});
 
+		// ファイルアップロードの場合はここでPHPシステム設定のファイル制限のチェックを行う
+		$upload_max_filesize = \VD::convert_to_bytes(ini_get('upload_max_filesize'));
+		$post_max_size = \VD::convert_to_bytes(ini_get('post_max_size'));
+		$toal_size = 0;
+		if(count((array)$_VD['adds']['files'])) {
+			foreach ($_VD['adds']['files'] as $name=>$data) {
+				if(!isset($data['files'])) continue;
+				foreach($data['files'] as $info) {
+					// 個々のファイルサイズについて
+					if($info['size'] > $upload_max_filesize) {
+						$_VD['errors'][$name] = 'ファイルサイズがサーバの設定を超えています。（１ファイルにつき ' . ini_get('upload_max_filesize') . 'B まで）';
+					}
+					$toal_size += $info['size'];
+					// 合計ファイルサイズについて
+					if($toal_size > $post_max_size) {
+						$_VD['errors'][$name] = 'ファイルサイズ合計がサーバの設定を超えています。（ファイル合計 ' . ini_get('post_max_size') . 'B まで）';
+					}
+				}
+			}
+		}
 		// バリデート実行
 		$vd = new \VD($formdata, $rawdata, $rules, $_VD['adds']);
 		$vd->do_validate();
 		$_VD['rawdata'] = $vd->rawdata;
 		$_VD['formdata_json'] = json_encode($vd->formdata);
-		$_VD['errors'] = $vd->errors;
+		$_VD['errors'] = array_merge((array)@$_VD['errors'], (array)$vd->errors);
 
 		// 差分情報を見つける
 		$_VD['changed'] = [];
 		foreach ($original_rawdata as $key=>$value) {
+			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if($value!==@$_VD['rawdata'][$key]) {
 				// $_VD['changed'][] = \VD::remove_brackets($key);
 				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['adds']['empty_brackets'])
@@ -85,6 +111,7 @@ else {
 			}
 		}
 		foreach ($_VD['rawdata'] as $key=>$value) {
+			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
 				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['adds']['empty_brackets'])
@@ -267,6 +294,7 @@ class VD
 	}
 
 	public static function flatten_with_reference(&$source, &$result, $prefix='') {
+		if(!$source) return;
 		foreach ($source as $key=>&$value) {
 			$fullKey = $prefix==='' ? $key : "{$prefix}[$key]";
 			if (is_array($value)) {
@@ -395,7 +423,7 @@ class VD
 	// }
 
 	// TODO: 検証中..
-	public static function hiddens(array $data=null, string $prefix = ''): string
+	public static function hiddens(array|null $data=null, string $prefix = ''): string
 	{
 
 		// フォームデータ更新
@@ -407,6 +435,7 @@ class VD
 		if(!isset($data)) $data = $rawdata;
 		$html = '';
 		$_recursive = function($data, $prefix) use(&$html, &$_recursive) {
+			if(!$data) return;
 			foreach ($data as $key => $value) {
 				// 数値インデックスなら [] を使う
 				$isNumeric = is_int($key);
@@ -445,7 +474,7 @@ class VD
 	 * ex. 配列の場合２
 	 * <?= __VALUED('colors', "\n", '・') ?>
 	 */
-	public static function valued(string $name, string|null $glue=null, string $cap=null)
+	public static function valued(string $name, string|null $glue=null, string|null $cap=null)
 	{
 		global $formdata;
 		global $rawdata;
@@ -679,8 +708,19 @@ class VD
 			@$_SERVER['REMOTE_ADDR'];
 		return trim($ip);
 	}
-}
 
+	// 文字列をバイト数に変換
+	public static function convert_to_bytes($value) {
+		$value = trim($value);
+		$number = (float)substr($value, 0, -1);
+		switch (strtolower($value[strlen($value)-1])) {
+			case 'g': return $number * 1024 * 1024 * 1024;
+			case 'm': return $number * 1024 * 1024;
+			case 'k': return $number * 1024;
+			default: return (int) $value;
+		}
+	}
+}
 
 /**
  * エイリアス関数定義
@@ -694,11 +734,11 @@ class VD
  * __CSRF_AUTH()  -> \VD::csrf_auth()
  * __CSRF_CLEAR() -> \VD::csrf_clear()
  */
-if(!function_exists('__H'))          { function __H(string|null $string)                                         { return \VD::h            (...func_get_args()); } };
-if(!function_exists('__HIDDENS'))    { function __HIDDENS(array $data=null, string $prefix='')                   { return \VD::hiddens      (...func_get_args()); } };
-if(!function_exists('__VALUED'))     { function __VALUED(string $name, string|null $glue=null, string $cap=null) { return \VD::valued       (...func_get_args()); } };
-if(!function_exists('__CHECKED'))    { function __CHECKED($name, string|null $value=null)                        { return \VD::checked      (...func_get_args()); } };
-if(!function_exists('__SELECTED'))   { function __SELECTED(string $name, string $value)                          { return \VD::selected     (...func_get_args()); } };
-if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(string $form_slug='vd-form')                          { return \VD::csrf_generate(...func_get_args()); } };
-if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(string $csrf_token, string $form_slug='vd-form')     { return \VD::csrf_auth    (...func_get_args()); } };
-if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(string $form_slug='vd-form')                        { return \VD::csrf_clear   (...func_get_args()); } };
+if(!function_exists('__H'))          { function __H(string|null $string)                                              { return \VD::h            (...func_get_args()); } };
+if(!function_exists('__HIDDENS'))    { function __HIDDENS(array|null $data=null, string $prefix='')                   { return \VD::hiddens      (...func_get_args()); } };
+if(!function_exists('__VALUED'))     { function __VALUED(string $name, string|null $glue=null, string|null $cap=null) { return \VD::valued       (...func_get_args()); } };
+if(!function_exists('__CHECKED'))    { function __CHECKED($name, string|null $value=null)                             { return \VD::checked      (...func_get_args()); } };
+if(!function_exists('__SELECTED'))   { function __SELECTED(string $name, string $value)                               { return \VD::selected     (...func_get_args()); } };
+if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(string $form_slug='vd-form')                               { return \VD::csrf_generate(...func_get_args()); } };
+if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(string $csrf_token, string $form_slug='vd-form')          { return \VD::csrf_auth    (...func_get_args()); } };
+if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(string $form_slug='vd-form')                             { return \VD::csrf_clear   (...func_get_args()); } };
