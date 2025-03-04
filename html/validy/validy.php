@@ -179,7 +179,6 @@ class VD
 
 			// $valueをセットする際に調整する関数（ファイル等であればそのデータをセットする）
 			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$adds) use($rulekey, $func, $array_values_mode) {
-
 				// ファイル要素の場合、data-vd-filedata にセットされた情報をもとに $value にセットする
 				if(isset($adds['files'][$rulekey])) {
 					$value = $array_values_mode
@@ -187,7 +186,6 @@ class VD
 						: @$adds['files'][$rulekey]['files'][0]
 					;
 				}
-
 				// ルール定義実行
 				return $func($value, $keys, $formdata, $errors, $adds);
 			};
@@ -542,6 +540,25 @@ class VD
 	 * <option value="1"<?= __SELECTED(1===(int)@$_POST['hoge'])>>1</option> または第一数引数のみなら真偽で判定
 	 */
 	public static function selected(string $name, string $value)
+	{
+		global $formdata;
+		global $rawdata;
+		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		if(1===func_num_args()) return !!$name ? ' selected' : '';
+		if(is_array($data)) {
+			return in_array($value, $data) ? ' selected' : '';
+		} else {
+			return $data===$value ? ' selected' : '';
+		}
+	}
+
+	/**
+	 * ファイル要素の data-vd-filedata 用出力
+	 * ---
+	 * ex.
+	 * <input type="file" name="photo" data-vd-filedata="<?= \VD::filedata('photo') ?>">
+	 */
+	public static function filedata(string $name)
 	{
 		global $formdata;
 		global $rawdata;

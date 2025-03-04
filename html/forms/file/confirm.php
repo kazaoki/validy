@@ -1,30 +1,16 @@
 <?php require __DIR__.'/../../validy/validy.php' ?>
 <?php
 
-// 実際のファイルアップロード処理など
-// TODO: もうちょっとちゃんとした処理を書く
-// $formdata['file1_temp']     = 'aaa.jpg';
-// $formdata['files2_temp'][0] = 'bbb.png';
-// $formdata['files2_temp'][1] = 'ccc.png';
-// $formdata['files2_temp'][2] = 'ddd.jpg';
-
-// $_FILES['file1']['name'] = 'aaa.jpg';
-
 global $formdata;
 
 // 一時ファイルの移動
 $uptmp_dir = '/tmp/uptemp/'.session_id();
-if(is_dir($uptmp_dir)) {
-  foreach(glob($uptmp_dir.'/*') as $file) {
-    @unlink($file);
-  }
-} else {
-  @mkdir($uptmp_dir, 0777, true);
-}
+if(!is_dir($uptmp_dir)) @mkdir($uptmp_dir, 0777, true);
 if(@$_FILES['file1']['tmp_name']) {
   $tmpname = basename($_FILES['file1']['tmp_name']);
   if(move_uploaded_file($_FILES['file1']['tmp_name'], $uptmp_dir.'/'.$tmpname)) {
     $formdata['file1_temp'] = $tmpname;
+    $formdata['file1_origin'] = $_FILES['file1']['name'];
   }
 }
 if(count((array)@$_FILES['files2']['tmp_name'])) {
@@ -33,6 +19,7 @@ if(count((array)@$_FILES['files2']['tmp_name'])) {
     $tmpname = basename($tmp_name);
     if(move_uploaded_file($tmp_name, $uptmp_dir.'/'.$tmpname)) {
       $formdata['files2_temp'][] = $tmpname;
+      $formdata['files2_origin'][] = $_FILES['files2']['name'][$index];
     }
   }
 }
@@ -58,11 +45,11 @@ if(count((array)@$_FILES['files2']['tmp_name'])) {
       <table class="bordered">
         <tr>
           <th>添付ファイル１（単数）<sup>*</sup></th>
-          <td><?= __VALUED('file1', '<br>', '・') ?></td>
+          <td><?= __VALUED('file1_origin') ?></td>
         </tr>
         <tr>
           <th>添付ファイル２（複数）<sup>*</sup></th>
-          <td><?= __VALUED('files2', '<br>', '・') ?></td>
+          <td><?= __VALUED('files2_origin', '<br>', '・') ?></td>
         </tr>
       </table>
       <button formaction="/#file">&laquo; 戻る</button>
