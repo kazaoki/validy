@@ -2,11 +2,6 @@
 
 @session_start(); // for CSRF token
 
-// POSTリクエストのサイズをチェック
-if (isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > 8388608) {
-    die("エラー: POSTデータのサイズが制限（8MB）を超えています。");
-}
-
 /**
  * JSからのバリデーション開始
  */
@@ -21,6 +16,12 @@ if (debug_backtrace()) {
 		$formdata = $_POST;
 		\VD::flatten_with_reference($formdata, $rawdata);
 	}
+
+	// POSTリクエストのサイズをチェック
+	$postMaxSize = ini_get('post_max_size');
+	if (isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > \VD::convert_to_bytes($postMaxSize)) {
+		die("エラー: POSTデータのサイズが制限（{$postMaxSize}）を超えています。");
+	}
 }
 
 // JSからfetchされてきた場合
@@ -31,6 +32,18 @@ else {
 		header('Content-Type: application/json');
 		http_response_code(400);
 		echo json_encode(['status' => 'error']);
+		exit;
+	}
+
+	// POSTリクエストのサイズをチェック
+	$postMaxSize = ini_get('post_max_size');
+	if (isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > \VD::convert_to_bytes($postMaxSize)) {
+		header('Content-Type: application/json');
+		http_response_code(400);
+		echo json_encode([
+			'status' => 'error',
+			'message' => "エラー: POSTデータのサイズが制限（{$postMaxSize}）を超えています。",
+		]);
 		exit;
 	}
 
@@ -552,25 +565,6 @@ class VD
 		}
 	}
 
-	/**
-	 * ファイル要素の data-vd-filedata 用出力
-	 * ---
-	 * ex.
-	 * <input type="file" name="photo" data-vd-filedata="<?= \VD::filedata('photo') ?>">
-	 */
-	public static function filedata(string $name)
-	{
-		global $formdata;
-		global $rawdata;
-		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
-		if(1===func_num_args()) return !!$name ? ' selected' : '';
-		if(is_array($data)) {
-			return in_array($value, $data) ? ' selected' : '';
-		} else {
-			return $data===$value ? ' selected' : '';
-		}
-	}
-
 	// 全角に変換
 	public static function to_zen(string|null $value)
 	{
@@ -727,14 +721,14 @@ class VD
 	}
 
 	// 文字列をバイト数に変換
-	public static function convert_to_bytes($value) {
-		$value = trim($value);
-		$number = (float)substr($value, 0, -1);
-		switch (strtolower($value[strlen($value)-1])) {
-			case 'g': return $number * 1024 * 1024 * 1024;
-			case 'm': return $number * 1024 * 1024;
-			case 'k': return $number * 1024;
-			default: return (int) $value;
+	public static function convert_to_bytes($size) {
+		$unit = strtoupper(substr($size, -1));
+		$number = (float)substr($size, 0, -1);
+		switch ($unit) {
+			case 'G': return $number * 1024 * 1024 * 1024;
+			case 'M': return $number * 1024 * 1024;
+			case 'K': return $number * 1024;
+			default: return $number; // 単位がない場合はそのまま
 		}
 	}
 }

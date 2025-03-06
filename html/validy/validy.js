@@ -15,6 +15,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 		// セットアップ
 		validy.setup();
+		validy.form.validy = validy; // フォームに validy インスタンスをセット
 
 		// 初期化終了
 		validy.state_off(validy.states.init);
@@ -121,19 +122,42 @@ class Validy {
 			});
 		});
 
+		// 対象とする要素の条件を定義
+		const inputQuery =
+			'INPUT[name]:not([data-vd-no]),'+
+			'SELECT[name]:not([data-vd-no]),'+
+			'TEXTAREA[name]:not([data-vd-no])'
+		;
+
 		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
-			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
+			// this.form.querySelectorAll('[name]:not([type=hidden]), [data-vd-on]').forEach(element=>{
+			this.form.querySelectorAll(inputQuery).forEach(element=>{
+				
+				const fire_event = this.get_fire_event(element);
+				
+				// // イベント強制指定があるか
+				// const force_event = element.getAttribute('data-vd-on') || '';
+
+				// // // 特定の要素以外は基本排除（ただしdata-vd-on がある場合は hidden でもよしとす）
+				// // if(!force_event && !['', '', ''].includes(element.tagName)) return;
+				// // // 特定の要素以外は基本排除
+				// // if(!['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName)) return;
+
+				// // 発火イベント設定
+				// let fire_event = 'blur'; // 基本は blur で発火
+				// if(force_event) {
+				// 	fire_event = force_event; // data-vd-on があればそれを使う
+				// } else if(
+				// 	'file'===element.type ||
+				// 	'SELECT'===element.tagName ||
+				// 	['checkbox', 'radio'].includes(element.type)
+				// ) {
+				// 	fire_event = 'change'; // 選択系は change で発火
+				// }
+
 				element.addEventListener(
-					(
-						(
-							'file'===element.type ||
-							'SELECT'===element.tagName ||
-							['checkbox', 'radio'].includes(element.type)
-						)
-							? 'change' // 選択系は change で発火
-							: 'blur'   // それ以外は blur で発火
-						),
+					fire_event,
 					event=>{
 						const group_name = this.grouped_at(event.target);
 						setTimeout(async ()=>{
@@ -177,7 +201,8 @@ class Validy {
 			event.stopPropagation();
 
 			// 要素ごとのバリデーションが実行中のものがあれば何もしない
-			if(Array.from(this.form.querySelectorAll('[name]:not([type=hidden])')).some(element=>element.is_validing)) return;
+			// if(Array.from(this.form.querySelectorAll('[name]:not([type=hidden])')).some(element=>element.is_validing)) return;
+			if(Array.from(this.form.querySelectorAll(inputQuery)).some(element=>element.is_validing)) return;
 
 			// 該当フォームの state をすべてクリアしバリデート中のみにする
 			this.state_clear();
@@ -189,7 +214,8 @@ class Validy {
 
 			// 表示を反映する対象要素をまとめる（全要素）
 			const targets = [];
-			this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
+			// this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
+			this.form.querySelectorAll(inputQuery).forEach(element=>{
 				const group_name = this.grouped_at(element);
 				if(group_name) {
 					if(!targets.includes(group_name)) targets.push(group_name);
@@ -264,13 +290,6 @@ class Validy {
 				groups[group_name] = [element.name];
 			}
 		});
-
-		// // 空ブラケットの要素があればまとめておく（'~[]'は配列として扱うため）
-		// let empty_brackets = [];
-		// this.form.querySelectorAll('[name$="[]"]').forEach(element=>{
-		// 	const no_empty_bracket_name = element.name.replace(/\[\]$/, '');
-		// 	if(!empty_brackets.includes(no_empty_bracket_name)) empty_brackets.push(no_empty_bracket_name);
-		// });
 
 		// ファイル要素があればまとめておく
 		let files = {};
@@ -370,73 +389,6 @@ class Validy {
 								}
 							});
 					}
-
-					
-					
-					// if(name in this.rawdata) {
-					// 	;
-					// }
-					// // name+'[' から始まるデータが this.rawdataにあるか
-					// else if(Object.keys(this.rawdata).find(key=>key.startsWith(name+'['))) {
-					// 	;
-					// }
-					
-					// const target = this.form.querySelector(`[name="${name}"], [name^="${name}["`);
-					// if(target) {
-
-					// 	const is_empty_bracket = !!target.name.match(/\[\]$/);
-					// 	const value = this.rawdata[name];
-					// 	const values = this.formdata[name];
-
-					// 	// 要素のタイプによって処理を切り分け
-					// 	switch (target.type) {
-					// 		case 'file':
-					// 			break;
-					// 		case 'radio':
-					// 			this.form.querySelectorAll(`[name="${name}"]`).forEach(element => {
-					// 				element.checked = value===element.value;
-					// 			});
-					// 			break;
-					// 		case 'checkbox':
-					// 			if(is_empty_bracket) {
-					// 				// [] の場合は配列として処理
-					// 				this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => {
-					// 					element.checked = values.includes(element.value);
-					// 				});
-					// 			} else {
-					// 				// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で checked してく）
-					// 				this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
-					// 					element.checked = this.rawdata[element.name]===element.value;
-					// 				});
-					// 			}
-					// 			break;
-					// 		case 'select-multiple':
-					// 			if(is_empty_bracket) {
-					// 				// [] の場合は配列として処理
-					// 				this.form.querySelectorAll(`[name="${name}[]"]`).forEach(element => {
-					// 					element.selected = values.includes(element.value);
-					// 				});
-					// 			} else {
-					// 				// [] でない場合は単一値として処理（rawdataの生nameを使って個々の値で selected してく）
-					// 				this.form.querySelectorAll(`[name^="${name}["]`).forEach(element => {
-					// 					element.selected = this.rawdata[element.name]===element.value;
-					// 				});
-					// 			}
-					// 			break;
-					// 		default:
-					// 			// その他要素は value セットするのみ
-					// 			if(is_empty_bracket) {
-					// 				// [] の場合は配列として処理（[0]～割り当てる）
-					// 				this.form.querySelectorAll(`[name="${name}[]"]`).forEach((element, index) => {
-					// 					element.value = values[index]
-					// 				});
-					// 			} else {
-					// 				// [] でない場合は単一値として処理
-					// 				target.value = value
-					// 			}
-					// 		}
-					// 	target.dispatchEvent(new Event('input')); // リアクティブシステム等に変更を通知
-					// }
 				});
 			}
 
@@ -652,5 +604,41 @@ class Validy {
 	// 文字列からブラケット以降を削除する
 	remove_brackets(str) {
 		return str.replace(/\[.*\]$/, '');
+	}
+
+	// 要素を指定して発火すべきイベント名を返す
+	get_fire_event(element) {
+		// イベント強制指定があるか
+		const force_event = element.getAttribute('data-vd-on') || '';
+
+		// 発火イベント設定
+		let fire_event = 'blur'; // 基本は blur で発火
+		if(force_event) {
+			fire_event = force_event; // data-vd-on があればそれを使う
+		} else if(
+			'file'===element.type ||
+			'SELECT'===element.tagName ||
+			['checkbox', 'radio'].includes(element.type)
+		) {
+			fire_event = 'change'; // 選択系は change で発火
+		}
+
+		return fire_event;
+	}
+
+	// 要素名を指定して手動でバリデーションを実施
+	valid(name) {
+		const names = Array.isArray(name) ? name : [name];
+		names.forEach(name=>{
+			const target = this.form.querySelector(
+				'INPUT[name="'+name+'"]:not([data-vd-no]),'+
+				'SELECT[name="'+name+'"]:not([data-vd-no]),'+
+				'TEXTAREA[name="'+name+'"]:not([data-vd-no])'
+			);
+			if(target) {
+				const event = new Event(this.get_fire_event(target));
+				target.dispatchEvent(event);
+			}
+		});
 	}
 }

@@ -1,0 +1,30 @@
+
+@charset 'utf-8';
+
+.theme-thumb {
+	display: flex;
+	flex-direction: column-reverse;
+	gap: 20px 0;
+}
+	.theme-thumb > .button button {
+		background: transparent;
+		border: none;
+		color: blue;
+		font-size: 16px;
+		font-weight: bold;
+		text-decoration: underline;
+	}
+	.theme-thumb > ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0px 20px;
+	}
+		.theme-thumb > ul > li {
+			flex-basis: 160px;
+			align-items: flex-start !important;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-content: flex-start;
+			gap: 3px 10px !important;
+			line-height: 1.2;
+		}

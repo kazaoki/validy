@@ -375,6 +375,7 @@
 
   <!-- kz-file -->
   <li>
+    <script type="module" src="/forms/kz-file/kz-file/mod.js"></script>
     <h2>kz-file</h2>
     <form action="./forms/kz-file/confirm.php" method="post" id="kz-file"
       data-vd="./validy/validy.php?rules=kz-file"
@@ -382,8 +383,27 @@
       <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('kz-file') ?>">
       <table class="bordered">
         <tr>
-          <th>準備中<sup>*</sup></th>
+          <th>写真<sup>*</sup></th>
           <td>
+            <kz-file
+              theme="thumb"
+              name="photo"
+              ap="/forms/kz-file/kz-file/ap.php?config=photo"
+              accept="image/*"
+              onchange="document.getElementById('kz-file').validy.valid('photo')"
+            >写真を選ぶ</kz-file>
+          </td>
+        </tr>
+        <tr>
+          <th>資料（複数可）</th>
+          <td>
+            <kz-file
+              name="documents"
+              ap="/forms/kz-file/kz-file/ap.php?config=documents"
+              accept=".xls,.xlsx,.doc,.docx,.pdf"
+              multiple
+              onchange="document.getElementById('kz-file').validy.valid('documents')"
+            >資料を選ぶ</kz-file>
           </td>
         </tr>
       </table>
