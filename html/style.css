@@ -16,6 +16,10 @@ h2 {
     border: solid 1px #888;
     padding: 10px;
     border-radius: 3px;
+    &.now {
+      border: solid 3px #9de9e2;
+      background: #defffc;
+    }
     p {
       margin: 0;
       background: #eee;

@@ -19,7 +19,7 @@ if(!\VD::is_empty($errors)) $ng['validation'] = '失敗';
 
 <ul class="form-list">
   <li>
-    <h2>ファイル添付</h2>
+    <h2>ファイル添付（標準）</h2>
     <ul>
       <li class="result-<?= \VD::is_empty(@$ng['csrf']) ? 'ok' : 'ng' ?>">CSRFチェック ... <?= $ng['csrf'] ?? 'OK' ?></li>
       <li class="result-<?= \VD::is_empty(@$ng['validation']) ? 'ok' : 'ng' ?>">最終バリデーション ... <?= $ng['validation'] ?? 'OK' ?></li>

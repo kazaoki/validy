@@ -39,7 +39,7 @@ if(count((array)@$_FILES['files2']['tmp_name'])) {
 
 <ul class="form-list">
   <li>
-    <h2>ファイル添付</h2>
+    <h2>ファイル添付（標準）</h2>
     <form action="./send.php" method="post">
       <?= __HIDDENS() ?>
       <table class="bordered">

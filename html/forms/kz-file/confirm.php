@@ -39,17 +39,31 @@ if(count((array)@$_FILES['files2']['tmp_name'])) {
 
 <ul class="form-list">
   <li>
-    <h2>ファイル添付</h2>
+    <script type="module" src="/forms/kz-file/kz-file/mod.js"></script>
+    <h2>kz-file</h2>
     <form action="./send.php" method="post">
       <?= __HIDDENS() ?>
       <table class="bordered">
         <tr>
           <th>添付ファイル１（単数）<sup>*</sup></th>
-          <td><?= __VALUED('file1_origin') ?></td>
+          <td>
+            <kz-file
+              view
+              theme="thumb"
+              ap="/forms/kz-file/kz-file/ap.php?config=photo"
+              files="<?= __VALUED('photo') ?>"
+            >
+          </td>
         </tr>
         <tr>
           <th>添付ファイル２（複数）<sup>*</sup></th>
-          <td><?= __VALUED('files2_origin', '<br>', '・') ?></td>
+          <td>
+            <kz-file
+              view
+              ap="/forms/kz-file/kz-file/ap.php?config=documents"
+              files="<?= __VALUED('documents') ?>"
+            >
+          </td>
         </tr>
       </table>
       <button formaction="/#file">&laquo; 戻る</button>

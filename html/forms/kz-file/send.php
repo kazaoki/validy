@@ -1,8 +1,8 @@
 <?php
 $ng = [];
 require __DIR__.'/../../validy/validy.php';
-require __DIR__.'/../../validy/rules/file.php';
-if(!__CSRF_AUTH($formdata['_csrf'], 'file')) $ng['csrf'] = '失敗';
+require __DIR__.'/../../validy/rules/kz-file.php';
+if(!__CSRF_AUTH($formdata['_csrf'], 'kz-file')) $ng['csrf'] = '失敗';
 $errors = \VD::validation();
 if(!\VD::is_empty($errors)) $ng['validation'] = '失敗';
 ?>
@@ -19,7 +19,7 @@ if(!\VD::is_empty($errors)) $ng['validation'] = '失敗';
 
 <ul class="form-list">
   <li>
-    <h2>ファイル添付</h2>
+    <h2>kz-file</h2>
     <ul>
       <li class="result-<?= \VD::is_empty(@$ng['csrf']) ? 'ok' : 'ng' ?>">CSRFチェック ... <?= $ng['csrf'] ?? 'OK' ?></li>
       <li class="result-<?= \VD::is_empty(@$ng['validation']) ? 'ok' : 'ng' ?>">最終バリデーション ... <?= $ng['validation'] ?? 'OK' ?></li>
