@@ -23,7 +23,6 @@ if(count((array)@$_FILES['files2']['tmp_name'])) {
     }
   }
 }
-// \VD::update_formdata();
 ?>
 <!DOCTYPE html>
 <html lang="ja">

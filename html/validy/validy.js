@@ -2,8 +2,14 @@
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
-let VALIDY_CRITICAL           = false;
+let   VALIDY_CRITICAL         = false;
+const VALIDY_INPUT_QUERY      = // 対象とする入力要素の条件を定義
+	'INPUT[name]:not([data-vd-no]),'+
+	'SELECT[name]:not([data-vd-no]),'+
+	'TEXTAREA[name]:not([data-vd-no])'
+;
 
+// window.addEventListener('load', () => {
 window.addEventListener('DOMContentLoaded', () => {
 
 	// フォーム毎にValidyインスタンスを作成・セットアップ
@@ -19,6 +25,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
 		// 初期化終了
 		validy.state_off(validy.states.init);
+
+		// リアクティブシステム等で要素が再生成された場合など、要素イベントが外れてしまうので自動的に再セットアップする。
+		const observer = new MutationObserver(mutations => {
+			mutations.forEach(mutation => {
+				mutation.addedNodes.forEach(node => {
+					if(!node.hasChildNodes()) return;
+					validy.setup();
+				});
+			});
+		});
+		observer.observe(validy.form, { childList: true, subtree: true });
 
 		// Hook 'ready': Validy 準備完了
 		validy.hook_run('ready');
@@ -81,115 +98,16 @@ class Validy {
 		// ファイル要素の場合、付加情報を data-vd-filedata 属性に自動セットするように
 		this.form.querySelectorAll('[type=file]').forEach(element=>{
 			element.hasAttribute('data-vd-filedata') || element.setAttribute('data-vd-filedata', '{}');
-			element.addEventListener('input', event=>{
-				const filedata = JSON.parse(element.getAttribute('data-vd-filedata')||'{}');
-				filedata.files = [];
-				let completed = 0;
-				Array.from(element.files).forEach(file=>{
-					element.setAttribute('data-vd-reading', '');
-					// 基本情報
-					const fileinfo = {
-						name: file.name,
-						size: file.size,
-						type: file.type,
-					};
-					// 画像ファイルの縦横サイズも自動取得する場合の処理追加
-					if(this.with_image_size && file.type.match(/^image\//)) {
-						const reader = new FileReader();
-						reader.onload = e=>{
-							const img = new Image();
-							img.onload = ()=>{
-								fileinfo.image_width = img.width;
-								fileinfo.image_height = img.height;
-								completed ++;
-							}
-							img.src = e.target.result;
-						};
-						reader.readAsDataURL(file);
-					} else {
-						completed ++;
-					}
-					filedata.files.push(fileinfo);
-				});
-				const wait_func = ()=>{
-					if(completed!==element.files.length) return setTimeout(()=>{
-						wait_func();
-					},VALIDY_WAIT_INTERVAL);
-					element.removeAttribute('data-vd-reading');
-					element.setAttribute('data-vd-filedata', JSON.stringify(filedata));
-				};
-				wait_func();
-			});
+			element.removeEventListener('input', this.file_event_func); // 再セットアップ用に同じ既存イベントは削除
+			element.addEventListener('input', this.file_event_func);
 		});
-
-		// 対象とする要素の条件を定義
-		const inputQuery =
-			'INPUT[name]:not([data-vd-no]),'+
-			'SELECT[name]:not([data-vd-no]),'+
-			'TEXTAREA[name]:not([data-vd-no])'
-		;
 
 		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
-			// this.form.querySelectorAll('[name]:not([type=hidden]), [data-vd-on]').forEach(element=>{
-			this.form.querySelectorAll(inputQuery).forEach(element=>{
-				
+			this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
 				const fire_event = this.get_fire_event(element);
-				
-				// // イベント強制指定があるか
-				// const force_event = element.getAttribute('data-vd-on') || '';
-
-				// // // 特定の要素以外は基本排除（ただしdata-vd-on がある場合は hidden でもよしとす）
-				// // if(!force_event && !['', '', ''].includes(element.tagName)) return;
-				// // // 特定の要素以外は基本排除
-				// // if(!['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName)) return;
-
-				// // 発火イベント設定
-				// let fire_event = 'blur'; // 基本は blur で発火
-				// if(force_event) {
-				// 	fire_event = force_event; // data-vd-on があればそれを使う
-				// } else if(
-				// 	'file'===element.type ||
-				// 	'SELECT'===element.tagName ||
-				// 	['checkbox', 'radio'].includes(element.type)
-				// ) {
-				// 	fire_event = 'change'; // 選択系は change で発火
-				// }
-
-				element.addEventListener(
-					fire_event,
-					event=>{
-						const group_name = this.grouped_at(event.target);
-						setTimeout(async ()=>{
-							// グループに所属している場合、フォーカス移動先と同じグループなら何も処理せず戻る
-							if(group_name && group_name===this.grouped_at(this.form.querySelector('[name]:focus'))) return;
-
-							// stateをすべてクリアしバリデート中のみにする
-							this.state_clear(event.target.name);
-							this.state_on('valid', event.target.name);
-
-							// バリデーション実行
-							await this.validation(event.target);
-
-							// 表示を反映する対象要素名をまとめる
-							const targets = [];
-							if(group_name) {
-								if(!targets.includes(group_name)) targets.push(group_name);
-							} else {
-								if(!targets.includes(event.target.name)) targets.push(event.target.name);
-							}
-
-							// エラー反映
-							this.update_errors(targets);
-
-							// ステートクラス反映
-							this.update_states(targets);
-
-							// stateを反映する
-							this.state_off('valid', event.target.name);
-						}, 0); // 次回のタイミングで実行しないと、最新フォーカスが正しく取れないので。
-					}
-				);
+				element.removeEventListener(fire_event, this.validation_event_func); // 再セットアップ用に同じ既存イベントは削除
+				element.addEventListener(fire_event, this.validation_event_func);
 			});
 		}
 
@@ -201,8 +119,7 @@ class Validy {
 			event.stopPropagation();
 
 			// 要素ごとのバリデーションが実行中のものがあれば何もしない
-			// if(Array.from(this.form.querySelectorAll('[name]:not([type=hidden])')).some(element=>element.is_validing)) return;
-			if(Array.from(this.form.querySelectorAll(inputQuery)).some(element=>element.is_validing)) return;
+			if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
 
 			// 該当フォームの state をすべてクリアしバリデート中のみにする
 			this.state_clear();
@@ -214,8 +131,7 @@ class Validy {
 
 			// 表示を反映する対象要素をまとめる（全要素）
 			const targets = [];
-			// this.form.querySelectorAll('[name]:not([type=hidden])').forEach(element=>{
-			this.form.querySelectorAll(inputQuery).forEach(element=>{
+			this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
 				const group_name = this.grouped_at(element);
 				if(group_name) {
 					if(!targets.includes(group_name)) targets.push(group_name);
@@ -640,5 +556,84 @@ class Validy {
 				target.dispatchEvent(event);
 			}
 		});
+	}
+
+	// ファイル要素専用イベント関数
+	file_event_func = event => {
+		const element = event.target;
+		const filedata = JSON.parse(element.getAttribute('data-vd-filedata')||'{}');
+		filedata.files = [];
+		let completed = 0;
+		Array.from(element.files).forEach(file=>{
+			element.setAttribute('data-vd-reading', '');
+			// 基本情報
+			const fileinfo = {
+				name: file.name,
+				size: file.size,
+				type: file.type,
+			};
+			// 画像ファイルの縦横サイズも自動取得する場合の処理追加
+			if(this.with_image_size && file.type.match(/^image\//)) {
+				const reader = new FileReader();
+				reader.onload = e=>{
+					const img = new Image();
+					img.onload = ()=>{
+						fileinfo.image_width = img.width;
+						fileinfo.image_height = img.height;
+						completed ++;
+					}
+					img.src = e.target.result;
+				};
+				reader.readAsDataURL(file);
+			} else {
+				completed ++;
+			}
+			filedata.files.push(fileinfo);
+		});
+		const wait_func = ()=>{
+			if(completed!==element.files.length) return setTimeout(()=>{
+				wait_func();
+			},VALIDY_WAIT_INTERVAL);
+			element.removeAttribute('data-vd-reading');
+			element.setAttribute('data-vd-filedata', JSON.stringify(filedata));
+		};
+		wait_func();
+	}
+
+	// 個別イベント関数
+	validation_event_func = event => {
+
+		const group_name = this.grouped_at(event.target);
+
+		setTimeout(async ()=>{
+
+			// グループに所属している場合、フォーカス移動先と同じグループなら何も処理せず戻る
+			if(group_name && group_name===this.grouped_at(this.form.querySelector('[name]:focus'))) return;
+
+			// stateをすべてクリアしバリデート中のみにする
+			this.state_clear(event.target.name);
+			this.state_on('valid', event.target.name);
+
+			// バリデーション実行
+			await this.validation(event.target);
+
+			// 表示を反映する対象要素名をまとめる
+			const targets = [];
+			if(group_name) {
+				if(!targets.includes(group_name)) targets.push(group_name);
+			} else {
+				if(!targets.includes(event.target.name)) targets.push(event.target.name);
+			}
+
+			// エラー反映
+			this.update_errors(targets);
+
+			// ステートクラス反映
+			this.update_states(targets);
+
+			// stateを反映する
+			this.state_off('valid', event.target.name);
+
+		}, 0); // 次回のタイミングで実行しないと、最新フォーカスが正しく取れないので。
 	}
 }

@@ -72,7 +72,6 @@ else {
 		parse_str(@$_POST['encoded_formdata'], $formdata);
 		$_VD['adds'] = $formdata['_vd_adds'] ? json_decode($formdata['_vd_adds'], true) : null;
 		unset($formdata['_vd_adds']);
-		// $_VD = array_merge($_VD, $_vd_adds);
 
 		// $formdataと$rawdataとのリファレンス連結
 		\VD::flatten_with_reference($formdata, $rawdata);
@@ -115,8 +114,6 @@ else {
 		foreach ($original_rawdata as $key=>$value) {
 			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if($value!==@$_VD['rawdata'][$key]) {
-				// $_VD['changed'][] = \VD::remove_brackets($key);
-				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['adds']['empty_brackets'])
 				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
@@ -127,7 +124,6 @@ else {
 			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				// $_VD['changed'][] = in_array(\VD::remove_brackets($key), $_VD['adds']['empty_brackets'])
 				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
@@ -154,7 +150,6 @@ class VD
 	public $rawdata        = [];
 	public $rules          = [];
 	public $groups         = [];
-	// public $empty_brackets = [];
 	public $files          = [];
 	public $errors         = [];
 
@@ -165,7 +160,6 @@ class VD
 		$this->rawdata        = $rawdata;
 		$this->rules          = $rules;
 		$this->groups         = @$adds['groups'] ?: [];
-		// $this->empty_brackets = @$adds['empty_brackets'] ?: [];
 		$this->files          = @$adds['files'] ?: [];
 		$this->errors         = [];
 	}
@@ -176,7 +170,6 @@ class VD
 		// 追加情報まとめ
 		$adds = [
 			'groups'         => &$this->groups,
-			// 'empty_brackets' => &$this->empty_brackets,
 			'files'          => &$this->files,
 		];
 
@@ -184,8 +177,6 @@ class VD
 		foreach ($this->rules as $rulekey=>$func) {
 			$is_processed = false;
 
-			// empty_brackets情報にルールキーがリストされていれば name="~[]" の要素なので配列として扱う
-			// $array_values_mode = in_array($rulekey, $this->empty_brackets);
 			// ルールキーの末尾が`[]`なら配列として扱う
 			$array_values_mode = !!preg_match('/\[\]$/', $rulekey);
 			if($array_values_mode) $rulekey = preg_replace('/\[\]$/', '', $rulekey);
@@ -193,10 +184,14 @@ class VD
 			// $valueをセットする際に調整する関数（ファイル等であればそのデータをセットする）
 			$adujst_func = function(&$value, $keys, &$formdata, &$errors, &$adds) use($rulekey, $func, $array_values_mode) {
 				// ファイル要素の場合、data-vd-filedata にセットされた情報をもとに $value にセットする
-				if(isset($adds['files'][$rulekey])) {
+				$target_key = is_array($keys)
+					? self::keys_to_string($keys)
+					: $rulekey
+				;
+				if(isset($adds['files'][$target_key])) {
 					$value = $array_values_mode
-						? @$adds['files'][$rulekey]['files']
-						: @$adds['files'][$rulekey]['files'][0]
+						? @$adds['files'][$target_key]['files']
+						: @$adds['files'][$target_key]['files'][0]
 					;
 				}
 				// ルール定義実行
@@ -599,7 +594,7 @@ class VD
 	public static function is_empty(mixed $value)
 	{
 		return is_array($value)
-			? !count((array)$value)
+			? !count((array)array_filter($value, function($v) { return !self::is_empty($v); }))
 			: !strlen((string)$value)
 		;
 	}
@@ -730,6 +725,14 @@ class VD
 			case 'K': return $number * 1024;
 			default: return $number; // 単位がない場合はそのまま
 		}
+	}
+
+	// $keys配列からキー文字列を生成
+	// ex. $keys = ['hoge', 'fuga'] -> 'hoge[fuga]'
+	public static function keys_to_string(array $keys) {
+		if (empty($keys)) return '';
+		$first = array_shift($keys);
+		return $first.($keys ? '['.implode('][', $keys).']' : '');
 	}
 }
 
