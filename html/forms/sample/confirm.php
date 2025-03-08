@@ -22,6 +22,10 @@
           <td><?= __VALUED('onamae') ?></td>
         </tr>
         <tr>
+          <th>お名前（フリガナ）<sup>*</sup></th>
+          <td><?= __VALUED('onamae_kana') ?></td>
+        </tr>
+        <tr>
           <th>郵便番号<sup>*</sup></th>
           <td><?= __VALUED('zip1') ?> - <?= __VALUED('zip2') ?></td>
         </tr>

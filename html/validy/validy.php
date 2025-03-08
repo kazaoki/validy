@@ -590,7 +590,7 @@ class VD
 		return mb_convert_kana((string)$value, 'rnas');
 	}
 
-	// 空か
+	// 空か（配列にも対応）
 	public static function is_empty(mixed $value)
 	{
 		return is_array($value)
@@ -701,6 +701,47 @@ class VD
 				checkdnsrr($domain, 'AAAA');
 		}
 		return $result;
+	}
+
+	/**
+	 * 全角ひらがな＋空白のみで構成されているか
+	 *
+	 * @param string|null $value 判定対象の文字列（nullの場合は空文字列として扱う）
+	 * @param bool        $allow_space 空白文字を許可するかどうか（デフォルト: true）
+	 * @return bool       ひらがなと空白（許可時）のみで構成されていればtrue
+	 * ---
+	 * ex.
+	 * is_hira($val)        # 全角ひらがな＋空白のみ
+	 * is_hira($val, false) # 全角ひらがなのみ
+	 */
+	public static function is_hira(string|null $value, bool $allow_space=true)
+	{
+		return !!preg_match('/^'.($allow_space ? '[\sぁ-んゔゝゞー]*' : '[ぁ-んゔゝゞー]*').'$/u', $value);
+	}
+
+	/**
+	 * 全角カタカナまたは半角カタカナ＋空白のみで構成されているか
+	 *
+	 * @param string|null $value 判定対象の文字列（nullの場合は空文字列として扱う）
+	 * @param bool        $allow_space 空白文字を許可するかどうか（デフォルト: true）
+	 * @param string      $type カタカナの種類を指定（''=全角+半角, 'ZEN'=全角のみ, 'HAN'=半角のみ）
+	 * @return bool       カタカナと空白（許可時）のみで構成されていればtrue
+	 * ---
+	 * ex.
+	 * is_kana($val)              # 全角カタカナまたは半角カタカナ＋空白のみ
+	 * is_kana($val, false)       # 全角カタカナまたは半角カタカナのみ
+	 * is_kana($val, true, 'ZEN') # 全角カタカナ＋空白のみ
+	 * is_kana($val, true, 'HAN') # 半角カタカナ＋空白のみ
+	 * --- 補足
+	 * 「・ーヷヸヹヺ」も許可される
+	 */
+	public static function is_kata(string|null $value, bool $allow_space=true, string $type='')
+	{
+		$space = $allow_space ? '\s' : '';
+		if     ('ZEN'===$type) $pattern = '/^['.$space.'ァ-ヶ・ー]*$/u';
+		elseif ('HAN'===$type) $pattern = '/^['.$space.'ｦ-ﾟ]*$/u';
+		else                   $pattern = '/^['.$space.'ァ-ヶ・ーｦ-ﾟ]*$/u';
+		return !!preg_match($pattern, (string)$value);
 	}
 
 	// アクセス元IPを取得

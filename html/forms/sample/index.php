@@ -11,6 +11,7 @@
     <a href onclick="{
       const form = document.querySelector('form#sample');
       form.querySelector('[name=onamae]').value = '山田　一郎';
+      form.querySelector('[name=onamae_kana]').value = 'ヤマダ　イチロウ';
       form.querySelector('[name=zip1]').value = '980';
       form.querySelector('[name=zip2]').value = '0001';
       form.querySelector('[name=\'schedules[1][AM]\']').value = '10:15';
@@ -33,6 +34,12 @@
       <th>お名前<sup>*</sup></th>
       <td>
         <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
+      </td>
+    </tr>
+    <tr data-vd-state="onamae_kana">
+      <th>お名前（フリガナ）<sup>*</sup></th>
+      <td>
+        <input type="text" name="onamae_kana" value="<?= __VALUED('onamae_kana') ?>">
       </td>
     </tr>
     <tr>

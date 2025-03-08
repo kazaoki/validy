@@ -13,6 +13,20 @@ $rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 	if(\VD::is_empty($value)) return 'お名前を入力してください。';
 };
 
+// お名前（フリガナ）
+//   | $value => 'ヤマダ イチロウ'
+//   | $keys  => ['onamae_kana']
+$rules['onamae_kana'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+{
+	// 全角カナに変換
+	$value = \VD::to_kata($value);
+	$value = \VD::to_zen($value); // 空白も全角に
+	// 入力必須
+	if(\VD::is_empty($value)) return 'お名前（フリガナ）を入力してください。';
+	// 入力制限
+	if(!\VD::is_kata($value)) return '全角カタカナのみで入力してください。（空白は許可）';
+};
+
 // 郵便番号
 //   | $value => ['zip1'=>'980', 'zip2'=>'0001']
 //   | $keys  => ['zip']
