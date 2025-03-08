@@ -1,0 +1,10 @@
+<?php
+
+global $rules;
+
+// 予約日
+$rules['reserve_date'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+{
+	// 選択必須
+	if(\VD::is_empty($value)) return '予約日を選択してください。';
+};
