@@ -47,7 +47,10 @@
   <li><?php include __DIR__.'/forms/ajaxzip/index.php' ?></li>
 
   <!-- CKEditor -->
-  <li class="now"><?php include __DIR__.'/forms/ckeditor/index.php' ?></li>
+  <li><?php include __DIR__.'/forms/ckeditor/index.php' ?></lis=>
+
+  <!-- reCAPTCHA -->
+  <li class="now"><?php include __DIR__.'/forms/recaptcha/index.php' ?></li>
 
 </ul>
 </main>
