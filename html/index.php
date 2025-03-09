@@ -41,10 +41,10 @@
   <li><?php include __DIR__.'/forms/vue/index.php' ?></li>
 
   <!-- jQueryカレンダー -->
-  <li class="now"><?php include __DIR__.'/forms/calendar/index.php' ?></li>
+  <li><?php include __DIR__.'/forms/calendar/index.php' ?></li>
 
   <!-- AjaxZip -->
-  <li><?php include __DIR__.'/forms/ajaxzip/index.php' ?></li>
+  <li class="now"><?php include __DIR__.'/forms/ajaxzip/index.php' ?></li>
 
   <!-- CKEditor -->
   <li><?php include __DIR__.'/forms/ckeditor/index.php' ?></li>

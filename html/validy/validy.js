@@ -602,10 +602,6 @@ class Validy {
 
 	// 個別イベント関数
 	validation_event_func = event => {
-
-		console.log(event.target);
-		
-		
 		const group_name = this.grouped_at(event.target);
 
 		setTimeout(async ()=>{

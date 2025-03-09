@@ -611,6 +611,12 @@ class VD
 		return !!preg_match('/^\+?\d{1,4}[-\s]?\(?\d{1,4}\)?[-\s]?\d{1,4}[-\s]?\d{1,4}$/', $value);
 	}
 
+	// 郵便番号っぽいか
+	public static function is_zip(string $value)
+	{
+		return !!preg_match('/^\d{3}-?\d{4}$/', $value);
+	}
+
 	/**
 	 * Eメールアドレスっぽいか
 	 */
