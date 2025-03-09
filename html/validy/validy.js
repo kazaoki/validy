@@ -4,9 +4,9 @@ const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
 let   VALIDY_CRITICAL         = false;
 const VALIDY_INPUT_QUERY      = // 対象とする入力要素の条件を定義
-	'INPUT[name]:not([data-vd-no]),'+
-	'SELECT[name]:not([data-vd-no]),'+
-	'TEXTAREA[name]:not([data-vd-no])'
+	'INPUT[name]:not([data-vd-ignore]),'+
+	'SELECT[name]:not([data-vd-ignore]),'+
+	'TEXTAREA[name]:not([data-vd-ignore])'
 ;
 
 // window.addEventListener('load', () => {
@@ -105,6 +105,7 @@ class Validy {
 		// 個別要素にバリデーション登録
 		if('no'!==this.partial) {
 			this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
+				if(element.hasAttribute('data-vd-submit-only')) return;
 				const fire_event = this.get_fire_event(element);
 				element.removeEventListener(fire_event, this.validation_event_func); // 再セットアップ用に同じ既存イベントは削除
 				element.addEventListener(fire_event, this.validation_event_func);
@@ -141,7 +142,7 @@ class Validy {
 			});
 			this.form.querySelectorAll('[data-vd-error]').forEach(element=>{
 				const error_name = element.getAttribute('data-vd-error');
-				if(!targets.includes(error_name)) targets.push(error_name);
+				// if(!targets.includes(error_name)) targets.push(error_name); // これいらない気がする。しばらくして問題ないなら消すこと @2025-3-9
 			});
 
 			// エラー反映
@@ -542,18 +543,17 @@ class Validy {
 		return fire_event;
 	}
 
-	// 要素名を指定して手動でバリデーションを実施
+	// 要素名を指定して手動でバリデーションを実施（data-vd-submit-only が指定されてても実行可能）
 	valid(name) {
 		const names = Array.isArray(name) ? name : [name];
 		names.forEach(name=>{
 			const target = this.form.querySelector(
-				'INPUT[name="'+name+'"]:not([data-vd-no]),'+
-				'SELECT[name="'+name+'"]:not([data-vd-no]),'+
-				'TEXTAREA[name="'+name+'"]:not([data-vd-no])'
+				'INPUT[name="'+name+'"]:not([data-vd-ignore]),'+
+				'SELECT[name="'+name+'"]:not([data-vd-ignore]),'+
+				'TEXTAREA[name="'+name+'"]:not([data-vd-ignore])'
 			);
 			if(target) {
-				const event = new Event(this.get_fire_event(target));
-				target.dispatchEvent(event);
+				this.validation_event_func({target});
 			}
 		});
 	}
@@ -603,6 +603,9 @@ class Validy {
 	// 個別イベント関数
 	validation_event_func = event => {
 
+		console.log(event.target);
+		
+		
 		const group_name = this.grouped_at(event.target);
 
 		setTimeout(async ()=>{
