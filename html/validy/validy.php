@@ -752,10 +752,10 @@ class VD
 	 * @return bool       カタカナと空白（許可時）のみで構成されていればtrue
 	 * ---
 	 * ex.
-	 * is_kana($val)              # 全角カタカナまたは半角カタカナ＋空白のみ
-	 * is_kana($val, false)       # 全角カタカナまたは半角カタカナのみ
-	 * is_kana($val, true, 'ZEN') # 全角カタカナ＋空白のみ
-	 * is_kana($val, true, 'HAN') # 半角カタカナ＋空白のみ
+	 * is_kata($val)              # 全角カタカナまたは半角カタカナ＋空白のみ
+	 * is_kata($val, false)       # 全角カタカナまたは半角カタカナのみ
+	 * is_kata($val, true, 'ZEN') # 全角カタカナ＋空白のみ
+	 * is_kata($val, true, 'HAN') # 半角カタカナ＋空白のみ
 	 * --- 補足
 	 * 「・ーヷヸヹヺ」も許可される
 	 */
