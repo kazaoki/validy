@@ -119,45 +119,51 @@ class Validy {
 			event.preventDefault();
 			event.stopPropagation();
 
-			// 要素ごとのバリデーションが実行中のものがあれば何もしない
-			if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
+			// 他ライブラリの反映もあるので次のタイミングに実施
+			setTimeout(async ()=>{
 
-			// 該当フォームの state をすべてクリアしバリデート中のみにする
-			this.state_clear();
-			this.state_on('valid');
+				// 要素ごとのバリデーションが実行中のものがあれば何もしない
+				if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
 
-			// バリデーション実行
-			const result = await this.validation(event.target);
-			if(VALIDY_CRITICAL) return;
+				// 該当フォームの state をすべてクリアしバリデート中のみにする
+				this.state_clear();
+				this.state_on('valid');
 
-			// 表示を反映する対象要素をまとめる（全要素）
-			const targets = [];
-			this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
-				const group_name = this.grouped_at(element);
-				if(group_name) {
-					if(!targets.includes(group_name)) targets.push(group_name);
-				} else {
-					if(!targets.includes(element.name)) targets.push(element.name);
+				// バリデーション実行
+				const result = await this.validation(event.target);
+				if(VALIDY_CRITICAL) return;
+
+				// 表示を反映する対象要素をまとめる（全要素）
+				const targets = [];
+				this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
+					const group_name = this.grouped_at(element);
+					if(group_name) {
+						if(!targets.includes(group_name)) targets.push(group_name);
+					} else {
+						if(!targets.includes(element.name)) targets.push(element.name);
+					}
+				});
+				this.form.querySelectorAll('[data-vd-error]').forEach(element=>{
+					const error_name = element.getAttribute('data-vd-error');
+					// if(!targets.includes(error_name)) targets.push(error_name); // これいらない気がする。しばらくして問題ないなら消すこと @2025-3-9
+				});
+
+				// エラー反映
+				this.update_errors(targets, true);
+
+				// ステートクラス反映
+				this.update_states(targets, result);
+
+				// 該当フォームのバリデート中ステートの解除
+				this.state_off('valid');
+
+				// 問題なければフォーム送信
+				if(result && !VALIDY_CRITICAL && !event.no_submit) {
+					this.form.submit();
 				}
-			});
-			this.form.querySelectorAll('[data-vd-error]').forEach(element=>{
-				const error_name = element.getAttribute('data-vd-error');
-				// if(!targets.includes(error_name)) targets.push(error_name); // これいらない気がする。しばらくして問題ないなら消すこと @2025-3-9
-			});
 
-			// エラー反映
-			this.update_errors(targets, true);
+			}, 0);
 
-			// ステートクラス反映
-			this.update_states(targets, result);
-
-			// 該当フォームのバリデート中ステートの解除
-			this.state_off('valid');
-
-			// 問題なければフォーム送信
-			if(result && !VALIDY_CRITICAL && !event.no_submit) {
-				this.form.submit();
-			}
 		});
 
 		// フォーム自体に validation() を実装。手動で送信無し全体バリデーションを行うためのもの

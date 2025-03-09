@@ -463,12 +463,13 @@ class VD
 		return $html;
 	}
 
-		/**
+	/**
 	 * 指定キーのフォーム値をエスケープして出力
 	 * 
 	 * @param string $name フォーム要素名
 	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
 	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
+	 * @param bool $esapce エスケープするかどうか。通常はtrue
 	 * ※一応、多階層も対応。出力処理時はフラット化して連結する
 	 * ---
 	 * ex.
@@ -480,7 +481,7 @@ class VD
 	 * ex. 配列の場合２
 	 * <?= __VALUED('colors', "\n", '・') ?>
 	 */
-	public static function valued(string $name, string|null $glue=null, string|null $cap=null)
+	public static function valued(string $name, string|null $glue=null, string|null $cap=null, bool $escape=true)
 	{
 		global $formdata;
 		global $rawdata;
@@ -488,8 +489,8 @@ class VD
 		if(is_array($data)) {
 			// もし引数が１つなら各値をh()したデータを返す（多階層対応）
 			if(1===func_num_args() || null===$glue) {
-				array_walk_recursive($data, function(&$v) {
-					$v = self::h($v);
+				array_walk_recursive($data, function(&$v) use($escape) {
+					$v = $escape ? self::h($v) : $v;
 				});
 				return $data;
 			}
@@ -499,14 +500,31 @@ class VD
 				array_walk_recursive($data, function($v) use(&$list) {
 					$list[] = $v;
 				});
-				return implode($glue, array_map(function($v) use($cap) { return ($cap?:'').self::h($v); }, $list));
+				return implode($glue, array_map(function($v) use($cap, $escape) { return ($cap?:'').($escape ? self::h($v) : $v); }, $list));
 			}
 		} else {
-			return self::h($data);
+			return $escape ? self::h($data) : $data;
 		}
 	}
 
 	/**
+	 * 指定キーのフォーム値をエスケープせず出力
+	 * 
+	 * @param string $name フォーム要素名
+	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
+	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
+	 * ※一応、多階層も対応。出力処理時はフラット化して連結する
+	 * ---
+	 * ex.
+	 * <?= \VD::valued_raw('content')) ?>
+	 * またはエイリアス__VALUED_RAW()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
+	 */
+	public static function valued_raw(string $name, string|null $glue=null, string|null $cap=null)
+	{
+		return self::valued($name, $glue, $cap, false);
+	}
+
+		/**
 	 * 条件が合えば ' checked' を出力
 	 * 
 	 * @param string 要素名
@@ -795,11 +813,12 @@ class VD
  * __CSRF_AUTH()  -> \VD::csrf_auth()
  * __CSRF_CLEAR() -> \VD::csrf_clear()
  */
-if(!function_exists('__H'))          { function __H(string|null $string)                                              { return \VD::h            (...func_get_args()); } };
-if(!function_exists('__HIDDENS'))    { function __HIDDENS(array|null $data=null, string $prefix='')                   { return \VD::hiddens      (...func_get_args()); } };
-if(!function_exists('__VALUED'))     { function __VALUED(string $name, string|null $glue=null, string|null $cap=null) { return \VD::valued       (...func_get_args()); } };
-if(!function_exists('__CHECKED'))    { function __CHECKED($name, string|null $value=null)                             { return \VD::checked      (...func_get_args()); } };
-if(!function_exists('__SELECTED'))   { function __SELECTED(string $name, string $value)                               { return \VD::selected     (...func_get_args()); } };
-if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(string $form_slug='vd-form')                               { return \VD::csrf_generate(...func_get_args()); } };
-if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(string $csrf_token, string $form_slug='vd-form')          { return \VD::csrf_auth    (...func_get_args()); } };
-if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(string $form_slug='vd-form')                             { return \VD::csrf_clear   (...func_get_args()); } };
+if(!function_exists('__H'))          { function __H(string|null $string)                                                  { return \VD::h            (...func_get_args()); } };
+if(!function_exists('__HIDDENS'))    { function __HIDDENS(array|null $data=null, string $prefix='')                       { return \VD::hiddens      (...func_get_args()); } };
+if(!function_exists('__VALUED'))     { function __VALUED(string $name, string|null $glue=null, string|null $cap=null)     { return \VD::valued       (...func_get_args()); } };
+if(!function_exists('__VALUED_RAW')) { function __VALUED_RAW(string $name, string|null $glue=null, string|null $cap=null) { return \VD::valued_raw   (...func_get_args()); } };
+if(!function_exists('__CHECKED'))    { function __CHECKED($name, string|null $value=null)                                 { return \VD::checked      (...func_get_args()); } };
+if(!function_exists('__SELECTED'))   { function __SELECTED(string $name, string $value)                                   { return \VD::selected     (...func_get_args()); } };
+if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(string $form_slug='vd-form')                                   { return \VD::csrf_generate(...func_get_args()); } };
+if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(string $csrf_token, string $form_slug='vd-form')              { return \VD::csrf_auth    (...func_get_args()); } };
+if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(string $form_slug='vd-form')                                 { return \VD::csrf_clear   (...func_get_args()); } };

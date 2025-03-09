@@ -1,0 +1,9 @@
+
+# https://xxx/system/assets/kcfinder/ss-99/browse.php
+# ↓
+# https://xxx/system/assets/kcfinder/browse.php
+# のように存在しない「ss-99」のSSIDがある場合でも本来のファイルにアクセスされる設定。
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ss-\d+/(.*)$ $1 [L,QSA]
