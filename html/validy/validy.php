@@ -154,7 +154,8 @@ class VD
 	public $errors         = [];
 
 	// コンストラクタ
-	public function __construct(array $formdata, array $rawdata, array $rules, array|null $adds)
+	// public function __construct(array $formdata, array $rawdata, array $rules, array|null $adds)
+	public function __construct(array $formdata, array $rawdata, array $rules, $adds)
 	{
 		$this->formdata       = $formdata;
 		$this->rawdata        = $rawdata;
@@ -344,7 +345,8 @@ class VD
 	 * <input type="hidden" name="_csrf" value="<?= __CSRF_TOKEN() ?>">
 	 * <input type="hidden" name="_csrf" value="<?= \VD::csrf_generate('contact') ?>">
 	 */
-	public static function csrf_generate(string $form_slug = 'vd-form')
+	// public static function csrf_generate(string $form_slug='vd-form')
+	public static function csrf_generate($form_slug='vd-form')
 	{
 		if (@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
 		$csrf_token = bin2hex(random_bytes(32));
@@ -361,7 +363,8 @@ class VD
 	 * if(__CSRF_AUTH($formdata['_csrf'], 'contact') die('CSRF token is invalid');
 	 * if(\VD::csrf_auth($formdata['_csrf'], 'contact')) die('CSRF token is invalid');
 	 */
-	public static function csrf_auth(string $csrf_token, string $form_slug = 'vd-form')
+	// public static function csrf_auth(string $csrf_token, string $form_slug='vd-form')
+	public static function csrf_auth($csrf_token, $form_slug='vd-form')
 	{
 		return @$_SESSION['_csrf_token'][$form_slug] === $csrf_token;
 	}
@@ -375,7 +378,8 @@ class VD
 	 * __CSRF_CLEAR('contact');
 	 * \VD::csrf_clear('contact');
 	 */
-	public static function csrf_clear(string $form_slug = 'vd-form')
+	// public static function csrf_clear(string $form_slug = 'vd-form')
+	public static function csrf_clear($form_slug='vd-form')
 	{
 		$k = $_SESSION['_csrf_token'][$form_slug];
 		unset($_SESSION['_csrf_token'][$form_slug]);
@@ -392,7 +396,8 @@ class VD
 	 * またはエイリアス__H()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
 	 * <?= __H(@$_POST['onamae']) ?>
 	 */
-	public static function h(string|null $string)
+	// public static function h(string|null $string)
+	public static function h($string)
 	{
 		return htmlspecialchars($string ?: '', ENT_QUOTES, 'UTF-8');
 	}
@@ -407,36 +412,13 @@ class VD
 	 * またはエイリアス__HIDDENS()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
 	 * <?= __HIDDENS($_POST) ?>
 	 */
-	// public static function hiddens(array $data, string $prefix = ''): string {
-	// 	$html = '';
-	// 	foreach ($data as $key => $value) {
-	// 		// 数値インデックスなら [] を使う
-	// 		$isNumeric = is_int($key);
-	// 		$name = $prefix
-	// 			? ($isNumeric ? "{$prefix}[]" : "{$prefix}[{$key}]")
-	// 			: $key;
-	// 		if (is_array($value)) {
-	// 			$html .= self::hiddens($value, $name);
-	// 		} else {
-	// 			$html .= sprintf(
-	// 				'<input type="hidden" name="%s" value="%s">' . "\n",
-	// 				htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
-	// 				htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
-	// 			);
-	// 		}
-	// 	}
-	// 	return $html;
-	// }
-
-	// TODO: 検証中..
-	public static function hiddens(array|null $data=null, string $prefix = ''): string
+	// public static function hiddens(array|null $data=null, string $prefix=''): string
+	public static function hiddens($data=null, $prefix='')
 	{
-
 		// フォームデータ更新
 		global $formdata;
 		global $rawdata;
 		\VD::flatten_with_reference($formdata, $rawdata);
-
 		// 再帰しながらデータ展開
 		if(!isset($data)) $data = $rawdata;
 		$html = '';
@@ -481,7 +463,8 @@ class VD
 	 * ex. 配列の場合２
 	 * <?= __VALUED('colors', "\n", '・') ?>
 	 */
-	public static function valued(string $name, string|null $glue=null, string|null $cap=null, bool $escape=true)
+	// public static function valued(string $name, string|null $glue=null, string|null $cap=null, bool $escape=true)
+	public static function valued($name, $glue=null, $cap=null, $escape=true)
 	{
 		global $formdata;
 		global $rawdata;
@@ -519,7 +502,8 @@ class VD
 	 * <?= \VD::valued_raw('content')) ?>
 	 * またはエイリアス__VALUED_RAW()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
 	 */
-	public static function valued_raw(string $name, string|null $glue=null, string|null $cap=null)
+	// public static function valued_raw(string $name, string|null $glue=null, string|null $cap=null)
+	public static function valued_raw($name, $glue=null, $cap=null)
 	{
 		return self::valued($name, $glue, $cap, false);
 	}
@@ -539,7 +523,8 @@ class VD
 	 * 複数選択の場合は`[]`の指定は不要なので注意
 	 * <input type="checkbox" name="colors[]" value="赤"<?= __CHECKED('colors','赤') ?>>
 	 */
-	public static function checked($name, string|null $value=null)
+	// public static function checked($name, string|null $value=null)
+	public static function checked($name, $value=null)
 	{
 		global $formdata;
 		global $rawdata;
@@ -565,7 +550,8 @@ class VD
 	 * <option value="1"<?= __SELECTED('hoge', 1)>>1</option>
 	 * <option value="1"<?= __SELECTED(1===(int)@$_POST['hoge'])>>1</option> または第一数引数のみなら真偽で判定
 	 */
-	public static function selected(string $name, string $value)
+	// public static function selected(string $name, string $value)
+	public static function selected($name, $value)
 	{
 		global $formdata;
 		global $rawdata;
@@ -579,37 +565,43 @@ class VD
 	}
 
 	// 全角に変換
-	public static function to_zen(string|null $value)
+	// public static function to_zen(string|null $value)
+	public static function to_zen($value)
 	{
 		return mb_convert_kana((string)$value, 'ASKV');
 	}
 
 	// 半角に変換
-	public static function to_han(string|null $value)
+	// public static function to_han(string|null $value)
+	public static function to_han($value)
 	{
 		return mb_convert_kana((string)$value, 'ask');
 	}
 
 	// 全角ひらがなに変換
-	public static function to_hira(string|null $value)
+	// public static function to_hira(string|null $value)
+	public static function to_hira($value)
 	{
 		return mb_convert_kana((string)$value, 'HVc');
 	}
 
 	// 全角カタカナに変換
-	public static function to_kata(string|null $value)
+	// public static function to_kata(string|null $value)
+	public static function to_kata($value)
 	{
 		return mb_convert_kana((string)$value, 'KVC');
 	}
 
 	// 半角数字に変換
-	public static function to_num(string|null $value)
+	// public static function to_num(string|null $value)
+	public static function to_num($value)
 	{
 		return mb_convert_kana((string)$value, 'rnas');
 	}
 
 	// 空か（配列にも対応）
-	public static function is_empty(mixed $value)
+	// public static function is_empty(mixed $value)
+	public static function is_empty($value)
 	{
 		return is_array($value)
 			? !count((array)array_filter($value, function($v) { return !self::is_empty($v); }))
@@ -618,19 +610,22 @@ class VD
 	}
 
 	// 数値か
-	public static function is_num(string $value)
+	// public static function is_num(string $value)
+	public static function is_num($value)
 	{
 		return !!preg_match('/^-?\d+(\.\d+)?$/', $value);
 	}
 
 	// 電話番号っぽいか
-	public static function is_tel(string $value)
+	// public static function is_tel(string $value)
+	public static function is_tel($value)
 	{
 		return !!preg_match('/^\+?\d{1,4}[-\s]?\(?\d{1,4}\)?[-\s]?\d{1,4}[-\s]?\d{1,4}$/', $value);
 	}
 
 	// 郵便番号っぽいか
-	public static function is_zip(string $value)
+	// public static function is_zip(string $value)
+	public static function is_zip($value)
 	{
 		return !!preg_match('/^\d{3}-?\d{4}$/', $value);
 	}
@@ -638,7 +633,8 @@ class VD
 	/**
 	 * Eメールアドレスっぽいか
 	 */
-	public static function is_email(string $email, $domain_check = false)
+	// public static function is_email(string $email, $domain_check=false)
+	public static function is_email($email, $domain_check=false)
 	{
 		$result = filter_var($email, FILTER_VALIDATE_EMAIL);
 		if (!$result) return false;
@@ -666,7 +662,8 @@ class VD
 	 * <?= \VD::is_date('2025年1月2日') ?'OK':'NG'?>
 	 * <?= \VD::is_date('2025年2月28日') ?'OK':'NG'?>
 	 */
-	public static function is_date(string|int $date_or_year, int $month = null, int $day = null)
+	// public static function is_date(string|int $date_or_year, int $month=null, int $day=null)
+	public static function is_date($date_or_year, $month=null, $day=null)
 	{
 		if ($month && $day) {
 			return checkdate($month, $day, $date_or_year);
@@ -691,7 +688,8 @@ class VD
 	 * <?= \VD::is_time(23,59,59) ?'OK':'NG'?>
 	 * <?= \VD::is_time('23時59分60秒') ?'OK':'NG'?>
 	 */
-	public static function is_time(string|int $hour_or_year, int $minute = null, int $sec = null)
+	// public static function is_time(string|int $hour_or_year, int $minute=null, int $sec=null)
+	public static function is_time($hour_or_year, $minute=null, $sec=null)
 	{
 		if ($minute && $sec) {
 			return $hour_or_year >= 0 && $hour_or_year <= 23 && $minute >= 0 && $minute <= 59 && $sec >= 0 && $sec <= 59;
@@ -738,7 +736,8 @@ class VD
 	 * is_hira($val)        # 全角ひらがな＋空白のみ
 	 * is_hira($val, false) # 全角ひらがなのみ
 	 */
-	public static function is_hira(string|null $value, bool $allow_space=true)
+	// public static function is_hira(string|null $value, bool $allow_space=true)
+	public static function is_hira($value, $allow_space=true)
 	{
 		return !!preg_match('/^'.($allow_space ? '[\sぁ-んゔゝゞー]*' : '[ぁ-んゔゝゞー]*').'$/u', $value);
 	}
@@ -759,7 +758,8 @@ class VD
 	 * --- 補足
 	 * 「・ーヷヸヹヺ」も許可される
 	 */
-	public static function is_kata(string|null $value, bool $allow_space=true, string $type='')
+	// public static function is_kata(string|null $value, bool $allow_space=true, string $type='')
+	public static function is_kata($value, $allow_space=true, $type='')
 	{
 		$space = $allow_space ? '\s' : '';
 		if     ('ZEN'===$type) $pattern = '/^['.$space.'ァ-ヶ・ー]*$/u';
@@ -813,12 +813,66 @@ class VD
  * __CSRF_AUTH()  -> \VD::csrf_auth()
  * __CSRF_CLEAR() -> \VD::csrf_clear()
  */
-if(!function_exists('__H'))          { function __H(string|null $string)                                                  { return \VD::h            (...func_get_args()); } };
-if(!function_exists('__HIDDENS'))    { function __HIDDENS(array|null $data=null, string $prefix='')                       { return \VD::hiddens      (...func_get_args()); } };
-if(!function_exists('__VALUED'))     { function __VALUED(string $name, string|null $glue=null, string|null $cap=null)     { return \VD::valued       (...func_get_args()); } };
-if(!function_exists('__VALUED_RAW')) { function __VALUED_RAW(string $name, string|null $glue=null, string|null $cap=null) { return \VD::valued_raw   (...func_get_args()); } };
-if(!function_exists('__CHECKED'))    { function __CHECKED($name, string|null $value=null)                                 { return \VD::checked      (...func_get_args()); } };
-if(!function_exists('__SELECTED'))   { function __SELECTED(string $name, string $value)                                   { return \VD::selected     (...func_get_args()); } };
-if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN(string $form_slug='vd-form')                                   { return \VD::csrf_generate(...func_get_args()); } };
-if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH(string $csrf_token, string $form_slug='vd-form')              { return \VD::csrf_auth    (...func_get_args()); } };
-if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR(string $form_slug='vd-form')                                 { return \VD::csrf_clear   (...func_get_args()); } };
+if(!function_exists('__H'))          { function __H($string)                                                  {
+	//  return \VD::h            (...func_get_args()); }
+	return call_user_func_array(['VD', 'h'], func_get_args());
+}};
+if(!function_exists('__HIDDENS'))    { function __HIDDENS($data=null, $prefix='')                       {
+	// return \VD::hiddens      (...func_get_args()); }
+	return call_user_func_array(['VD', 'hiddens'], func_get_args());
+}};
+if(!function_exists('__VALUED'))     { function __VALUED($name, $glue=null, $cap=null)     {
+	// return \VD::valued       (...func_get_args()); }
+	return call_user_func_array(['VD', 'valued'], func_get_args());
+}};
+if(!function_exists('__VALUED_RAW')) { function __VALUED_RAW($name, $glue=null, $cap=null) {
+	// return \VD::valued_raw   (...func_get_args()); }
+	return call_user_func_array(['VD', 'valued_raw'], func_get_args());
+}};
+if(!function_exists('__CHECKED'))    { function __CHECKED($name, $value=null)                                 {
+	// return \VD::checked      (...func_get_args()); }
+	return call_user_func_array(['VD', 'checked'], func_get_args());
+}};
+if(!function_exists('__SELECTED'))   { function __SELECTED($name, $value)                                   {
+	// return \VD::selected     (...func_get_args()); }
+	return call_user_func_array(['VD', 'selected'], func_get_args());
+}};
+if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN($form_slug='vd-form')                                   {
+	// return \VD::csrf_generate(...func_get_args()); }
+	return call_user_func_array(['VD', 'csrf_generate'], func_get_args());
+}};
+if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH($csrf_token, $form_slug='vd-form')              {
+	// return \VD::csrf_auth    (...func_get_args()); }
+	return call_user_func_array(['VD', 'csrf_auth'], func_get_args());
+}};
+if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR($form_slug='vd-form')                                 {
+	// return \VD::csrf_clear   (...func_get_args()); }
+	return call_user_func_array(['VD', 'csrf_clear'], func_get_args());
+}};
+
+if (!function_exists('random_bytes')) {
+    function random_bytes($length) {
+        if (!is_int($length) || $length < 1) {
+            throw new InvalidArgumentException("Length must be a positive integer");
+        }
+        
+        if (function_exists('openssl_random_pseudo_bytes')) {
+            $bytes = openssl_random_pseudo_bytes($length, $crypto_strong);
+            if ($bytes !== false && $crypto_strong === true) {
+                return $bytes;
+            }
+        }
+        
+        // フォールバック: /dev/urandom
+        if (file_exists('/dev/urandom') && is_readable('/dev/urandom')) {
+            $fp = fopen('/dev/urandom', 'rb');
+            $bytes = fread($fp, $length);
+            fclose($fp);
+            if ($bytes !== false && strlen($bytes) === $length) {
+                return $bytes;
+            }
+        }
+        
+        throw new RuntimeException("No suitable random source available");
+    }
+}
