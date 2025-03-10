@@ -30,9 +30,15 @@ export default {
 
     // PHP
     php: {
-      version: '8.3.10', // 指定可能な version はここから探す → https://hub.docker.com/_/php/tags?name=-fpm-alpine
-      image: 'kazaoki/php:{PHP_VERSION}-fpm-alpine',
-      build: 'web/php/Dockerfile', // ↑ imageが存在しない場合または `lp build` にて強制ビルド可能
+    //   version: '8.3.10', // 指定可能な version はここから探す → https://hub.docker.com/_/php/tags?name=-fpm-alpine
+    //   image: 'kazaoki/php:{PHP_VERSION}-fpm-alpine',
+    //   build: 'web/php/Dockerfile', // ↑ imageが存在しない場合または `lp build` にて強制ビルド可能
+
+      // for 5.4
+      version: '5.4', // 指定可能な version はここから探す → https://hub.docker.com/_/php/tags?name=-fpm-alpine
+      image: 'kazaoki/php:{PHP_VERSION}-fpm', // 5.4-fpm はalpine版が公式配布されていなのでdebian版です（625MB!）
+      build: 'web/php/Dockerfile-5.4',
+
       mounts: 'SAME_HTTPD',
       // run_on_html: true,
       start_display_error: true,

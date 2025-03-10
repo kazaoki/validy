@@ -1,0 +1,50 @@
+ARG PHP_VERSION=5.4
+
+FROM php:${PHP_VERSION}-fpm
+
+# 1. sources.listをアーカイブリポジトリに変更
+RUN echo "deb http://archive.debian.org/debian/ jessie main" > /etc/apt/sources.list \
+    && echo "deb http://archive.debian.org/debian-security/ jessie/updates main" >> /etc/apt/sources.list
+
+# 2. パッケージリストを更新
+RUN apt-get update
+
+# 3. 必要なパッケージをインストール（認証エラーを許可）
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get install -y --no-install-recommends --allow-unauthenticated \
+    build-essential \
+    autoconf \
+    mysql-client \
+    postgresql-client \
+    libpq-dev \
+    libfreetype6-dev \
+    libjpeg-dev \
+    libpng12-dev \
+    libwebp-dev \
+    zlib1g-dev \
+    postfix \
+    socat \
+    tzdata \
+    ca-certificates \
+    && update-ca-certificates
+
+# 4. PHP拡張のインストール
+RUN pecl install xdebug-2.2.7 \
+    && docker-php-ext-enable xdebug \
+    && docker-php-ext-configure gd --with-freetype-dir=/usr/include/ --with-jpeg-dir=/usr/include/ --with-png-dir=/usr/include/ --with-webp-dir=/usr/include/ \
+    && docker-php-ext-install mysqli pdo_mysql pgsql pdo_pgsql gd
+
+# 5. タイムゾーン設定
+RUN cp /usr/share/zoneinfo/Asia/Tokyo /etc/localtime \
+    && echo "Asia/Tokyo" > /etc/timezone
+
+# 6. クリーンアップ
+RUN apt-get purge -y --auto-remove build-essential autoconf \
+    && rm -rf /var/lib/apt/lists/* /tmp/pear
+
+# 7. Composerをインストール
+RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" \
+    && php composer-setup.php --install-dir=/usr/local/bin --filename=composer \
+    && php -r "unlink('composer-setup.php');"
+
+WORKDIR /var/www/html

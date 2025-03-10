@@ -25,7 +25,7 @@ services:
       sh -c "/lampy/web/httpd/lampy-init.sh && exec
       /usr/local/bin/httpd-foreground"
   php:
-    image: 'kazaoki/php:8.3.10-fpm-alpine'
+    image: 'kazaoki/php:5.4-fpm'
     container_name: lampy-vd2-test_php
     labels:
       - jp.kazaoki.lampy.project=lampy-vd2-test
