@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.0';
+const VALIDY_JS_VERSION       = '1.0.1';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -16,6 +16,9 @@ window.addEventListener('DOMContentLoaded', () => {
 	// フォーム毎にValidyインスタンスを作成・セットアップ
 	document.querySelectorAll('[data-vd]').forEach(form => {
 
+		// cloak 消し
+		form.querySelectorAll('[data-vd-cloak]').forEach(element=>element.style.display='none');
+
 		// 初期化開始
 		const validy = new Validy(form);
 		validy.state_on(validy.states.init);
@@ -29,17 +32,21 @@ window.addEventListener('DOMContentLoaded', () => {
 
 		// リアクティブシステム等で要素が再生成された場合など、要素イベントが外れてしまうので自動的に再セットアップする。
 		const observer = new MutationObserver(mutations => {
+			let has_change = false;
 			mutations.forEach(mutation => {
 				mutation.addedNodes.forEach(node => {
-					if(!node.hasChildNodes()) return;
-					validy.setup();
+					if(node.hasChildNodes()) has_change = true;
 				});
 			});
+			if(has_change) validy.setup();
 		});
 		observer.observe(validy.form, { childList: true, subtree: true });
 
 		// Hook 'ready': Validy 準備完了
 		validy.hook_run('ready');
+
+		// cloak 表示
+		form.querySelectorAll('[data-vd-cloak]').forEach(element=>element.style.display='');
 	});
 });
 
@@ -85,9 +92,12 @@ class Validy {
 				? element.name
 				: element.getAttribute('data-vd-group')
 			;
-			if(this.form.querySelector(`[data-vd-error="${name}"]`)) return;
+			if(
+				this.form.querySelector(`[data-vd-error="${name}"]`) ||
+				this.form.querySelector(`[data-vd-error="${this.remove_brackets(name, true)}"]`)
+			) return;
 			const error_element = document.createElement('div');
-			error_element.setAttribute('data-vd-error', name);
+			error_element.setAttribute('data-vd-error', this.remove_brackets(name, true));
 			const parent = this.closest_parent(element, this.error_parent_block_tag);
 			if(parent) {
 				parent.appendChild(error_element);
@@ -360,9 +370,13 @@ class Validy {
 			// name ブラケット外し（例：data
 			if(this.errors[name_no_bracket]) {
 				show_error(name, this.errors[name_no_bracket])
+				show_error(name_no_bracket, this.errors[name_no_bracket])
 				done = true;
 			}
-			if(!done) clear_errors(name);
+			if(!done) {
+				clear_errors(name);
+				clear_errors(name_no_bracket);
+			}
 		});
 
 		// 最初のエラー要素までスクロール（但し全体submitのときのみ）
@@ -525,9 +539,12 @@ class Validy {
 		return obj;
 	}
 
-	// 文字列からブラケット以降を削除する
-	remove_brackets(str) {
-		return str.replace(/\[.*\]$/, '');
+	// 文字列からブラケット以降を削除する（第二引数が true なら空ブラケット`[]`のみ削除）
+	remove_brackets(str, empty_bracket_only=false) {
+		return empty_bracket_only
+			? str.replace(/\[\]$/, '')
+			: str.replace(/\[.*\]$/, '')
+		;
 	}
 
 	// 要素を指定して発火すべきイベント名を返す

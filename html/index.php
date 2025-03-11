@@ -10,8 +10,10 @@
 </head>
 <body>
 <main>
+<nav>
+  <b>パーツテスト</b>｜<a href="./contact.php">汎用お問い合わせフォーム</a>
+</nav>
 <ul class="form-list">
-  <li><?php include __DIR__.'/forms/sample/index.php' ?></li>     <!-- 総合サンプル -->
   <li><?php include __DIR__.'/forms/text/index.php' ?></li>       <!-- text -->
   <li><?php include __DIR__.'/forms/radio/index.php' ?></li>      <!-- radio -->
   <li><?php include __DIR__.'/forms/checkbox/index.php' ?></li>   <!-- checkbox -->

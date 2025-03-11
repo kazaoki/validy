@@ -1,6 +1,6 @@
 <?php
 
-define('VALIDY_PHP_VERSION', '1.0.0');
+define('VALIDY_PHP_VERSION', '1.0.1');
 
 @session_start(); // for CSRF token
 
@@ -531,7 +531,7 @@ class VD
 		global $formdata;
 		global $rawdata;
 		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
-		if(1===func_num_args()) return !!$name ? ' checked' : '';
+		if(1===func_num_args()) return $data ? ' checked' : '';
 		if(is_array($data)) {
 			return in_array($value, $data) ? ' checked' : '';
 		} else {
@@ -815,66 +815,58 @@ class VD
  * __CSRF_AUTH()  -> \VD::csrf_auth()
  * __CSRF_CLEAR() -> \VD::csrf_clear()
  */
-if(!function_exists('__H'))          { function __H($string)                                                  {
-	//  return \VD::h            (...func_get_args()); }
+if(!function_exists('__H')) { function __H($string) {
+	//  return \VD::h(...func_get_args()); }
 	return call_user_func_array(['VD', 'h'], func_get_args());
 }};
-if(!function_exists('__HIDDENS'))    { function __HIDDENS($data=null, $prefix='')                       {
-	// return \VD::hiddens      (...func_get_args()); }
+if(!function_exists('__HIDDENS')) { function __HIDDENS($data=null, $prefix='') {
+	// return \VD::hiddens(...func_get_args()); }
 	return call_user_func_array(['VD', 'hiddens'], func_get_args());
 }};
-if(!function_exists('__VALUED'))     { function __VALUED($name, $glue=null, $cap=null)     {
-	// return \VD::valued       (...func_get_args()); }
+if(!function_exists('__VALUED')) { function __VALUED($name, $glue=null, $cap=null) {
+	// return \VD::valued(...func_get_args()); }
 	return call_user_func_array(['VD', 'valued'], func_get_args());
 }};
 if(!function_exists('__VALUED_RAW')) { function __VALUED_RAW($name, $glue=null, $cap=null) {
-	// return \VD::valued_raw   (...func_get_args()); }
+	// return \VD::valued_raw (...func_get_args()); }
 	return call_user_func_array(['VD', 'valued_raw'], func_get_args());
 }};
-if(!function_exists('__CHECKED'))    { function __CHECKED($name, $value=null)                                 {
-	// return \VD::checked      (...func_get_args()); }
+if(!function_exists('__CHECKED')) { function __CHECKED($name, $value=null) {
+	// return \VD::checked (...func_get_args()); }
 	return call_user_func_array(['VD', 'checked'], func_get_args());
 }};
-if(!function_exists('__SELECTED'))   { function __SELECTED($name, $value)                                   {
-	// return \VD::selected     (...func_get_args()); }
+if(!function_exists('__SELECTED'))   { function __SELECTED($name, $value) {
+	// return \VD::selected (...func_get_args()); }
 	return call_user_func_array(['VD', 'selected'], func_get_args());
 }};
-if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN($form_slug='vd-form')                                   {
+if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN($form_slug='vd-form') {
 	// return \VD::csrf_generate(...func_get_args()); }
 	return call_user_func_array(['VD', 'csrf_generate'], func_get_args());
 }};
-if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH($csrf_token, $form_slug='vd-form')              {
-	// return \VD::csrf_auth    (...func_get_args()); }
+if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH($csrf_token, $form_slug='vd-form') {
+	// return \VD::csrf_auth (...func_get_args()); }
 	return call_user_func_array(['VD', 'csrf_auth'], func_get_args());
 }};
-if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR($form_slug='vd-form')                                 {
-	// return \VD::csrf_clear   (...func_get_args()); }
+if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR($form_slug='vd-form') {
+	// return \VD::csrf_clear (...func_get_args()); }
 	return call_user_func_array(['VD', 'csrf_clear'], func_get_args());
 }};
 
+// 古いPHP向けに random_bytes() のポリフィル
 if (!function_exists('random_bytes')) {
-    function random_bytes($length) {
-        if (!is_int($length) || $length < 1) {
-            throw new InvalidArgumentException("Length must be a positive integer");
-        }
-        
-        if (function_exists('openssl_random_pseudo_bytes')) {
-            $bytes = openssl_random_pseudo_bytes($length, $crypto_strong);
-            if ($bytes !== false && $crypto_strong === true) {
-                return $bytes;
-            }
-        }
-        
-        // フォールバック: /dev/urandom
-        if (file_exists('/dev/urandom') && is_readable('/dev/urandom')) {
-            $fp = fopen('/dev/urandom', 'rb');
-            $bytes = fread($fp, $length);
-            fclose($fp);
-            if ($bytes !== false && strlen($bytes) === $length) {
-                return $bytes;
-            }
-        }
-        
-        throw new RuntimeException("No suitable random source available");
-    }
+	function random_bytes($length) {
+		if (!is_int($length) || $length < 1) throw new InvalidArgumentException('Length must be a positive integer');
+		if (function_exists('openssl_random_pseudo_bytes')) {
+			$bytes = openssl_random_pseudo_bytes($length, $crypto_strong);
+			if ($bytes !== false && $crypto_strong === true) return $bytes;
+		}
+		// フォールバック: /dev/urandom
+		if (file_exists('/dev/urandom') && is_readable('/dev/urandom')) {
+			$fp = fopen('/dev/urandom', 'rb');
+			$bytes = fread($fp, $length);
+			fclose($fp);
+			if ($bytes !== false && strlen($bytes) === $length) return $bytes;
+		}
+		throw new RuntimeException('No suitable random source available');
+	}
 }

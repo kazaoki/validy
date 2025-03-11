@@ -16,12 +16,12 @@ $rules['g-recaptcha-response'] = function(&$value, $keys, &$formdata, &$errors, 
 {
 	// チェック必須
 	if(\VD::is_empty($value)) {
-		$_SESSION['reCAPTCHA_result'] = null;
+		$_SESSION['__validy_reCAPTCHA_result'] = null;
 		return 'チェックを入れてください。';
 	}
 
 	// 認証終わってるのならスルー
-	if(@$_SESSION['reCAPTCHA_result']) return;
+	if(@$_SESSION['__validy_reCAPTCHA_result']) return;
 
 	// トークン認証
 	$context = [
@@ -38,7 +38,7 @@ $rules['g-recaptcha-response'] = function(&$value, $keys, &$formdata, &$errors, 
 	$json = file_get_contents('https://www.google.com/recaptcha/api/siteverify', false, stream_context_create($context));
 	$json = json_decode($json, true);
 	if(@$json['success']) {
-		$_SESSION['reCAPTCHA_result'] = true;
+		$_SESSION['__validy_reCAPTCHA_result'] = true;
 	} else {
 		return 'reCAPTCHA が正しく認証されませんでした。';
 	}

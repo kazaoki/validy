@@ -103,6 +103,14 @@ export default {
         {app: ['chrome', '--auto-open-devtools-for-tabs']}, // 開発者モード
       ],
     },
+    'open_site_contact': {
+      type: 'open',
+      help: '汎用問い合わせフォームを開く',
+      args: [
+        'https://localhost/contact.php',
+        {app: ['chrome', '--auto-open-devtools-for-tabs']}, // 開発者モード
+      ],
+    },
     'open_maildev': {
       type: 'open',
       help: 'Maildevを開く',
@@ -120,6 +128,7 @@ export default {
   // 起動完了時に実行するカスタムコマンド
   on_upped: [
     'open_site',
+    'open_site_contact',
     // 'open_maildev',
     'watch'
   ],

@@ -3,9 +3,7 @@
 // AjaxZip3が成功した後にバリデーション実行
 AjaxZip3.onSuccess = function() {
   const validy = document.getElementById('ajaxzip').validy;
-  validy.valid('pref');
-  validy.valid('address1');
-  validy.valid('address2');
+  validy.valid(['pref', 'address1', 'address2']);
 };
 </script>
 <h2>AjaxZip</h2>
