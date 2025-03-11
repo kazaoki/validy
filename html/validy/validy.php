@@ -1,5 +1,7 @@
 <?php
 
+define('VALIDY_PHP_VERSION', '1.0.0');
+
 @session_start(); // for CSRF token
 
 /**
