@@ -54,6 +54,12 @@
         <div data-vd-error="mailB[]"></div>
       </td>
     </tr>
+    <tr>
+      <th>test</th>
+      <td>
+        <input type="text" name="test" value="<?= __VALUED('test') ?>">
+      </td>
+    </tr>
   </table>
   <button>確認する &raquo;</button>
 </form>
