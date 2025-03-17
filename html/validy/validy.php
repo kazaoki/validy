@@ -1,6 +1,7 @@
 <?php
 
-define('VALIDY_PHP_VERSION', '1.0.1');
+define('VALIDY_PHP_VERSION', '1.0.2');
+if(!defined('__N')) define('__N', "\n");
 
 @session_start(); // for CSRF token
 
