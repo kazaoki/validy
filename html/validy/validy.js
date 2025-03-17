@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.1';
+const VALIDY_JS_VERSION       = '1.0.2';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -48,6 +48,20 @@ window.addEventListener('DOMContentLoaded', () => {
 		// cloak 表示
 		form.querySelectorAll('[data-vd-cloak]').forEach(element=>element.style.display='');
 	});
+
+	// data-vd-submit が指定されている要素に submit イベントを登録（フォームに data-vd 属性が無くてもOK）
+	document.querySelectorAll('[data-vd-submit]').forEach(element=>{
+		element.addEventListener('click', event=>{
+			event.preventDefault();
+			event.stopPropagation();
+			const form = element.closest('FORM');
+			if(form) {
+				form.action = element.getAttribute('data-vd-submit');
+				form.submit();
+			}
+		});
+	});
+
 });
 
 // Validyクラス
