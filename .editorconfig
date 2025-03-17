@@ -15,6 +15,10 @@ insert_final_newline = false
 indent_style = tab
 indent_size = 4
 
+[*.cy.ts]
+indent_style = tab
+indent_size = 4
+
 [**/validy/**/*.php]
 indent_style = tab
 indent_size = 4
