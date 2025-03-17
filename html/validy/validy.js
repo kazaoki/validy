@@ -541,6 +541,7 @@ class Validy {
 
 	// 文字列からブラケット以降を削除する（第二引数が true なら空ブラケット`[]`のみ削除）
 	remove_brackets(str, empty_bracket_only=false) {
+		if(null===str) return;
 		return empty_bracket_only
 			? str.replace(/\[\]$/, '')
 			: str.replace(/\[.*\]$/, '')
