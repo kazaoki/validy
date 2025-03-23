@@ -10,6 +10,7 @@ services:
       - '9981:9981'
     volumes:
       - './:/lampy'
+      - '../cypress:/WORKING/cypress'
       - '../html:/WORKING/html'
     environment:
       LAMPY_MODE: default
@@ -31,6 +32,7 @@ services:
       - jp.kazaoki.lampy.project=lampy-vd2-test
     volumes:
       - './:/lampy'
+      - '../cypress:/WORKING/cypress'
       - '../html:/WORKING/html'
     entrypoint: sh -c "/lampy/web/php/lampy-init.sh && exec docker-php-entrypoint php-fpm"
     environment:

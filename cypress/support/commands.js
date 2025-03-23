@@ -23,3 +23,13 @@
 //
 // -- This will overwrite an existing command --
 // Cypress.Commands.overwrite('visit', (originalFn, url, options) => { ... })
+
+
+
+
+
+
+// cypress/support/commands.js
+Cypress.Commands.add('waitVD', { prevSubject: true }, subject=>{
+	cy.wait('@VD').then(()=>{ return subject });
+});
