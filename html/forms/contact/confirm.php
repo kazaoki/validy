@@ -23,7 +23,7 @@
         </tr>
         <tr>
           <th>お名前<sup>*</sup></th>
-          <td><?= __VALUED('onamae') ?></td>
+          <td><?= __VALUED('onamae', '様') ?></td>
         </tr>
         <tr>
           <th>お名前（フリガナ）<sup>*</sup></th>

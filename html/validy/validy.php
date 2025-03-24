@@ -1,6 +1,6 @@
 <?php
 
-define('VALIDY_PHP_VERSION', '1.0.2');
+define('VALIDY_PHP_VERSION', '1.0.3');
 if(!defined('__N')) define('__N', "\n");
 
 @session_start(); // for CSRF token
@@ -461,10 +461,13 @@ class VD
 	 * <?= \VD::valued('onamae')) ?>
 	 * またはエイリアス__VALUED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
 	 * <?= __VALUED('onamae') ?>
-	 * ex. 配列の場合１
+	 * ex. 配列データの場合
 	 * <?= __VALUED('colors', '<br>') ?>
-	 * ex. 配列の場合２
 	 * <?= __VALUED('colors', "\n", '・') ?>
+	 * ex. スカラデータの場合
+	 * <?= __VALUED('onamae') ?>
+	 * <?= __VALUED('onamae', ' 様') ?> // 入っていれば「 様」が末尾に付く
+	 * <?= __VALUED('onamae', ' 様', 'Dear ') ?> // 入っていれば「 様」が末尾に「Dear 」が頭に付く
 	 */
 	// public static function valued(string $name, string|null $glue=null, string|null $cap=null, bool $escape=true)
 	public static function valued($name, $glue=null, $cap=null, $escape=true)
@@ -472,6 +475,8 @@ class VD
 		global $formdata;
 		global $rawdata;
 		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		if(self::is_empty($data)) return '';
+		// 配列データの場合
 		if(is_array($data)) {
 			// もし引数が１つなら各値をh()したデータを返す（多階層対応）
 			if(1===func_num_args() || null===$glue) {
@@ -488,8 +493,13 @@ class VD
 				});
 				return implode($glue, array_map(function($v) use($cap, $escape) { return ($cap?:'').($escape ? self::h($v) : $v); }, $list));
 			}
-		} else {
-			return $escape ? self::h($data) : $data;
+		}
+		// スカラデータの場合
+		else {
+			return $escape
+				? self::h(($cap?:'').$data.($glue?:'')) // スカラデータで第二第三引数がある場合は、値があればそれを連結するという挙動に（入っていれば'~様'つける、ような用途）
+				: ($cap?:'').$data.($glue?:'')
+			;
 		}
 	}
 
