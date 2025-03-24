@@ -89,6 +89,8 @@ $rules['age'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 // 電話番号
 $rules['tel'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
+	// 半角数字に変換
+	$value = \VD::to_num(@$value);
 	// 入力必須
 	if(\VD::is_empty($value)) return '電話番号を入力してください。';
 	if(!\VD::is_tel($value)) return '正しい電話番号を入力してください。';
