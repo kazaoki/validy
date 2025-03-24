@@ -82,13 +82,12 @@ describe('パーツテスト：text', () => {
 		it('未入力テスト', () => {
 			cy.visit('https://localhost')
 			cy.get('form#text').within(() => {
-				cy.get('button').contains('確認する').click()
-				cy.waitVD();
+				cy.get('button').contains('確認する').click().waitVD();
 				cy.get('[data-vd-error="onamae"]').contains('お名前を入力してください。').should('be.visible')
 				cy.url().should('not.include', '/forms/text/confirm.php');
 			})
 		})
-		it.only('Ajaxバリデーションテスト', () => {
+		it('Ajaxバリデーションテスト', () => {
 			cy.visit('https://localhost')
 			cy.get('form#text').within(() => {
 				// 半角->全角
