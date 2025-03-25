@@ -31,8 +31,9 @@
 
 // cypress/support/commands.js
 Cypress.Commands.add('waitVD', { prevSubject: true }, subject=>{
-	cy.wait(100);
 	cy.wait('@VD').then(()=>{
-		return subject;
+		return cy.wait(100).then(()=>{ // DOM反映待ちを入れる
+			return subject;
+		});
 	});
 });
