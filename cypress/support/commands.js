@@ -31,5 +31,8 @@
 
 // cypress/support/commands.js
 Cypress.Commands.add('waitVD', { prevSubject: true }, subject=>{
-	cy.wait('@VD').then(()=>{ return subject });
+	cy.wait(100);
+	cy.wait('@VD').then(()=>{
+		return subject;
+	});
 });
