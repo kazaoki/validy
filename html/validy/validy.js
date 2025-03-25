@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.3';
+const VALIDY_JS_VERSION       = '1.0.4';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -138,75 +138,77 @@ class Validy {
 				const fire_event = this.get_fire_event(element);
 				element.removeEventListener(fire_event, this.validation_event_func); // 再セットアップ用に同じ既存イベントは削除
 				element.addEventListener(fire_event, this.validation_event_func);
+
+				// 要素.valid(); で個別バリデーション可能。
+				element.valid = ()=>{
+					const name = element.getAttribute('name');
+					if(name.length) this.valid(name);
+				};
 			});
 		}
+
+		// セットアップ済みならここで終了（ここまでは要素の再構築時に再実行されるように）
+		if(this.form._setupped) return;
 
 		// 全体送信(submit)イベントにバリデーション登録
-		if(!this.form._has_form_submit_event) { // 追加は１度だけにする
+		this.form.addEventListener('submit', async event=>{
 
-			this.form.addEventListener('submit', async event=>{
-	
-				// 標準イベント無効
-				event.preventDefault();
-				event.stopPropagation();
-	
-				// Hook 'formSubmit': 全体送信前に実行
-				await this.hook_run('formSubmit', this.form);
+			// 標準イベント無効
+			event.preventDefault();
+			event.stopPropagation();
 
-				// 他ライブラリの反映もあるので次のタイミングに実施
-				setTimeout(async ()=>{
-	
-					// 要素ごとのバリデーションが実行中のものがあれば何もしない
-					if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
-	
-					// 該当フォームの state をすべてクリアしバリデート中のみにする
-					this.state_clear();
-					this.state_on('valid');
-	
-					// バリデーション実行
-					const result = await this.validation(event.target);
-					if(VALIDY_CRITICAL) return;
-	
-					// 表示を反映する対象要素をまとめる（全要素）
-					const targets = [];
-					this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
-						const group_name = this.grouped_at(element);
-						if(group_name) {
-							if(!targets.includes(group_name)) targets.push(group_name);
-						} else {
-							if(!targets.includes(element.name)) targets.push(element.name);
-						}
-					});
-	
-					// エラー反映
-					this.update_errors(targets, true);
-	
-					// ステートクラス反映
-					this.update_states(targets, result);
-	
-					// 該当フォームのバリデート中ステートの解除
-					this.state_off('valid');
-	
-					// 問題なければフォーム送信
-					if(result && !VALIDY_CRITICAL && !event.no_submit) {
-						this.form.submit();
+			// Hook 'formSubmit': 全体送信前に実行
+			await this.hook_run('formSubmit', this.form);
+
+			// 他ライブラリの反映もあるので次のタイミングに実施
+			setTimeout(async ()=>{
+
+				// 要素ごとのバリデーションが実行中のものがあれば何もしない
+				if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
+
+				// 該当フォームの state をすべてクリアしバリデート中のみにする
+				this.state_clear();
+				this.state_on('valid');
+
+				// バリデーション実行
+				const result = await this.validation(event.target);
+				if(VALIDY_CRITICAL) return;
+
+				// 表示を反映する対象要素をまとめる（全要素）
+				const targets = [];
+				this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
+					const group_name = this.grouped_at(element);
+					if(group_name) {
+						if(!targets.includes(group_name)) targets.push(group_name);
+					} else {
+						if(!targets.includes(element.name)) targets.push(element.name);
 					}
-	
-				}, 0);
-	
-			});
+				});
 
-			this.form._has_form_submit_event = true;
+				// エラー反映
+				this.update_errors(targets, true);
 
-		}
+				// ステートクラス反映
+				this.update_states(targets, result);
 
-		// フォーム自体に validation() を実装。手動で送信無し全体バリデーションを行うためのもの
-		// 例）document.querySelector('#form').validation();
-		this.form.validation = ()=>{
-			const event = new Event('submit');
-			event.no_submit = true;
-			this.form.dispatchEvent(event);
-		};
+				// 該当フォームのバリデート中ステートの解除
+				this.state_off('valid');
+
+				// 問題なければフォーム送信
+				if(result && !VALIDY_CRITICAL && !event.no_submit) {
+					this.form.submit();
+				}
+
+			}, 0);
+		});
+
+		// 	// フォーム自体に validation() を実装。手動で送信無し全体バリデーションを行うためのもの
+		// // 例）document.querySelector('#form').validation();
+		// this.form.validation = ()=>{
+		// 	const event = new Event('submit');
+		// 	event.no_submit = true;
+		// 	this.form.dispatchEvent(event);
+		// };
 
 		// フォームの reset() メソッドを書き換え、完全リセットに。
 		// 例）document.querySelector('#form').reset();
@@ -216,6 +218,9 @@ class Validy {
 			this.state_clear();
 			document.querySelectorAll('[data-vd-error]').forEach(element=>element.innerHTML='');
 		});
+
+		// フォーム自体のセットアップ済み
+		this.form._setupped = true;
 	}
 
 	// バリデーション実行
@@ -595,18 +600,29 @@ class Validy {
 	}
 
 	// 要素名を指定して手動でバリデーションを実施（data-vd-submit-only が指定されてても実行可能）
+	// document.querySelector('#form').validy.valid('count') // 要素指定
+	// document.querySelector('#form').validy.valid() // 全体
 	valid(name) {
-		const names = Array.isArray(name) ? name : [name];
-		names.forEach(name=>{
-			const target = this.form.querySelector(
-				'INPUT[name="'+name+'"]:not([data-vd-ignore]),'+
-				'SELECT[name="'+name+'"]:not([data-vd-ignore]),'+
-				'TEXTAREA[name="'+name+'"]:not([data-vd-ignore])'
-			);
-			if(target) {
-				this.validation_event_func({target});
-			}
-		});
+		// 要素指定
+		if(name) {
+			const names = Array.isArray(name) ? name : [name];
+			names.forEach(name=>{
+				const target = this.form.querySelector(
+					'INPUT[name="'+name+'"]:not([data-vd-ignore]),'+
+					'SELECT[name="'+name+'"]:not([data-vd-ignore]),'+
+					'TEXTAREA[name="'+name+'"]:not([data-vd-ignore])'
+				);
+				if(target) {
+					this.validation_event_func({target});
+				}
+			});
+		}
+		// 全体
+		else {
+			const event = new Event('submit');
+			event.no_submit = true;
+			this.form.dispatchEvent(event);
+		}
 	}
 
 	// ファイル要素専用イベント関数

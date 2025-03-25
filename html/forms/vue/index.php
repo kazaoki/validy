@@ -23,7 +23,7 @@
     <tr>
       <th>申し込み人数<sup>*</sup></th>
       <td>
-        <select v-model="count" name="count">
+        <select v-model="count" name="count" @change="e=>e.target.valid()"> <!-- この @change が無いと要素増減時にイベント発火されないケースがある -->
           <option value="">選択してください</option>
           <option value="1">1人</option>
           <option value="2">2人</option>
