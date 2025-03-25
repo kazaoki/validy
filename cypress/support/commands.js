@@ -30,10 +30,9 @@
 
 
 // cypress/support/commands.js
+
+// バリデーション完了を待つ
 Cypress.Commands.add('waitVD', { prevSubject: true }, subject=>{
-	cy.wait('@VD').then(()=>{
-		return cy.wait(100).then(()=>{ // DOM反映待ちを入れる
-			return subject;
-		});
-	});
+	cy.get('.vd-valid').should('not.exist');
+	return cy.wrap(subject);
 });

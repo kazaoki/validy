@@ -16,7 +16,7 @@
       form.querySelectorAll('[name^=colors_B]')[2].checked=true;
       form.querySelectorAll('[name^=colors_B]')[3].checked=true;
       form.querySelectorAll('[name^=colors_B]')[4].checked=true;
-      form.validation();
+      form.validy.valid();
       return false;
     }">&raquo; サンプルセット</a>
     　

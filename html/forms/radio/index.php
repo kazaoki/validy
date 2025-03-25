@@ -5,7 +5,7 @@
     <a href onclick="{
       const form = document.querySelector('form#radio');
       form.querySelectorAll('[name=gender]')[1].checked=true; // 女性にチェック
-      form.validation();
+      form.validy.valid();
       return false;
     }">&raquo; サンプルセット</a>
     　

@@ -34,7 +34,7 @@ window.addEventListener('DOMContentLoaded', function() {
       form.querySelector('[name=email2]').value = 'test+ichirou@kazaoki.net';
       form.querySelector('[name=content]').value = 'test1\ntest2\ntest3';
       form.querySelector('[name=agree]').checked = true;
-      form.validation();
+      form.validy.valid();
       return false;
     }">&raquo; サンプルセット</a>
     　

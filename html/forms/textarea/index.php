@@ -5,7 +5,7 @@
     <a href onclick="{
       const form = document.querySelector('form#textarea');
       form.querySelector('[name=comment]').value='      　　　　　　　☺️送信テストです。\n万が一受信された際は、お手数ですが破棄をお願いいたします。\ntest1\ntest2\ntest3\nてすと ﾃｽﾄ';
-      form.validation();
+      form.validy.valid();
       return false;
     }">&raquo; サンプルセット</a>
     　

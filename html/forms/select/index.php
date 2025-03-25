@@ -10,7 +10,7 @@
       form.querySelector('[name=\'license[]\'] option[value=資格3]').selected=true;
       form.querySelector('[name=\'license[]\'] option[value=資格4]').selected=true;
       form.querySelector('[name=\'license[]\'] option[value=資格5]').selected=true;
-      form.validation();
+      form.validy.valid();
       return false;
     }">&raquo; サンプルセット</a>
     　

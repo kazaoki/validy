@@ -11,7 +11,7 @@
       form.querySelector('[name=\'mail[1]\']').value = 'BBB';
       form.querySelector('[name=\'mail[2]\']').value = 'CCC';
       form.querySelector('[name=\'mailB[]\']').value = 'DDD';
-      form.validation();
+      form.validy.valid();
       return false;
     }">&raquo; サンプルセット</a>
     　

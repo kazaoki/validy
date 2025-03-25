@@ -1,11 +1,5 @@
 describe('パーツテスト：text', () => {
 
-	// 共通初期化
-	beforeEach(() => {
-		// validy.phpへのAjaxレスポンスを監視開始（cy.waitVD()で待機）
-		cy.intercept('POST', '/validy/validy.php?rules=text').as('VD');
-	});
-
 	describe('【全体テスト】', () =>
 	{
 		it('サンプルセットで確認画面へ遷移できるか', () => {
