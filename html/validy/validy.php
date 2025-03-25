@@ -1,9 +1,16 @@
 <?php
 
-define('VALIDY_PHP_VERSION', '1.0.3');
+// 定数宣言
+define('VALIDY_PHP_VERSION', '1.0.4');
 if(!defined('__N')) define('__N', "\n");
 
-@session_start(); // for CSRF token
+// セッション開始 for CSRF token
+@session_start();
+
+// WordPressテンプレートから実行する場合、POSTデータのスラッシュを除去
+if(function_exists('wp_unslash') && 'POST'===$_SERVER['REQUEST_METHOD']) {
+	$_POST = wp_unslash($_POST);
+}
 
 /**
  * JSからのバリデーション開始
@@ -324,7 +331,7 @@ class VD
 	// 現在のフォームデータを元にバリデートを実行する（確認画面や送信直前チェック時など）
 	public static function validation()
 	{
-		$_vd_adds = @$_POST['_vd_adds'] ? json_decode($_POST['_vd_adds'], true) : null;
+		$_vd_adds = @$_POST['_vd_adds'] ? json_decode(stripslashes(trim($_POST['_vd_adds'], '"')), true) : null;
 		global $formdata;
 		global $rawdata;
 		global $rules;
@@ -341,7 +348,7 @@ class VD
 
 	/**
 	 * CSRFトークンを作成して出力
-	 * 
+	 *
 	 * @param string $form_slug フォームの識別子
 	 * ---
 	 * ex.
@@ -359,7 +366,7 @@ class VD
 
 	/**
 	 * CSRFトークンが有効かチェック
-	 * 
+	 *
 	 * @param string $csrf_token フォームから送られてきたトークン
 	 * ---
 	 * ex.
@@ -374,7 +381,7 @@ class VD
 
 	/**
 	 * CSRFトークンをクリア
-	 * 
+	 *
 	 * @param string $form_slug フォームの識別子
 	 * ---
 	 * ex.
@@ -391,7 +398,7 @@ class VD
 
 	/**
 	 * HTML escape
-	 * 
+	 *
 	 * @param string $string エスケープしたい文字列
 	 * ---
 	 * ex.
@@ -407,7 +414,7 @@ class VD
 
 	/**
 	 * hiddenを全て出力
-	 * 
+	 *
 	 * @param array $form フォームデータ
 	 * ---
 	 * ex.
@@ -450,7 +457,7 @@ class VD
 
 	/**
 	 * 指定キーのフォーム値をエスケープして出力
-	 * 
+	 *
 	 * @param string $name フォーム要素名
 	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
 	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
@@ -505,7 +512,7 @@ class VD
 
 	/**
 	 * 指定キーのフォーム値をエスケープせず出力
-	 * 
+	 *
 	 * @param string $name フォーム要素名
 	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
 	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
@@ -523,7 +530,7 @@ class VD
 
 		/**
 	 * 条件が合えば ' checked' を出力
-	 * 
+	 *
 	 * @param string 要素名
 	 * @param string 対象値
 	 * ---
@@ -552,7 +559,7 @@ class VD
 
 	/**
 	 * 条件が合えば ' selected' を出力
-	 * 
+	 *
 	 * @param string 要素名
 	 * @param string 対象値
 	 * ---
@@ -664,7 +671,7 @@ class VD
 
 	/**
 	 * 日付っぽいか
-	 * 
+	 *
 	 * @param string|int $date_or_year 日付文字列または年
 	 * @param int $month 月
 	 * @param int $day 日
@@ -691,7 +698,7 @@ class VD
 
 	/**
 	 * 時間っぽいか
-	 * 
+	 *
 	 * @param string|int $hour_or_year 時間文字列または時
 	 * @param int $minute 分
 	 * @param int $sec 秒
@@ -717,7 +724,7 @@ class VD
 
 	/**
 	 * URLっぽいか
-	 * 
+	 *
 	 * @param string $url URL文字列
 	 * ---
 	 * ex.
