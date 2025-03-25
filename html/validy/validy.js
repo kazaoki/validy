@@ -1,7 +1,7 @@
 
-const VALIDY_JS_VERSION       = '1.0.2';
+const VALIDY_JS_VERSION       = '1.0.3';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
-const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD';
+const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
 let   VALIDY_CRITICAL         = false;
 const VALIDY_INPUT_QUERY      = // 対象とする入力要素の条件を定義
@@ -79,6 +79,10 @@ class Validy {
 		this.with_image_size        = form.hasAttribute('data-vd-with-image-size');
 		this.hooks = {
 			ready:        form.getAttribute('data-vd-hook-ready'),
+			formSubmit:   form.getAttribute('data-vd-hook-form-submit'),
+			prepareData:  form.getAttribute('data-vd-hook-prepare-data'),
+			prepareData:  form.getAttribute('data-vd-hook-prepare-data'),
+			adjustData:   form.getAttribute('data-vd-hook-adjust-data'),
 			beforeFetch:  form.getAttribute('data-vd-hook-before-fetch'),
 			fetched:      form.getAttribute('data-vd-hook-fetched'),
 			beforeUpdate: form.getAttribute('data-vd-hook-before-update'),
@@ -98,7 +102,7 @@ class Validy {
 
 		// エラータグの自動用意（手動で用意されているものはそれ使う）
 		const target_elements = [
-			...[...this.form.querySelectorAll('[name]:not([type=hidden]')].filter(el=>!el.closest('[data-vd-group]')), // 通常要素
+			...[...this.form.querySelectorAll(VALIDY_INPUT_QUERY)].filter(el=>!el.closest('[data-vd-group]')), // 通常要素
 			...this.form.querySelectorAll('[data-vd-group]'), // data-vd-group で囲まれた要素は親タグが代表
 		];
 		target_elements.forEach(element=>{
@@ -138,58 +142,63 @@ class Validy {
 		}
 
 		// 全体送信(submit)イベントにバリデーション登録
-		this.form.addEventListener('submit', async event=>{
+		if(!this.form._has_form_submit_event) { // 追加は１度だけにする
 
-			// 標準イベント無効
-			event.preventDefault();
-			event.stopPropagation();
+			this.form.addEventListener('submit', async event=>{
+	
+				// 標準イベント無効
+				event.preventDefault();
+				event.stopPropagation();
+	
+				// Hook 'formSubmit': 全体送信前に実行
+				await this.hook_run('formSubmit', this.form);
 
-			// 他ライブラリの反映もあるので次のタイミングに実施
-			setTimeout(async ()=>{
-
-				// 要素ごとのバリデーションが実行中のものがあれば何もしない
-				if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
-
-				// 該当フォームの state をすべてクリアしバリデート中のみにする
-				this.state_clear();
-				this.state_on('valid');
-
-				// バリデーション実行
-				const result = await this.validation(event.target);
-				if(VALIDY_CRITICAL) return;
-
-				// 表示を反映する対象要素をまとめる（全要素）
-				const targets = [];
-				this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
-					const group_name = this.grouped_at(element);
-					if(group_name) {
-						if(!targets.includes(group_name)) targets.push(group_name);
-					} else {
-						if(!targets.includes(element.name)) targets.push(element.name);
+				// 他ライブラリの反映もあるので次のタイミングに実施
+				setTimeout(async ()=>{
+	
+					// 要素ごとのバリデーションが実行中のものがあれば何もしない
+					if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
+	
+					// 該当フォームの state をすべてクリアしバリデート中のみにする
+					this.state_clear();
+					this.state_on('valid');
+	
+					// バリデーション実行
+					const result = await this.validation(event.target);
+					if(VALIDY_CRITICAL) return;
+	
+					// 表示を反映する対象要素をまとめる（全要素）
+					const targets = [];
+					this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
+						const group_name = this.grouped_at(element);
+						if(group_name) {
+							if(!targets.includes(group_name)) targets.push(group_name);
+						} else {
+							if(!targets.includes(element.name)) targets.push(element.name);
+						}
+					});
+	
+					// エラー反映
+					this.update_errors(targets, true);
+	
+					// ステートクラス反映
+					this.update_states(targets, result);
+	
+					// 該当フォームのバリデート中ステートの解除
+					this.state_off('valid');
+	
+					// 問題なければフォーム送信
+					if(result && !VALIDY_CRITICAL && !event.no_submit) {
+						this.form.submit();
 					}
-				});
-				this.form.querySelectorAll('[data-vd-error]').forEach(element=>{
-					const error_name = element.getAttribute('data-vd-error');
-					// if(!targets.includes(error_name)) targets.push(error_name); // これいらない気がする。しばらくして問題ないなら消すこと @2025-3-9
-				});
+	
+				}, 0);
+	
+			});
 
-				// エラー反映
-				this.update_errors(targets, true);
+			this.form._has_form_submit_event = true;
 
-				// ステートクラス反映
-				this.update_states(targets, result);
-
-				// 該当フォームのバリデート中ステートの解除
-				this.state_off('valid');
-
-				// 問題なければフォーム送信
-				if(result && !VALIDY_CRITICAL && !event.no_submit) {
-					this.form.submit();
-				}
-
-			}, 0);
-
-		});
+		}
 
 		// フォーム自体に validation() を実装。手動で送信無し全体バリデーションを行うためのもの
 		// 例）document.querySelector('#form').validation();
@@ -253,16 +262,29 @@ class Validy {
 			vd_adds.name = '_vd_adds';
 			this.form.appendChild(vd_adds);
 		}
-		// vd_adds.value = JSON.stringify({ groups, empty_brackets, files});
-		vd_adds.value = JSON.stringify({ groups, files});
+		// vd_adds.value = JSON.stringify({groups, empty_brackets, files});
+		vd_adds.value = JSON.stringify({groups, files});
+
+		// Hook 'prepareData': フォームデータ準備
+		await this.hook_run('prepareData', this.form);
+
+		// フォームデータ準備
+		const formdata = new FormData(this.form);
+		const params = new URLSearchParams();
+		formdata.forEach((value, key) => {
+			params.append(key, value);
+		});
+
+		// Hook 'adjustData': フォームデータ調整
+		await this.hook_run('adjustData', params);
 
 		// 送信データ用意
 		const body = new FormData();
 		body.append('mode', 'ajax-validate');
-		body.append('encoded_formdata', this.encoded_formdata());
+		body.append('encoded_formdata', params.toString()); // application/x-www-form-urlencoded データ形式に変換
 
 		// Hook 'beforeFetch': バリデーション前
-		this.hook_run('beforeFetch', body);
+		await this.hook_run('beforeFetch', body);
 
 		let result = false;
 
@@ -282,7 +304,7 @@ class Validy {
 			}
 
 			// Hook 'fetched': バリデーション後
-			this.hook_run('fetched', return_data);
+			await this.hook_run('fetched', return_data);
 
 			this.errors = return_data.errors;
 			this.rawdata = return_data.rawdata;
@@ -296,7 +318,7 @@ class Validy {
 			;
 
 			// Hook 'beforeUpdate': 結果値のフォーム反映前
-			this.hook_run('beforeUpdate', return_data);
+			await this.hook_run('beforeUpdate', return_data);
 
 			// 入力値の反映
 			if(Object.keys(this.changed).length) {
@@ -344,11 +366,11 @@ class Validy {
 			target.is_validing = false;
 
 			// Hook 'beforeUpdate': 結果値のフォーム反映後
-			this.hook_run('updated', return_data);
+			await this.hook_run('updated', return_data);
 
 		} catch(error) {
 			// Hook 'error': バリデーションエラー
-			this.hook_run('error', this.formdata, error);
+			await this.hook_run('error', this.formdata, error);
 			console.warn(error);
 			VALIDY_CRITICAL = true;
 		} finally {
@@ -429,16 +451,6 @@ class Validy {
 				}
 			});
 		});
-	}
-
-	// フォームデータを application/x-www-form-urlencoded データ形式に変換
-	encoded_formdata() {
-		const formdata = new FormData(this.form);
-		const params = new URLSearchParams();
-		formdata.forEach((value, key) => {
-			params.append(key, value);
-		});
-		return params.toString();
 	}
 
 	// フック関数定義
