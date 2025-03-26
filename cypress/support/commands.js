@@ -33,6 +33,7 @@
 
 // バリデーション完了を待つ
 Cypress.Commands.add('waitVD', { prevSubject: true }, subject=>{
+	cy.wait(0); // 次のタイミングまで待ち
 	cy.get('.vd-valid').should('not.exist');
 	return cy.wrap(subject);
 });

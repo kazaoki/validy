@@ -123,6 +123,11 @@ export default {
       help: 'PHPのログを監視する',
       args: ['logs', 'php', 'httpd'],
     },
+    'test': {
+      type: 'cmd_host',
+      help: 'cypress run by chrome',
+      args: ['cypress', 'run', '--browser chrome'],
+    },
   },
 
   // 起動完了時に実行するカスタムコマンド
