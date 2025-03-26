@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.4';
+const VALIDY_JS_VERSION       = '1.0.5';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -590,7 +590,6 @@ class Validy {
 			fire_event = force_event; // data-vd-on があればそれを使う
 		} else if(
 			'file'===element.type ||
-			'SELECT'===element.tagName ||
 			['checkbox', 'radio'].includes(element.type)
 		) {
 			fire_event = 'change'; // 選択系は change で発火
