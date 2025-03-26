@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.4');
+define('VALIDY_PHP_VERSION', '1.0.5');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -553,7 +553,7 @@ class VD
 		if(is_array($data)) {
 			return in_array($value, $data) ? ' checked' : '';
 		} else {
-			return $data===$value ? ' checked' : '';
+			return (string)$data===(string)$value ? ' checked' : '';
 		}
 	}
 
@@ -580,7 +580,7 @@ class VD
 		if(is_array($data)) {
 			return in_array($value, $data) ? ' selected' : '';
 		} else {
-			return $data===$value ? ' selected' : '';
+			return (string)$data===(string)$value ? ' selected' : '';
 		}
 	}
 
