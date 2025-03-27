@@ -1,5 +1,6 @@
 # TODO
 
+- [ ] data-vd-relay の実装。やっぱり連動させたい。groupとは違うので。
 - [ ] reCAPTCHA v3 もサンプル実装しておきたい
 - [x] `__SELECTED('birth_day', (string)$day)` とかなくていいように、比較は内部で文字列に変換して行う
 - [ ] WordPressテンプレートで使用すると$_POST値が勝手にサニタイズかかるので wp_unslash() を行っているが、このテストを追加できないか
