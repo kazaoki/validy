@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.5');
+define('VALIDY_PHP_VERSION', '1.0.6');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -9,6 +9,7 @@ if(!defined('__N')) define('__N', "\n");
 
 // WordPressテンプレートから実行する場合、POSTデータのスラッシュを除去
 if(function_exists('wp_unslash') && 'POST'===$_SERVER['REQUEST_METHOD']) {
+	/** @disregard */
 	$_POST = wp_unslash($_POST);
 }
 
@@ -585,48 +586,78 @@ class VD
 	}
 
 	// 全角に変換
-	// public static function to_zen(string|null $value)
+	// public static function to_zen(string|array|null $value)
 	public static function to_zen($value)
 	{
-		return mb_convert_kana((string)$value, 'ASKV');
+		return self::mb_convert_kana_deep($value, 'ASKV');
 	}
 
 	// 半角に変換
-	// public static function to_han(string|null $value)
+	// public static function to_han(string|array|null $value)
 	public static function to_han($value)
 	{
-		return mb_convert_kana((string)$value, 'ask');
+		return self::mb_convert_kana_deep($value, 'ask');
 	}
 
 	// 全角ひらがなに変換
-	// public static function to_hira(string|null $value)
+	// public static function to_hira(string|array|null $value)
 	public static function to_hira($value)
 	{
-		return mb_convert_kana((string)$value, 'HVc');
+		return self::mb_convert_kana_deep($value, 'HVc');
 	}
 
 	// 全角カタカナに変換
-	// public static function to_kata(string|null $value)
+	// public static function to_kata(string|array_null $value)
 	public static function to_kata($value)
 	{
-		return mb_convert_kana((string)$value, 'KVC');
+		return self::mb_convert_kana_deep($value, 'KVC');
 	}
 
 	// 半角数字に変換
-	// public static function to_num(string|null $value)
+	// public static function to_num(string|array|null $value)
 	public static function to_num($value)
 	{
-		return mb_convert_kana((string)$value, 'rnas');
+		return self::mb_convert_kana_deep($value, 'rnas');
 	}
 
-	// 空か（配列にも対応）
+	// 値は空か（配列の場合、全て空の場合にのみ true を返す）
 	// public static function is_empty(mixed $value)
 	public static function is_empty($value)
 	{
-		return is_array($value)
-			? !count((array)array_filter($value, function($v) { return !self::is_empty($v); }))
-			: !strlen((string)$value)
-		;
+		if(is_array($value)||is_object($value)) {
+			$found = false;
+			array_walk_recursive(
+				$value,
+				function($v) use(&$found) {
+					if($found) return;
+					if(!self::is_empty($v)) $found = true;
+				}
+			);
+			return !$found;
+		} else {
+			// スカラの場合
+			return null===$value || ''===$value || 0===$value || 0===strlen(trim((string)$value));
+		}
+	}
+
+	// 配列の値に空が含まれるか（全体を見て１つでも空要素があるならtrueを返す）
+	// public static function has_empty(mixed $value)
+	public static function has_empty($value)
+	{
+		if(is_array($value)||is_object($value)) {
+			$empty = false;
+			array_walk_recursive(
+				$value,
+				function($v) use(&$empty) {
+					if($empty) return;
+					if(self::is_empty($v)) $empty = true;
+				}
+			);
+			return $empty;
+		} else {
+			// スカラの場合
+			return self::is_empty($value);
+		}
 	}
 
 	// 数値か
@@ -640,7 +671,11 @@ class VD
 	// public static function is_tel(string $value)
 	public static function is_tel($value)
 	{
-		return !!preg_match('/^\+?\d{1,4}[-\s]?\(?\d{1,4}\)?[-\s]?\d{1,4}[-\s]?\d{1,4}$/', $value);
+		return
+			!!preg_match('/^\+?\d{1,4}[-\s]?\(?\d{2,4}\)?[-\s]?\d{2,4}[-\s]?\d{3,4}$/', $value)
+			&&
+			strlen(preg_replace('/[-\s\(\)]/', '', $value)) >= 10
+		;
 	}
 
 	// 郵便番号っぽいか
@@ -818,6 +853,19 @@ class VD
 		if (empty($keys)) return '';
 		$first = array_shift($keys);
 		return $first.($keys ? '['.implode('][', $keys).']' : '');
+	}
+
+	// mb_convert_kana()の配列対応版
+	// public static function mb_convert_kana_deep(mixed $values) {
+	public static function mb_convert_kana_deep($values, $mode) {
+		array_walk_recursive(
+			$values,
+			function(&$v) use($mode) {
+				if(!is_string($v)) return;
+				$v = mb_convert_kana($v, $mode);
+			}
+		);
+		return $values;
 	}
 }
 
