@@ -858,14 +858,18 @@ class VD
 	// mb_convert_kana()の配列対応版
 	// public static function mb_convert_kana_deep(mixed $values) {
 	public static function mb_convert_kana_deep($values, $mode) {
-		array_walk_recursive(
-			$values,
-			function(&$v) use($mode) {
-				if(!is_string($v)) return;
-				$v = mb_convert_kana($v, $mode);
-			}
-		);
-		return $values;
+		if(is_array($values)||is_object($values)) {
+			array_walk_recursive(
+				$values,
+				function(&$v) use($mode) {
+					if(!is_string($v)) return;
+					$v = mb_convert_kana($v, $mode);
+				}
+			);
+			return $values;
+		} else {
+			return mb_convert_kana($values, $mode);
+		}
 	}
 }
 
