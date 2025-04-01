@@ -5,8 +5,8 @@ describe('パーツテスト：radio', () => {
 		it('サンプルセットで確認画面へ遷移できるか', () => {
 			cy.visit('https://localhost')
 			cy.get('form#radio').within(() => {
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('button').contains('確認する').click()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('button').contains('確認する').click().waitVD()
 			})
 			cy.url().should('be.include', '/forms/radio/confirm.php')
 			cy.get('button').contains('戻る').should('be.visible')
@@ -16,9 +16,9 @@ describe('パーツテスト：radio', () => {
 		it('リセット->サンプルセットで確認画面へ遷移できるか', () => {
 			cy.visit('https://localhost')
 			cy.get('form#radio').within(() => {
-				cy.get('a').contains('リセット').click()
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('button').contains('確認する').click()
+				cy.get('a').contains('リセット').click().waitVD()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('button').contains('確認する').click().waitVD()
 			})
 			cy.url().should('be.include', '/forms/radio/confirm.php')
 			cy.get('button').contains('戻る').should('be.visible')
@@ -28,10 +28,10 @@ describe('パーツテスト：radio', () => {
 		it('サンプルセット->リセット->サンプルセットで確認画面へ遷移できるか', () => {
 			cy.visit('https://localhost')
 			cy.get('form#radio').within(() => {
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('a').contains('リセット').click()
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('button').contains('確認する').click()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('a').contains('リセット').click().waitVD()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('button').contains('確認する').click().waitVD()
 			})
 			cy.url().should('be.include', '/forms/radio/confirm.php')
 			cy.get('button').contains('戻る').should('be.visible')
@@ -44,7 +44,7 @@ describe('パーツテスト：radio', () => {
 		it('未選択状態ならエラーメッセージ出る', () => {
 			cy.visit('https://localhost')
 			cy.get('form#radio').within(() => {
-				cy.get('button').contains('確認する').click().waitVD();
+				cy.get('button').contains('確認する').click().waitVD()
 				cy.get('[data-vd-error="gender"]').contains('性別をいずれか選択してください。').should('be.visible')
 			})
 			cy.url().should('not.include', '/forms/radio/confirm.php');

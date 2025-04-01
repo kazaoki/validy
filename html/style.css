@@ -44,9 +44,9 @@ h2 {
   }
 }
 form {
-  .vd-ng    { background-color: #fcc; [name]{ background-color:inherit; } }
-  .vd-ok    { background-color: #cfc; [name]{ background-color:inherit; } }
-  .vd-valid { background-color: #ff8; [name]{ background-color:inherit; } }
+  &.vd-ng, .vd-ng    { background-color: #fcc; [name]{ background-color:inherit; } }
+  &.vd-ok, .vd-ok    { background-color: #cfc; [name]{ background-color:inherit; } }
+  &.vd-valid, .vd-valid { background-color: #ff8; [name]{ background-color:inherit; } }
 }
 
 #zentai-error {
