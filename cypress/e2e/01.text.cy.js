@@ -5,8 +5,8 @@ describe('パーツテスト：text', () => {
 		it('サンプルセットで確認画面へ遷移できるか', () => {
 			cy.visit('https://localhost')
 			cy.get('form#text').within(() => {
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('button').contains('確認する').click()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('button').contains('確認する').click().waitVD()
 			})
 			cy.url().should('be.include', '/forms/text/confirm.php')
 			cy.get('button').contains('戻る').should('be.visible')
@@ -16,9 +16,9 @@ describe('パーツテスト：text', () => {
 		it('リセット->サンプルセットで確認画面へ遷移できるか', () => {
 			cy.visit('https://localhost')
 			cy.get('form#text').within(() => {
-				cy.get('a').contains('リセット').click()
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('button').contains('確認する').click()
+				cy.get('a').contains('リセット').click().waitVD()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('button').contains('確認する').click().waitVD()
 			})
 			cy.url().should('be.include', '/forms/text/confirm.php')
 			cy.get('button').contains('戻る').should('be.visible')
@@ -28,10 +28,10 @@ describe('パーツテスト：text', () => {
 		it('サンプルセット->リセット->サンプルセットで確認画面へ遷移できるか', () => {
 			cy.visit('https://localhost')
 			cy.get('form#text').within(() => {
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('a').contains('リセット').click()
-				cy.get('a').contains('サンプルセット').click()
-				cy.get('button').contains('確認する').click()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('a').contains('リセット').click().waitVD()
+				cy.get('a').contains('サンプルセット').click().waitVD()
+				cy.get('button').contains('確認する').click().waitVD()
 			})
 			cy.url().should('be.include', '/forms/text/confirm.php')
 			cy.get('button').contains('戻る').should('be.visible')
@@ -79,14 +79,14 @@ describe('パーツテスト：text', () => {
 		it('スラッシュが正しく扱えるか', () => {
 			cy.visit('https://localhost')
 			cy.get('form#text').within(() => {
-				cy.get('a').contains('サンプルセット').click()
+				cy.get('a').contains('サンプルセット').click().waitVD()
 				cy.get('input[name="onamae"]').clear().type('A\\B\\C').blur().waitVD().should('have.value', 'Ａ\\Ｂ\\Ｃ')
-				cy.get('button').contains('確認する').click()
+				cy.get('button').contains('確認する').click().waitVD()
 			})
 			cy.url().should('be.include', '/forms/text/confirm.php')
 			cy.contains('Ａ\\Ｂ\\Ｃ').should('be.visible')
 			cy.get('button').contains('送信する').should('be.visible')
-			cy.get('button').contains('戻る').should('be.visible').click()
+			cy.get('button').contains('戻る').should('be.visible').click().waitVD()
 			cy.get('form#text').within(() => {
 				cy.url().should('be.include', '/#text')
 				cy.get('input[name="onamae"]').should('have.value', 'Ａ\\Ｂ\\Ｃ')
