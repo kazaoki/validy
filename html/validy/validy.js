@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.5';
+const VALIDY_JS_VERSION       = '1.0.6';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -170,6 +170,25 @@ class Validy {
 				this.state_clear();
 				this.state_on('valid');
 
+				// 画面を覆うDIV要素を作成
+				const overlay = document.createElement('div');
+				overlay.className = 'vd-overlay';
+				overlay.style.position = 'fixed';
+				overlay.style.top = '0';
+				overlay.style.left = '0';
+				overlay.style.width = '100%';
+				overlay.style.height = '100%';
+				overlay.style.backgroundColor = '#12253687';
+				overlay.style.zIndex = '9999';
+				overlay.style.pointerEvents = '';
+				overlay.style.cursor = 'wait';
+				overlay.style.transition = 'opacity 0.5s';
+				overlay.style.opacity = '0';
+				document.body.appendChild(overlay);
+				setTimeout(() => {
+					overlay.style.opacity = '1';
+				}, 0);
+
 				// バリデーション実行
 				const result = await this.validation(event.target);
 				if(VALIDY_CRITICAL) return;
@@ -197,18 +216,17 @@ class Validy {
 				// 問題なければフォーム送信
 				if(result && !VALIDY_CRITICAL && !event.no_submit) {
 					this.form.submit();
+				} else {
+					// 画面を覆うDIV要素を消す
+					overlay.style.opacity = '0';
+					overlay.style.pointerEvents = 'none';
+					setTimeout(() => {
+						document.body.removeChild(overlay);
+					}, 500);
 				}
 
 			}, 0);
 		});
-
-		// 	// フォーム自体に validation() を実装。手動で送信無し全体バリデーションを行うためのもの
-		// // 例）document.querySelector('#form').validation();
-		// this.form.validation = ()=>{
-		// 	const event = new Event('submit');
-		// 	event.no_submit = true;
-		// 	this.form.dispatchEvent(event);
-		// };
 
 		// フォームの reset() メソッドを書き換え、完全リセットに。
 		// 例）document.querySelector('#form').reset();

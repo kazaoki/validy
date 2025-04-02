@@ -158,6 +158,6 @@ window.addEventListener('DOMContentLoaded', function() {
     </div>
     <div data-vd-error="g-recaptcha-response"></div>
     <!-- reCAPTCHA end -->
-    <button>確認する &raquo;</button>
+    <button data-vd-cloak>確認する &raquo;</button>
   </div>
 </form>
