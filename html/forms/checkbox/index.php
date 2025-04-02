@@ -59,5 +59,7 @@
       </td>
     </tr>
   </table>
-  <button>確認する &raquo;</button>
+  <div data-vd-cloak>
+    <button>確認する &raquo;</button>
+  </div>
 </form>
