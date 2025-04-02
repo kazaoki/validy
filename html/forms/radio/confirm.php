@@ -22,8 +22,10 @@
           <td><?= __VALUED('gender') ?></td>
         </tr>
       </table>
-      <button formaction="/#radio">&laquo; 戻る</button>
-      <button>送信する &raquo;</button>
+      <div data-vd-cloak>
+        <button formaction="/#radio">&laquo; 戻る</button>
+        <button>送信する &raquo;</button>
+      </div>
     </form>
   </li>
 </ul>

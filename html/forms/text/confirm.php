@@ -46,8 +46,10 @@
             </td>
         </tr>
       </table>
-      <button formaction="/#text">&laquo; 戻る</button>
-      <button>送信する &raquo;</button>
+      <div data-vd-cloak>
+        <button formaction="/#text">&laquo; 戻る</button>
+        <button>送信する &raquo;</button>
+      </div>
     </form>
   </li>
 </ul>
