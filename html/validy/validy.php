@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.6');
+define('VALIDY_PHP_VERSION', '1.0.7');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
