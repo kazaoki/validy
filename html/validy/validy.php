@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.7');
+define('VALIDY_PHP_VERSION', '1.0.8');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -62,14 +62,15 @@ else {
 	try {
 
 		// URLに rules クエリがなかったらNG。
-		if (@strlen(@$_GET['rules'])) {
-			$_VD['rule_file'] = @$_GET['rules'];
+		$rules_query = @$_GET['rules'] ?: @$_GET['rule'];
+		if (@strlen($rules_query)) {
+			$_VD['rule_file'] = trim($rules_query, '/'); // 先頭スラッシュと末尾スラッシュは除去
 		} else {
 			throw new \Exception('rules not defined.');
 		}
 
 		// rules クエリ がファイル名として危険な文字が使われてたらNG
-		if (preg_match('/[^a-zA-Z0-9_\-]/', $_VD['rule_file'])) {
+		if (preg_match('/[^a-zA-Z0-9_\-\/]/', $_VD['rule_file'])) {
 			throw new \Exception('rules contains invalid characters.');
 		}
 
@@ -868,7 +869,7 @@ class VD
 			);
 			return $values;
 		} else {
-			return mb_convert_kana($values, $mode);
+			return mb_convert_kana((string)$values, $mode);
 		}
 	}
 }

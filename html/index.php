@@ -15,6 +15,7 @@
 </nav>
 <ul class="form-list">
   <li><?php include __DIR__.'/forms/text/index.php' ?></li>       <!-- text -->
+  <li><?php include __DIR__.'/forms/text2/index.php' ?></li>       <!-- text2 -->
   <li><?php include __DIR__.'/forms/radio/index.php' ?></li>      <!-- radio -->
   <li><?php include __DIR__.'/forms/checkbox/index.php' ?></li>   <!-- checkbox -->
   <li><?php include __DIR__.'/forms/select/index.php' ?></li>     <!-- select -->
