@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.6';
+const VALIDY_JS_VERSION       = '1.0.7';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -80,7 +80,6 @@ class Validy {
 		this.hooks = {
 			ready:        form.getAttribute('data-vd-hook-ready'),
 			formSubmit:   form.getAttribute('data-vd-hook-form-submit'),
-			prepareData:  form.getAttribute('data-vd-hook-prepare-data'),
 			prepareData:  form.getAttribute('data-vd-hook-prepare-data'),
 			adjustData:   form.getAttribute('data-vd-hook-adjust-data'),
 			beforeFetch:  form.getAttribute('data-vd-hook-before-fetch'),
