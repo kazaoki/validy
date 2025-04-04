@@ -147,6 +147,10 @@ else {
 		$_VD['fatal'] = 'Validy PHP fatal error: ' . $e->getMessage();
 	}
 
+	// sleep(1); error_log('3');
+	// sleep(1); error_log('2');
+	// sleep(1); error_log('1');
+
 	// JS側にJSONで結果を返す
 	header('Content-Type: application/json');
 	echo json_encode($_VD);

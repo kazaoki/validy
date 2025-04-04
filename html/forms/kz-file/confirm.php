@@ -50,6 +50,7 @@ if(count((array)@$_FILES['files2']['tmp_name'])) {
             <kz-file
               view
               theme="thumb"
+              name="photo"
               ap="/forms/kz-file/kz-file/ap.php?config=photo"
               files="<?= __VALUED('photo') ?>"
             >
@@ -60,6 +61,7 @@ if(count((array)@$_FILES['files2']['tmp_name'])) {
           <td>
             <kz-file
               view
+              name="documents"
               ap="/forms/kz-file/kz-file/ap.php?config=documents"
               files="<?= __VALUED('documents') ?>"
             >

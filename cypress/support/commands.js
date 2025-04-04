@@ -32,8 +32,8 @@
 // cypress/support/commands.js
 
 // バリデーション完了を待つ
-Cypress.Commands.add('waitVD', { prevSubject: true }, subject=>{
-	cy.wait(0); // 次のタイミングまで待ち
+Cypress.Commands.add('waitVD', { prevSubject: true }, (subject, ms=0)=>{
+	cy.wait(ms); // 次のタイミングまで待ち
 	cy.root().should($el => expect($el.hasClass('vd-valid')||($el.find('.vd-valid').length > 0)).to.be.false) // vd-valid クラスが無くなるまで待つ
 	return cy.wrap(subject);
 });
