@@ -692,9 +692,20 @@ class Validy {
 			// グループに所属している場合、フォーカス移動先と同じグループなら何も処理せず戻る
 			if(group_name && group_name===this.grouped_at(this.form.querySelector('[name]:focus'))) return;
 
+			// リレー要素が指定されている場合、ここでまとめておく
+			const relay_names = event.target.getAttribute('data-vd-relay')
+				? event.target.getAttribute('data-vd-relay').split(/\,\s*/)
+				: null
+			;
+
 			// stateをすべてクリアしバリデート中のみにする
 			this.state_clear(event.target.name);
 			this.state_on('valid', event.target.name);
+
+			// リレーのstateもクリア
+			if(relay_names && relay_names.length) {
+				relay_names.forEach(name=>this.state_clear(name));
+			}
 
 			// バリデーション実行
 			await this.validation(event.target);
@@ -705,6 +716,13 @@ class Validy {
 				if(!targets.includes(group_name)) targets.push(group_name);
 			} else {
 				if(!targets.includes(event.target.name)) targets.push(event.target.name);
+			}
+
+			// リレーとして指定した要素もバリデート対象に含める
+			if(relay_names && relay_names.length) {
+				relay_names.forEach(name=>{
+					if(!targets.includes(name)) targets.push(name);
+				});
 			}
 
 			// エラー反映
