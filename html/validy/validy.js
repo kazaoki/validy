@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.8';
+const VALIDY_JS_VERSION       = '1.0.9';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -62,6 +62,37 @@ window.addEventListener('DOMContentLoaded', () => {
 		});
 	});
 
+	// 画面暗転の関数用意しておく（フォームに data-vd 属性が無くてもOK）
+	const overlay = document.createElement('div');
+	overlay.className             = 'vd-overlay';
+	overlay.style.position        = 'fixed';
+	overlay.style.top             = '0';
+	overlay.style.left            = '0';
+	overlay.style.width           = '100%';
+	overlay.style.height          = '100%';
+	overlay.style.backgroundColor = '#12253687';
+	overlay.style.zIndex          = '99999';
+	overlay.style.cursor          = 'wait';
+	overlay.style.transition      = 'opacity 0.3s ease';
+	overlay.style.opacity         = '0';
+	overlay.style.display         = 'none';
+	document.body.appendChild(overlay);
+	window.VALIDY_OVERLAY = function (mode=true) {
+		// 暗転
+		if(mode) {
+			overlay.style.display = '';
+			setTimeout(() => {
+				overlay.style.opacity = '1';
+			}, 0);
+		}
+		// 暗転解除
+		else {
+			overlay.style.opacity = '0';
+			setTimeout(() => {
+				overlay.style.display = 'none';
+			}, 300);
+		}
+	}
 });
 
 // Validyクラス
@@ -169,24 +200,8 @@ class Validy {
 				this.state_clear();
 				this.state_on('valid');
 
-				// 画面を覆うDIV要素を作成
-				const overlay = document.createElement('div');
-				overlay.className = 'vd-overlay';
-				overlay.style.position = 'fixed';
-				overlay.style.top = '0';
-				overlay.style.left = '0';
-				overlay.style.width = '100%';
-				overlay.style.height = '100%';
-				overlay.style.backgroundColor = '#12253687';
-				overlay.style.zIndex = '9999';
-				overlay.style.pointerEvents = '';
-				overlay.style.cursor = 'wait';
-				overlay.style.transition = 'opacity 0.3s ease';
-				overlay.style.opacity = '0';
-				document.body.appendChild(overlay);
-				setTimeout(() => {
-					overlay.style.opacity = '1';
-				}, 0);
+				// 画面暗転
+				VALIDY_OVERLAY();
 
 				// バリデーション実行
 				const result = await this.validation(event.target);
@@ -216,12 +231,8 @@ class Validy {
 				if(result && !VALIDY_CRITICAL && !event.no_submit) {
 					this.form.submit();
 				} else {
-					// 画面を覆うDIV要素を消す
-					overlay.style.opacity = '0';
-					overlay.style.pointerEvents = 'none';
-					setTimeout(() => {
-						document.body.removeChild(overlay);
-					}, 500);
+					// 画面暗転解除
+					VALIDY_OVERLAY(false);
 				}
 
 			}, 0);
