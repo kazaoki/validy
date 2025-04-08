@@ -181,7 +181,7 @@ class Validy {
 				overlay.style.zIndex = '9999';
 				overlay.style.pointerEvents = '';
 				overlay.style.cursor = 'wait';
-				overlay.style.transition = 'opacity 0.5s';
+				overlay.style.transition = 'opacity 0.3s ease';
 				overlay.style.opacity = '0';
 				document.body.appendChild(overlay);
 				setTimeout(() => {
