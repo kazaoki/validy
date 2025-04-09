@@ -194,7 +194,7 @@ class Validy {
 			setTimeout(async ()=>{
 
 				// 要素ごとのバリデーションが実行中のものがあれば何もしない
-				if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
+				// if(Array.from(this.form.querySelectorAll(VALIDY_INPUT_QUERY)).some(element=>element.is_validing)) return;
 
 				// 該当フォームの state をすべてクリアしバリデート中のみにする
 				this.state_clear();
