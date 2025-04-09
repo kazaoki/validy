@@ -1,8 +1,10 @@
 # TODO
 
+- [ ] やっぱ、発火イベントは複数設定できるようにしたい。そしてselectはonchangeとonblurを基本としたい。
+- [ ] `data-vd-xxx` -> `vd-xxx` と省略して書けるようにもする？
 - [ ] $entry->xxxのようなデータを扱う場合、__VALUED()そのまま使えないので$_POSTにセットしないといけないけどそれもナンセンスなので、\VD::set_values($entry->to_array()) すると __VALUES()で使えるみたいなことしたいな。
 - [ ] @$formdata['media'] のように `@`をつけないとエラーになる場合があるのをなんとかしたい。せめて全てのルールキーは null で初期セットしておけないか（いや、正しい反応だから、いいのかな・・）
-- [ ] data-vd-relay の実装。やっぱり連動させたい。groupとは違うので。
+- [x] data-vd-relay の実装。やっぱり連動させたい。groupとは違うので。
 - [ ] reCAPTCHA v3 もサンプル実装しておきたい
 - [x] `__SELECTED('birth_day', (string)$day)` とかなくていいように、比較は内部で文字列に変換して行う
 - [ ] WordPressテンプレートで使用すると$_POST値が勝手にサニタイズかかるので wp_unslash() を行っているが、このテストを追加できないか
