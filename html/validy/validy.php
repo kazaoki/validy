@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.8');
+define('VALIDY_PHP_VERSION', '1.0.9');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -229,7 +229,7 @@ class VD
 					if($rulekey===self::remove_brackets($group_name)) {
 						// 配列要素ならデータをまとめていく
 						if($array_values_mode) {
-							$values[] = $_value;
+							$values[$group_name][] = $_value;
 						}
 						// 配列要素でなければ個々にバリデーション実行
 						else {
@@ -246,17 +246,19 @@ class VD
 					}
 				}
 				// まとめたデータがあればバリデーション実行
-				if($count=count($values)){
-					if(1===$count) $values = $values[0]; // 1つなら配列にしない
-					$error = $adujst_func(
-						$values,
-						preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
-						$this->formdata,
-						$this->errors,
-						$adds
-					);
-					if(!self::is_empty($error)) $this->errors[$group_name] = $error;
-					$is_processed = true;
+				foreach($values as $group_name=>&$values) {
+					if($count=count($values)){
+						if(1===$count) $values = $values[0]; // 1つなら配列にしない
+						$error = $adujst_func(
+							$values,
+							preg_split("/\[(.*?)\]/", $group_name, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY),
+							$this->formdata,
+							$this->errors,
+							$adds
+						);
+						if(!self::is_empty($error)) $this->errors[$group_name] = $error;
+						$is_processed = true;
+					}
 				}
 			}
 
