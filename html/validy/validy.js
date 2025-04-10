@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.9';
+const VALIDY_JS_VERSION       = '1.0.10';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -165,11 +165,13 @@ class Validy {
 		if('no'!==this.partial) {
 			this.form.querySelectorAll(VALIDY_INPUT_QUERY).forEach(element=>{
 				if(element.hasAttribute('data-vd-submit-only')) return;
-				const fire_event = this.get_fire_event(element);
-				element.removeEventListener(fire_event, this.validation_event_func); // 再セットアップ用に同じ既存イベントは削除
-				element.addEventListener(fire_event, this.validation_event_func);
+				const fire_events = this.get_fire_events(element);
+				fire_events.forEach(fire_event=>{
+					element.removeEventListener(fire_event, this.validation_event_func); // 再セットアップ用に同じ既存イベントは削除
+					element.addEventListener(fire_event, this.validation_event_func);
+				});
 
-				// 要素.valid(); で個別バリデーション可能。
+				// 要素.valid(); でも個別バリデーション可能に。
 				element.valid = ()=>{
 					const name = element.getAttribute('name');
 					if(name.length) this.valid(name);
@@ -608,22 +610,24 @@ class Validy {
 	}
 
 	// 要素を指定して発火すべきイベント名を返す
-	get_fire_event(element) {
+	get_fire_events(element) {
 		// イベント強制指定があるか
 		const force_event = element.getAttribute('data-vd-on') || '';
-
 		// 発火イベント設定
-		let fire_event = 'blur'; // 基本は blur で発火
+		let fire_events = ['change', 'blur']; // 基本は change, blur で発火
+		// data-vd-on が設定されていればそれを使う
 		if(force_event) {
-			fire_event = force_event; // data-vd-on があればそれを使う
-		} else if(
-			'file'===element.type ||
-			['checkbox', 'radio'].includes(element.type)
-		) {
-			fire_event = 'change'; // 選択系は change で発火
+			fire_events = force_event.split(/\,\s*/);
 		}
-
-		return fire_event;
+		// file要素は change のみ。blur があるとダイアログ開いた時点で発火してしまうため
+		else if('file'===element.type) {
+			fire_events = ['change'];
+		}
+		// // チェックボックス、ラジオボタンは change と blur
+		// else if(['checkbox', 'radio'].includes(element.type)) {
+		// 	fire_events = ['change', 'blur'];
+		// }
+		return fire_events;
 	}
 
 	// 要素名を指定して手動でバリデーションを実施（data-vd-submit-only が指定されてても実行可能）

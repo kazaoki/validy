@@ -14,6 +14,7 @@
   <b>パーツテスト</b>｜<a href="./contact.php">汎用お問い合わせフォーム</a>
 </nav>
 <ul class="form-list">
+  <li><?php include __DIR__.'/forms/events/index.php' ?></li>       <!-- events -->
   <li><?php include __DIR__.'/forms/text/index.php' ?></li>       <!-- text -->
   <li><?php include __DIR__.'/forms/text2/index.php' ?></li>       <!-- text2 -->
   <li><?php include __DIR__.'/forms/relay/index.php' ?></li>       <!-- relay -->
