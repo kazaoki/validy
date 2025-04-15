@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.9');
+define('VALIDY_PHP_VERSION', '1.0.10');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -18,6 +18,9 @@ if(function_exists('wp_unslash') && 'POST'===$_SERVER['REQUEST_METHOD']) {
  */
 // require や include されてきた場合
 if (debug_backtrace()) {
+
+	global $formdata;
+	global $rawdata;
 
 	// POST通信ならフォームデータを生成しておく
 	// $formdata = 階層版
