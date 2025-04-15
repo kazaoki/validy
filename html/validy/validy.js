@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.10';
+const VALIDY_JS_VERSION       = '1.0.11';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -347,9 +347,9 @@ class Validy {
 			this.changed = return_data.changed;
 
 			// 結果値の検証
-			result = target.name
-				? !this.errors[target.name] // 個別のとき
-				: !Object.keys(this.errors).length // 全体のとき
+			result = 'FORM'===target.tagName
+				? !Object.keys(this.errors).length // 全体のとき
+				: !this.errors[target.name] // 個別のとき
 			;
 
 			// Hook 'beforeUpdate': 結果値のフォーム反映前
