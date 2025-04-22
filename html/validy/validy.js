@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.11';
+const VALIDY_JS_VERSION       = '1.0.12';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -221,7 +221,7 @@ class Validy {
 				});
 
 				// エラー反映
-				this.update_errors(targets, true);
+				this.update_errors(targets);
 
 				// ステートクラス反映
 				this.update_states(targets, result);
@@ -233,6 +233,22 @@ class Validy {
 				if(result && !VALIDY_CRITICAL && !event.no_submit) {
 					this.form.submit();
 				} else {
+
+					// 問題あれば最初のエラー要素までスクロール
+					const error_elements = Array.from(this.form.querySelectorAll('[data-vd-error]')).filter(element=>element.textContent.trim()!=='');
+					if(error_elements.length) {
+						const first_visible_error_element = error_elements.reduce((prev, curr) => {
+							return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
+						});
+						first_visible_error_element.scrollIntoView({
+							behavior: 'smooth',
+							block: 'center',
+						});
+					} else {
+						// エラーがあるのに要素が見つからない場合、エラー内容をコンソールに出す
+						console.warn('Validy: ', this.errors);
+					}
+
 					// 画面暗転解除
 					VALIDY_OVERLAY(false);
 				}
@@ -414,7 +430,7 @@ class Validy {
 	}
 
 	// エラー反映
-	update_errors(targets, scroll=false) {
+	update_errors(targets) {
 
 		// テンプレ等用意
 		const template = this.error_template || VALIDY_ERROR_TEMPLATE;
@@ -449,20 +465,6 @@ class Validy {
 				clear_errors(name_no_bracket);
 			}
 		});
-
-		// 最初のエラー要素までスクロール（但し全体submitのときのみ）
-		if(scroll) {
-			const error_elements = Array.from(this.form.querySelectorAll('[data-vd-error]')).filter(element=>element.textContent.trim()!=='');
-			if(error_elements.length) {
-				const first_visible_error_element = error_elements.reduce((prev, curr) => {
-					return prev.getBoundingClientRect().top < curr.getBoundingClientRect().top ? prev : curr;
-				});
-				first_visible_error_element.scrollIntoView({
-					behavior: 'smooth',
-					block: 'center',
-				});
-			}
-		}
 	}
 
 	// ステートクラス反映
