@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.12';
+const VALIDY_JS_VERSION       = '1.0.13';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -313,8 +313,7 @@ class Validy {
 			vd_adds.name = '_vd_adds';
 			this.form.appendChild(vd_adds);
 		}
-		// vd_adds.value = JSON.stringify({groups, empty_brackets, files});
-		vd_adds.value = JSON.stringify({groups, files});
+		if(!vd_adds.value) vd_adds.value = JSON.stringify({groups, files});
 
 		// Hook 'prepareData': フォームデータ準備
 		await this.hook_run('prepareData', this.form);

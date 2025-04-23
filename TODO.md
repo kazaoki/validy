@@ -6,6 +6,7 @@
   - __LINK('Yahoo!', 'http://www.yahoo.co.jp/', true)
   - __BLINK('Yahoo!', 'http://www.yahoo.co.jp/')
 
+- [ ] 共通の処理 $rule['__before'], $rule['__after'] とかあってもいいかも
 - [X] submit時にエラーが返ってきてるがフォーム画面上にエラーが無い場合、画面遷移しないだけなんだけど、これだとわかりにくいのでこのケースが検出される場合は console.warn() を出すようにする。
 - [ ] $entry->xxx のようなデータを扱う場合、__VALUED() そのまま使えないので$_POSTにセットしないといけないけどそれもナンセンスなので、\VD::set_values($entry->to_array()) すると __VALUES()で使えるみたいなことしたいな。
   - もしくは `__VALUED('キー名')` ではなく `__valued($entry->xxx)` のように小文字の関数名にするか・・。
