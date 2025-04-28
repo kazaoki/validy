@@ -1,10 +1,9 @@
 # TODO
 
 - ヘルパー関数用意する？
-  - __EMPTY()
-  - __EMPTY('（未選択）')
-  - __LINK('Yahoo!', 'http://www.yahoo.co.jp/', true)
-  - __BLINK('Yahoo!', 'http://www.yahoo.co.jp/')
+  - __EMPTY() // 標準は「<span class="empty">－</span>」
+  - __EMPTY('comapny_name', '<span class="empty">（未選択）</span>')
+  - __LINK('Yahoo!', 'http://www.yahoo.co.jp/', 'アイコン') // blank標準
 
 - [ ] 共通の処理 $rule['__before'], $rule['__after'] とかあってもいいかも
 - [X] submit時にエラーが返ってきてるがフォーム画面上にエラーが無い場合、画面遷移しないだけなんだけど、これだとわかりにくいのでこのケースが検出される場合は console.warn() を出すようにする。
