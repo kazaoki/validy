@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.10');
+define('VALIDY_PHP_VERSION', '1.0.11');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -486,13 +486,17 @@ class VD
 	 * <?= __VALUED('onamae') ?>
 	 * <?= __VALUED('onamae', ' 様') ?> // 入っていれば「 様」が末尾に付く
 	 * <?= __VALUED('onamae', ' 様', 'Dear ') ?> // 入っていれば「 様」が末尾に「Dear 」が頭に付く
+	 * <?= __VALUED([$entry->name]) ?> // 配列にすると[0]の値を直接のデータ値として扱う。__VALUED($entry->name)ではダメなので注意。
 	 */
 	// public static function valued(string $name, string|null $glue=null, string|null $cap=null, bool $escape=true)
 	public static function valued($name, $glue=null, $cap=null, $escape=true)
 	{
 		global $formdata;
 		global $rawdata;
-		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		$data = is_array($name)
+			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
+			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+		;
 		if(self::is_empty($data)) return '';
 		// 配列データの場合
 		if(is_array($data)) {

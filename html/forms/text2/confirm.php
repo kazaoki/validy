@@ -18,32 +18,12 @@
       <?= __HIDDENS() ?>
       <table class="bordered">
         <tr>
-          <th>お名前<sup>*</sup></th>
-          <td><?= __VALUED('onamae') ?></td>
+          <th>テキスト<sup>*</sup></th>
+          <td><?= __VALUED('text') ?></td>
         </tr>
         <tr>
-          <th>位置<sup>*</sup></th>
-          <td>
-            緯度：<?= __VALUED('position[lat]') ?><br>
-            経度：<?= __VALUED('position[lng]') ?><br>
-          </td>
-        </tr>
-        <tr>
-          <th>追加メール先</th>
-          <td>
-            <!--
-              追加1：<?= __VALUED('mail[0]') ?><br>
-              追加2：<?= __VALUED('mail[1]') ?><br>
-              追加3：<?= __VALUED('mail[2]') ?><br>
-            -->
-            <?= __VALUED('mail', '<br>', '・') ?><br>
-            </td>
-        </tr>
-        <tr>
-          <th>追加メール先B</th>
-          <td>
-            <?= __VALUED('mailB', '<br>', '・') ?><br>
-            </td>
+          <th>テキストB<sup>*</sup></th>
+          <td><?= __VALUED('text_b') ?></td>
         </tr>
       </table>
       <div data-vd-cloak>
