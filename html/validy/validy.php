@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.11');
+define('VALIDY_PHP_VERSION', '1.0.12');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -543,7 +543,7 @@ class VD
 		return self::valued($name, $glue, $cap, false);
 	}
 
-		/**
+	/**
 	 * 条件が合えば ' checked' を出力
 	 *
 	 * @param string 要素名
@@ -563,7 +563,10 @@ class VD
 	{
 		global $formdata;
 		global $rawdata;
-		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		$data = is_array($name)
+			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
+			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+		;
 		if(1===func_num_args()) return $data ? ' checked' : '';
 		if(is_array($data)) {
 			return in_array($value, $data) ? ' checked' : '';
@@ -590,7 +593,10 @@ class VD
 	{
 		global $formdata;
 		global $rawdata;
-		$data = isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name];
+		$data = is_array($name)
+			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
+			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+		;
 		if(1===func_num_args()) return !!$name ? ' selected' : '';
 		if(is_array($data)) {
 			return in_array($value, $data) ? ' selected' : '';
