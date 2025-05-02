@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.12');
+define('VALIDY_PHP_VERSION', '1.0.13');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -30,6 +30,12 @@ if (debug_backtrace()) {
 		$formdata = $_POST;
 		\VD::flatten_with_reference($formdata, $rawdata);
 	}
+
+	// 値の正規化（空白トリム、改行コードの統一等）
+	$formdata = (array)$formdata;
+	array_walk_recursive($formdata, function(&$item) {
+		$item = \VD::normalize($item);
+	});
 
 	// POSTリクエストのサイズをチェック
 	$postMaxSize = ini_get('post_max_size');
@@ -188,12 +194,9 @@ class VD
 			'files'          => &$this->files,
 		];
 
-		// 値の調整
+		// 値の正規化（空白トリム、改行コードの統一等）
 		array_walk_recursive($this->formdata, function (&$item) {
-			// 値の前後トリム除去（全角などの空白文字も対象）
-			$item = preg_replace('/^\s+|\s+$/u', '', $item);
-			// 改行コードは全て\nに統一
-			$item = preg_replace('/\r\n|\r|\n/', "\n", $item);
+			$item = \VD::normalize($item);
 		});
 
 		// ルール定義を回す
@@ -893,6 +896,19 @@ class VD
 		} else {
 			return mb_convert_kana((string)$values, $mode);
 		}
+	}
+
+	// 値の正規化
+	public static function normalize($data) {
+		if(!is_scalar($data)) return $data;
+
+		// 値の前後トリム除去（全角などの空白文字も対象）
+		$data = preg_replace('/^\s+|\s+$/u', '', $data);
+
+		// 改行コードは全て\nに統一
+		$data = preg_replace('/\r\n|\r|\n/', "\n", $data);
+
+		return $data;
 	}
 }
 

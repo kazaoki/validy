@@ -82,4 +82,23 @@ describe('パーツテスト：textarea', () => {
 			})
 		})
 	})
+
+	describe('【要素テスト：改行コード統一】', () =>
+	{
+		it('改行コードを `\r\n` から `\n` に統一（ブラウザ自動変換）', () => {
+			cy.visit('https://localhost')
+			cy.get('form#textarea').within(() => {
+				cy.get('textarea[name="comment"]').invoke('val', 'test1\r\ntest2\r\ntest3')
+				cy.get('[name=comment]').should('have.value', 'test1\ntest2\ntest3')
+			})
+		})
+		it('改行コードを `\r\n` から `\n` に統一（ブラウザ自動変換通さずValidy自動変換）', () => {
+			cy.visit('https://localhost')
+			cy.get('form#textarea').within(() => {
+				cy.get('textarea[name="comment"]').invoke('val', 'test1\r\ntest2\r\ntest3')
+				cy.get('textarea[name="comment"]').focus().blur().waitVD()
+				cy.get('[name=comment]').should('have.value', 'test1\ntest2\ntest3')
+			})
+		})
+	})
 })

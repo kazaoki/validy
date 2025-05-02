@@ -19,7 +19,14 @@
       <table class="bordered">
         <tr>
           <th>コメント<sup>*</sup></th>
-          <td><?= nl2br(__VALUED('comment', '<br>', '・')) ?></td>
+          <td>
+            <?= nl2br(__VALUED('comment', '<br>', '・')) ?><br>
+            （mb_strlen=<?= mb_strlen(__VALUED_RAW('comment')) ?>）<br>
+            （mb_strlen=<?= mb_strlen($_POST['comment']) ?>）<br>
+            <br>
+            <?= str_replace("\n", '☹️', str_replace("\r", '🌜️', __VALUED_RAW('comment'))) ?><br>
+            <?= str_replace("\n", '☹️', str_replace("\r", '🌜️', $_POST['comment'])) ?><br>
+          </td>
         </tr>
       </table>
       <button formaction="/#textarea">&laquo; 戻る</button>
