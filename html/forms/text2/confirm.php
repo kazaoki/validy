@@ -25,6 +25,10 @@
           <th>テキストB<sup>*</sup></th>
           <td><?= __VALUED('text_b') ?></td>
         </tr>
+        <tr>
+          <th>特殊送信ボタン</th>
+          <td><?= __VALUED('draft') ?></td>
+        </tr>
       </table>
       <div data-vd-cloak>
         <button formaction="/#text">&laquo; 戻る</button>

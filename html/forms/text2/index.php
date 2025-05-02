@@ -16,6 +16,13 @@
         <input type="text" name="text_b" value="<?= __VALUED([@$_POST['text_b']]) ?>">
       </td>
     </tr>
+    <tr>
+      <th>特殊送信ボタン（submitter）</th>
+      <td>
+        <input type="submit" name="draft" value="下書き保存" data-vd-cloak>
+      </td>
+    </tr>
   </table>
   <button data-vd-cloak>確認する &raquo;</button>
+  
 </form>

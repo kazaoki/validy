@@ -206,7 +206,7 @@ class Validy {
 				VALIDY_OVERLAY();
 
 				// バリデーション実行
-				const result = await this.validation(event.target);
+				const result = await this.validation(event.target, event.submitter);
 				if(VALIDY_CRITICAL) return;
 
 				// 表示を反映する対象要素をまとめる（全要素）
@@ -231,7 +231,12 @@ class Validy {
 
 				// 問題なければフォーム送信
 				if(result && !VALIDY_CRITICAL && !event.no_submit) {
-					this.form.submit();
+					// this.form.submit();
+					if(event.submitter) {
+						this.form.requestSubmit(event.submitter);
+					} else {
+						this.form.submit();
+					}
 				} else {
 
 					// 問題あれば最初のエラー要素までスクロール
@@ -270,7 +275,7 @@ class Validy {
 	}
 
 	// バリデーション実行
-	async validation(target) {
+	async validation(target, submitter=null) {
 
 		// アイテムが処理中なら無視（要素ごとのスイッチ）
 		if(target.is_validing) return;
@@ -320,7 +325,7 @@ class Validy {
 		await this.hook_run('prepareData', this.form);
 
 		// フォームデータ準備
-		const formdata = new FormData(this.form);
+		const formdata = new FormData(this.form, submitter);
 		const params = new URLSearchParams();
 		formdata.forEach((value, key) => {
 			params.append(key, value);

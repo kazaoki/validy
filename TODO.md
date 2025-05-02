@@ -5,6 +5,8 @@
   - __EMPTY('comapny_name', '<span class="empty">（未選択）</span>')
   - __LINK('Yahoo!', 'http://www.yahoo.co.jp/', 'アイコン') // blank標準
 
+- [ ] カスタムコンポーネントで `<aaa-bbb name="xxx">` みたいなのがあったときに、本来なら VALIDY_INPUT_QUERY のルールがあるので無視するはずが、ひっかかってエラーになってる。
+  - [ ] 逆に <input type="submit" name="draft" value="下書き"> は入ってくるデータの対象としてほしいのに入ってこない？
 - [ ] 共通の処理 $rule['__before'], $rule['__after'] とかあってもいいかも
 - [X] submit時にエラーが返ってきてるがフォーム画面上にエラーが無い場合、画面遷移しないだけなんだけど、これだとわかりにくいのでこのケースが検出される場合は console.warn() を出すようにする。
 - [X] $entry->xxx のようなデータを扱う場合、__VALUED() そのまま使えないので$_POSTにセットしないといけないけどそれもナンセンスなので、\VD::set_values($entry->to_array()) すると __VALUES()で使えるみたいなことしたいな。
