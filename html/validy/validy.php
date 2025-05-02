@@ -92,11 +92,6 @@ else {
 		\VD::flatten_with_reference($formdata, $rawdata);
 		$original_rawdata = unserialize(serialize($rawdata));
 
-		// 値の前後トリム除去（全角などの空白文字も対象）
-		array_walk_recursive($formdata, function (&$item) {
-			$item = preg_replace('/^\s+|\s+$/u', '', $item);
-		});
-
 		// ファイルアップロードの場合はここでPHPシステム設定のファイル制限のチェックを行う
 		$upload_max_filesize = \VD::convert_to_bytes(ini_get('upload_max_filesize'));
 		$post_max_size = \VD::convert_to_bytes(ini_get('post_max_size'));
@@ -192,6 +187,14 @@ class VD
 			'groups'         => &$this->groups,
 			'files'          => &$this->files,
 		];
+
+		// 値の調整
+		array_walk_recursive($this->formdata, function (&$item) {
+			// 値の前後トリム除去（全角などの空白文字も対象）
+			$item = preg_replace('/^\s+|\s+$/u', '', $item);
+			// 改行コードは全て\nに統一
+			$item = preg_replace('/\r\n|\r|\n/', "\n", $item);
+		});
 
 		// ルール定義を回す
 		foreach ($this->rules as $rulekey=>$func) {
