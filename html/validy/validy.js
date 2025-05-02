@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.14';
+const VALIDY_JS_VERSION       = '1.0.15';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -231,12 +231,15 @@ class Validy {
 
 				// 問題なければフォーム送信
 				if(result && !VALIDY_CRITICAL && !event.no_submit) {
-					// this.form.submit();
-					if(event.submitter) {
-						this.form.requestSubmit(event.submitter);
-					} else {
-						this.form.submit();
+					// event.submitter にnameとvalueがある場合、submitterのname/valueをhiddenにセットして送信
+					if(event.submitter && event.submitter.name && event.submitter.value) {
+						const hiddenInput = document.createElement('input');
+						hiddenInput.type = 'hidden';
+						hiddenInput.name = event.submitter.name;
+						hiddenInput.value = event.submitter.value;
+						this.form.appendChild(hiddenInput);
 					}
+					this.form.submit();
 				} else {
 
 					// 問題あれば最初のエラー要素までスクロール
