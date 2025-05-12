@@ -66,3 +66,23 @@ test@gmail.com : <?= \VD::is_email('test@gmail.com') ?'OK':'NG'?><br>
 test@gmail,com : <?= \VD::is_email('test@gmail,com') ?'OK':'NG'?><br>
 test@gmail.com.jp : <?= \VD::is_email('test@gmail.com.jp',1) ?'OK':'NG'?><br>
 <hr>
+
+
+
+<div data-vd-error="category_ids1[0]"></div>
+
+のように、
+
+<div data-vd-error="category_ids1"></div>
+
+よりも詳細なのがあればそっちをエラー出力のメインとしたい。
+ブランケットを無視するようなやり方だと、以下の２つのケースの区別がつかなくなる
+----------------
+<select name="items[]" multiple>
+----------------
+<select name="items[]">
+<select name="items[]">
+<select name="items[]">
+----------------
+
+非常に厄介なので無視でもいいかもしれない。もっといい方法や考え方を見つけたらそれ対応するほうがいいかも
