@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.15';
+const VALIDY_JS_VERSION       = '1.0.16';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -418,6 +418,9 @@ class Validy {
 								}
 							});
 					}
+
+					// リアクティブ用に input イベントを発火
+					target.dispatchEvent(new Event('input', { bubbles: true }))
 				});
 			}
 
