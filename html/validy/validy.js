@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.16';
+const VALIDY_JS_VERSION       = '1.0.17';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -218,6 +218,12 @@ class Validy {
 					} else {
 						if(!targets.includes(element.name)) targets.push(element.name);
 					}
+				});
+
+				// カスタムエラータグも追加
+				this.form.querySelectorAll('[data-vd-error]').forEach(element=>{
+					const name = element.getAttribute('data-vd-error');
+					if(!targets.includes(name)) targets.push(name);
 				});
 
 				// エラー反映
