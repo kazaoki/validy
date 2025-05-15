@@ -27,7 +27,11 @@
         </tr>
         <tr>
           <th>特殊送信ボタン</th>
-          <td><?= __VALUED('draft') ?></td>
+          <td><?= __VALUED('sp1') ?></td>
+        </tr>
+        <tr>
+          <th>特殊送信ボタン2</th>
+          <td><?= __VALUED('sp2') ?></td>
         </tr>
       </table>
       <div data-vd-cloak>

@@ -19,7 +19,13 @@
     <tr>
       <th>特殊送信ボタン（submitter）</th>
       <td>
-        <input type="submit" name="draft" value="下書き保存" data-vd-cloak>
+        <input type="submit" name="sp1" value="submitter" data-vd-cloak>
+      </td>
+    </tr>
+    <tr>
+      <th>特殊送信ボタン2（vd-submit）</th>
+      <td>
+        <input type="submit" name="sp2" value="vd-submit" data-vd-cloak data-vd-submit="./forms/text2/confirm.php">
       </td>
     </tr>
   </table>
