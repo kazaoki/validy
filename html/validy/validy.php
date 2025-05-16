@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.13');
+define('VALIDY_PHP_VERSION', '1.0.14');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -363,16 +363,7 @@ class VD
 		return $vd->errors;
 	}
 
-	/**
-	 * CSRFトークンを作成して出力
-	 *
-	 * @param string $form_slug フォームの識別子
-	 * ---
-	 * ex.
-	 * <input type="hidden" name="_csrf" value="<?= __CSRF_TOKEN() ?>">
-	 * <input type="hidden" name="_csrf" value="<?= \VD::csrf_generate('contact') ?>">
-	 */
-	// public static function csrf_generate(string $form_slug='vd-form')
+	// CSRFトークン値を生成 →__CSRF_GEN()
 	public static function csrf_generate($form_slug='vd-form')
 	{
 		if (@$_SESSION['_csrf_token'][$form_slug]) return $_SESSION['_csrf_token'][$form_slug];
@@ -381,31 +372,13 @@ class VD
 		return $csrf_token;
 	}
 
-	/**
-	 * CSRFトークンが有効かチェック
-	 *
-	 * @param string $csrf_token フォームから送られてきたトークン
-	 * ---
-	 * ex.
-	 * if(__CSRF_AUTH($formdata['_csrf'], 'contact') die('CSRF token is invalid');
-	 * if(\VD::csrf_auth($formdata['_csrf'], 'contact')) die('CSRF token is invalid');
-	 */
-	// public static function csrf_auth(string $csrf_token, string $form_slug='vd-form')
+	// CSRFトークン値を認証 →__CSRF_AUTH()
 	public static function csrf_auth($csrf_token, $form_slug='vd-form')
 	{
 		return @$_SESSION['_csrf_token'][$form_slug] === $csrf_token;
 	}
 
-	/**
-	 * CSRFトークンをクリア
-	 *
-	 * @param string $form_slug フォームの識別子
-	 * ---
-	 * ex.
-	 * __CSRF_CLEAR('contact');
-	 * \VD::csrf_clear('contact');
-	 */
-	// public static function csrf_clear(string $form_slug = 'vd-form')
+	// CSRFトークン値をクリア →__CSRF_CLEAR()
 	public static function csrf_clear($form_slug='vd-form')
 	{
 		$k = $_SESSION['_csrf_token'][$form_slug];
@@ -413,33 +386,34 @@ class VD
 		return $k;
 	}
 
-	/**
-	 * HTML escape
-	 *
-	 * @param string $string エスケープしたい文字列
-	 * ---
-	 * ex.
-	 * <?= \VD::h(@$_POST['onamae']) ?>
-	 * またはエイリアス__H()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
-	 * <?= __H(@$_POST['onamae']) ?>
-	 */
-	// public static function h(string|null $string)
+	// 文字列のエスケープ → __H()
 	public static function h($string)
 	{
 		return htmlspecialchars($string ?: '', ENT_QUOTES, 'UTF-8');
 	}
 
-	/**
-	 * hiddenを全て出力
-	 *
-	 * @param array $form フォームデータ
-	 * ---
-	 * ex.
-	 * <?= \VD::hiddens($_POST) ?>
-	 * またはエイリアス__HIDDENS()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
-	 * <?= __HIDDENS($_POST) ?>
-	 */
-	// public static function hiddens(array|null $data=null, string $prefix=''): string
+	// 文字個数を返す → __LENGTH()
+	public static function length($name, $charset='UTF-8')
+	{
+		global $formdata;
+		global $rawdata;
+		$data = is_array($name)
+			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
+			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+		;
+		if(is_null($data)) return 0;
+		if(is_scalar($data)) return mb_strlen((string)$data, $charset);
+		if(is_array($data)) {
+			$length = 0;
+			foreach ($data as $value) {
+				$length += self::length($value, $charset);
+			}
+			return $length;
+		}
+		return 0;
+	}
+
+	// hiddenを吐き出す → __HIDDNES()
 	public static function hiddens($data=null, $prefix='')
 	{
 		// フォームデータ更新
@@ -472,29 +446,7 @@ class VD
 		return $html;
 	}
 
-	/**
-	 * 指定キーのフォーム値をエスケープして出力
-	 *
-	 * @param string $name フォーム要素名
-	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
-	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
-	 * @param bool $esapce エスケープするかどうか。通常はtrue
-	 * ※一応、多階層も対応。出力処理時はフラット化して連結する
-	 * ---
-	 * ex.
-	 * <?= \VD::valued('onamae')) ?>
-	 * またはエイリアス__VALUED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
-	 * <?= __VALUED('onamae') ?>
-	 * ex. 配列データの場合
-	 * <?= __VALUED('colors', '<br>') ?>
-	 * <?= __VALUED('colors', "\n", '・') ?>
-	 * ex. スカラデータの場合
-	 * <?= __VALUED('onamae') ?>
-	 * <?= __VALUED('onamae', ' 様') ?> // 入っていれば「 様」が末尾に付く
-	 * <?= __VALUED('onamae', ' 様', 'Dear ') ?> // 入っていれば「 様」が末尾に「Dear 」が頭に付く
-	 * <?= __VALUED([$entry->name]) ?> // 配列にすると[0]の値を直接のデータ値として扱う。__VALUED($entry->name)ではダメなので注意。
-	 */
-	// public static function valued(string $name, string|null $glue=null, string|null $cap=null, bool $escape=true)
+	// 値を出力する → __VALUED()
 	public static function valued($name, $glue=null, $cap=null, $escape=true)
 	{
 		global $formdata;
@@ -531,40 +483,13 @@ class VD
 		}
 	}
 
-	/**
-	 * 指定キーのフォーム値をエスケープせず出力
-	 *
-	 * @param string $name フォーム要素名
-	 * @param string $glue 配列の場合に指定された場合、この文字で連結する
-	 * @param string $cap 配列の場合に指定された場合、各行の先頭に付与する文字
-	 * ※一応、多階層も対応。出力処理時はフラット化して連結する
-	 * ---
-	 * ex.
-	 * <?= \VD::valued_raw('content')) ?>
-	 * またはエイリアス__VALUED_RAW()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
-	 */
-	// public static function valued_raw(string $name, string|null $glue=null, string|null $cap=null)
+	// 値(生)を出力する → __VALUED_RAW()
 	public static function valued_raw($name, $glue=null, $cap=null)
 	{
 		return self::valued($name, $glue, $cap, false);
 	}
 
-	/**
-	 * 条件が合えば ' checked' を出力
-	 *
-	 * @param string 要素名
-	 * @param string 対象値
-	 * ---
-	 * ex.
-	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked('gender', '女性') ?>>
-	 * <input type="checkbox" name="hoge" value="1"<?= \VD::checked('女性'===@$_POST['gender']) ?>> または第一数引数のみなら真偽で判定
-	 * またはエイリアス__CHECKED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
-	 * <input type="checkbox" name="hoge" value="1"<?= __CHECKED('gender', '女性') ?>>
-	 * <input type="checkbox" name="hoge" value="1"<?= __CHECKED('女性'===@$_POST['gender']) ?>> または第一数引数のみなら真偽で判定
-	 * 複数選択の場合は`[]`の指定は不要なので注意
-	 * <input type="checkbox" name="colors[]" value="赤"<?= __CHECKED('colors','赤') ?>>
-	 */
-	// public static function checked($name, string|null $value=null)
+	// 有効なら` checked`を出力する → __CHECKED()
 	public static function checked($name, $value=null)
 	{
 		global $formdata;
@@ -581,20 +506,7 @@ class VD
 		}
 	}
 
-	/**
-	 * 条件が合えば ' selected' を出力
-	 *
-	 * @param string 要素名
-	 * @param string 対象値
-	 * ---
-	 * ex.
-	 * <option value="1"<?= \VD::selected('hoge', 1)>>1</option>
-	 * <option value="1"<?= \VD::selected(1===(int)@$_POST['hoge'])>>1</option> または第一数引数のみなら真偽で判定
-	 * またはエイリアス__SELECTED()が利用可能。ただしこちらは同名の関数が先にあった場合は使えない。
-	 * <option value="1"<?= __SELECTED('hoge', 1)>>1</option>
-	 * <option value="1"<?= __SELECTED(1===(int)@$_POST['hoge'])>>1</option> または第一数引数のみなら真偽で判定
-	 */
-	// public static function selected(string $name, string $value)
+	// 有効なら` selected`を出力する → __SELECTED()
 	public static function selected($name, $value)
 	{
 		global $formdata;
@@ -612,44 +524,32 @@ class VD
 	}
 
 	// 全角に変換
-	// public static function to_zen(string|array|null $value)
-	public static function to_zen($value)
-	{
+	public static function to_zen($value) {
 		return self::mb_convert_kana_deep($value, 'ASKV');
 	}
 
 	// 半角に変換
-	// public static function to_han(string|array|null $value)
-	public static function to_han($value)
-	{
+	public static function to_han($value) {
 		return self::mb_convert_kana_deep($value, 'ask');
 	}
 
 	// 全角ひらがなに変換
-	// public static function to_hira(string|array|null $value)
-	public static function to_hira($value)
-	{
+	public static function to_hira($value) {
 		return self::mb_convert_kana_deep($value, 'HVc');
 	}
 
 	// 全角カタカナに変換
-	// public static function to_kata(string|array_null $value)
-	public static function to_kata($value)
-	{
+	public static function to_kata($value) {
 		return self::mb_convert_kana_deep($value, 'KVC');
 	}
 
 	// 半角数字に変換
-	// public static function to_num(string|array|null $value)
-	public static function to_num($value)
-	{
+	public static function to_num($value) {
 		return self::mb_convert_kana_deep($value, 'rnas');
 	}
 
 	// 値は空か（配列の場合、全て空の場合にのみ true を返す）
-	// public static function is_empty(mixed $value)
-	public static function is_empty($value)
-	{
+	public static function is_empty($value) {
 		if(is_array($value)||is_object($value)) {
 			$found = false;
 			array_walk_recursive(
@@ -667,9 +567,7 @@ class VD
 	}
 
 	// 配列の値に空が含まれるか（全体を見て１つでも空要素があるならtrueを返す）
-	// public static function has_empty(mixed $value)
-	public static function has_empty($value)
-	{
+	public static function has_empty($value) {
 		if(is_array($value)||is_object($value)) {
 			$empty = false;
 			array_walk_recursive(
@@ -687,16 +585,12 @@ class VD
 	}
 
 	// 数値か
-	// public static function is_num(string $value)
-	public static function is_num($value)
-	{
+	public static function is_num($value) {
 		return !!preg_match('/^-?\d+(\.\d+)?$/', $value);
 	}
 
 	// 電話番号っぽいか
-	// public static function is_tel(string $value)
-	public static function is_tel($value)
-	{
+	public static function is_tel($value) {
 		return
 			!!preg_match('/^\+?\d{1,4}[-\s]?\(?\d{2,4}\)?[-\s]?\d{2,4}[-\s]?\d{3,4}$/', $value)
 			&&
@@ -705,18 +599,14 @@ class VD
 	}
 
 	// 郵便番号っぽいか
-	// public static function is_zip(string $value)
-	public static function is_zip($value)
-	{
+	public static function is_zip($value) {
 		return !!preg_match('/^\d{3}-?\d{4}$/', $value);
 	}
 
 	/**
 	 * Eメールアドレスっぽいか
 	 */
-	// public static function is_email(string $email, $domain_check=false)
-	public static function is_email($email, $domain_check=false)
-	{
+	public static function is_email($email, $domain_check=false) {
 		$result = filter_var($email, FILTER_VALIDATE_EMAIL);
 		if (!$result) return false;
 		// ドメインチェック
@@ -743,9 +633,7 @@ class VD
 	 * <?= \VD::is_date('2025年1月2日') ?'OK':'NG'?>
 	 * <?= \VD::is_date('2025年2月28日') ?'OK':'NG'?>
 	 */
-	// public static function is_date(string|int $date_or_year, int $month=null, int $day=null)
-	public static function is_date($date_or_year, $month=null, $day=null)
-	{
+	public static function is_date($date_or_year, $month=null, $day=null) {
 		if ($month && $day) {
 			return checkdate($month, $day, $date_or_year);
 		} else {
@@ -769,9 +657,7 @@ class VD
 	 * <?= \VD::is_time(23,59,59) ?'OK':'NG'?>
 	 * <?= \VD::is_time('23時59分60秒') ?'OK':'NG'?>
 	 */
-	// public static function is_time(string|int $hour_or_year, int $minute=null, int $sec=null)
-	public static function is_time($hour_or_year, $minute=null, $sec=null)
-	{
+	public static function is_time($hour_or_year, $minute=null, $sec=null) {
 		if ($minute && $sec) {
 			return $hour_or_year >= 0 && $hour_or_year <= 23 && $minute >= 0 && $minute <= 59 && $sec >= 0 && $sec <= 59;
 		} else {
@@ -791,8 +677,7 @@ class VD
 	 * ex.
 	 * <?= \VD::is_url('https://example.com') ?'OK':'NG'?>
 	 */
-	public static function is_url(string $url, $domain_check = false)
-	{
+	public static function is_url(string $url, $domain_check=false) {
 		$result = filter_var($url, FILTER_VALIDATE_URL);
 		if (!$result) return false;
 		// ドメインチェック
@@ -818,8 +703,7 @@ class VD
 	 * is_hira($val, false) # 全角ひらがなのみ
 	 */
 	// public static function is_hira(string|null $value, bool $allow_space=true)
-	public static function is_hira($value, $allow_space=true)
-	{
+	public static function is_hira($value, $allow_space=true) {
 		return !!preg_match('/^'.($allow_space ? '[\sぁ-んゔゝゞー]*' : '[ぁ-んゔゝゞー]*').'$/u', $value);
 	}
 
@@ -839,9 +723,7 @@ class VD
 	 * --- 補足
 	 * 「・ーヷヸヹヺ」も許可される
 	 */
-	// public static function is_kata(string|null $value, bool $allow_space=true, string $type='')
-	public static function is_kata($value, $allow_space=true, $type='')
-	{
+	public static function is_kata($value, $allow_space=true, $type='') {
 		$space = $allow_space ? '\s' : '';
 		if     ('ZEN'===$type) $pattern = '/^['.$space.'ァ-ヶ・ー]*$/u';
 		elseif ('HAN'===$type) $pattern = '/^['.$space.'ｦ-ﾟ]*$/u';
@@ -850,8 +732,7 @@ class VD
 	}
 
 	// アクセス元IPを取得
-	public static function get_access_ip()
-	{
+	public static function get_access_ip() {
 		$ip = explode(',', @$_SERVER['HTTP_X_FORWARDED_FOR'])[0] ?:
 			@$_SERVER['HTTP_X_REAL_IP'] ?:
 			@$_SERVER['HTTP_X_SAKURA_FORWARDED_FOR'] ?:
@@ -913,56 +794,11 @@ class VD
 }
 
 /**
- * エイリアス関数定義
- * ---
- * __H()          -> \VD::h()
- * __HIDDENS()    -> \VD::hiddens()
- * __VALUED()     -> \VD::valued()
- * __CHECKED()    -> \VD::checked()
- * __SELECTED()   -> \VD::selected()
- * __CSRF_GEN()   -> \VD::csrf_generate()
- * __CSRF_AUTH()  -> \VD::csrf_auth()
- * __CSRF_CLEAR() -> \VD::csrf_clear()
+ * ポリフィル
+ * -------------------------------------------------------------------------------------------------
  */
-if(!function_exists('__H')) { function __H($string) {
-	//  return \VD::h(...func_get_args()); }
-	return call_user_func_array(['VD', 'h'], func_get_args());
-}};
-if(!function_exists('__HIDDENS')) { function __HIDDENS($data=null, $prefix='') {
-	// return \VD::hiddens(...func_get_args()); }
-	return call_user_func_array(['VD', 'hiddens'], func_get_args());
-}};
-if(!function_exists('__VALUED')) { function __VALUED($name, $glue=null, $cap=null) {
-	// return \VD::valued(...func_get_args()); }
-	return call_user_func_array(['VD', 'valued'], func_get_args());
-}};
-if(!function_exists('__VALUED_RAW')) { function __VALUED_RAW($name, $glue=null, $cap=null) {
-	// return \VD::valued_raw (...func_get_args()); }
-	return call_user_func_array(['VD', 'valued_raw'], func_get_args());
-}};
-if(!function_exists('__CHECKED')) { function __CHECKED($name, $value=null) {
-	// return \VD::checked (...func_get_args()); }
-	return call_user_func_array(['VD', 'checked'], func_get_args());
-}};
-if(!function_exists('__SELECTED'))   { function __SELECTED($name, $value) {
-	// return \VD::selected (...func_get_args()); }
-	return call_user_func_array(['VD', 'selected'], func_get_args());
-}};
-if(!function_exists('__CSRF_GEN'))   { function __CSRF_GEN($form_slug='vd-form') {
-	// return \VD::csrf_generate(...func_get_args()); }
-	return call_user_func_array(['VD', 'csrf_generate'], func_get_args());
-}};
-if(!function_exists('__CSRF_AUTH'))  { function __CSRF_AUTH($csrf_token, $form_slug='vd-form') {
-	// return \VD::csrf_auth (...func_get_args()); }
-	return call_user_func_array(['VD', 'csrf_auth'], func_get_args());
-}};
-if(!function_exists('__CSRF_CLEAR')) { function __CSRF_CLEAR($form_slug='vd-form') {
-	// return \VD::csrf_clear (...func_get_args()); }
-	return call_user_func_array(['VD', 'csrf_clear'], func_get_args());
-}};
 
-// 古いPHP向けに random_bytes() のポリフィル
-if (!function_exists('random_bytes')) {
+ if (!function_exists('random_bytes')) {
 	function random_bytes($length) {
 		if (!is_int($length) || $length < 1) throw new InvalidArgumentException('Length must be a positive integer');
 		if (function_exists('openssl_random_pseudo_bytes')) {
@@ -979,3 +815,188 @@ if (!function_exists('random_bytes')) {
 		throw new RuntimeException('No suitable random source available');
 	}
 }
+
+/**
+ * エイリアス関数定義
+ * -------------------------------------------------------------------------------------------------
+ */
+
+ if(!function_exists('__H')) {
+	/**
+	 * HTMLエスケープを行う
+	 *
+	 * @param string|null $string エスケープ対象の文字列。nullの場合は空文字として扱う。
+	 *
+	 * 【使用例】
+	 *   - \VD::h(@$_POST['onamae'])  // 値をHTMLエスケープ
+	 *   - __H(@$_POST['onamae'])     // エイリアス関数（衝突注意）
+	 */
+	function __H($string) { return \VD::length(...func_get_args()); }
+};
+
+if(!function_exists('__LENGTH')) {
+	/**
+	 * Validy要素名を指定して文字個数を返す。配列指定で直接値も指定可能。下層の配列は再起して文字個数の合計を返す。
+	 *
+	 * @param string|array $name キー名（例: 'onamae'）または直接値（例: ['abc']）。下層の配列は再起して合計長。
+	 * @param string|null $charset 文字コード（省略時は UTF-8）
+	 *
+	 * 【使用例】
+	 *   - \VD::length('onamae')         // $_POST['onamae'] などを参照
+	 *   - __LENGTH('onamae')            // 上と同様、別名関数
+	 *   - __LENGTH([@$_POST['onamae']]) // 値を直接指定する
+	 *   - __LENGTH([[1,2,3]])           // 配列全体の合計文字数をカウント
+	 */
+	function __LENGTH($name, $charset='UTF-8') { return \VD::length(...func_get_args()); }
+};
+
+if(!function_exists('__HIDDENS')) {
+	/**
+	 * hidden要素をすべて出力する
+	 *
+	 * @param array $form フォームデータ配列。連想配列のキーと値が <input type="hidden"> に変換される。
+	 *
+	 * 【使用例】
+	 *   - \VD::hiddens($_POST)     // フォームデータ全体を hidden として出力
+	 *   - __HIDDENS($_POST)        // エイリアス関数（衝突注意）
+	 */
+	function __HIDDENS($data=null, $prefix='') { return \VD::hiddens(...func_get_args()); }
+};
+
+if(!function_exists('__VALUED')) {
+	/**
+	 * 指定キーのフォーム値をエスケープして出力する
+	 *
+	 * @param string       $name   フォーム要素名。配列指定した場合は値そのものとして扱う。
+	 * @param string       $glue   配列値の場合の連結文字（省略可）
+	 * @param string       $cap    配列値の各行に付ける接頭文字（省略可）
+	 * @param bool         $esapce エスケープするかどうか（通常 true）
+	 *
+	 * ※ 多階層配列も対応。値はすべてフラット化して連結される。
+	 *
+	 * 【使用例】
+	 *   - \VD::valued('onamae')                   // 単一のフォーム値を取得
+	 *   - __VALUED('onamae')                      // エイリアス関数（衝突注意）
+	 *
+	 * 【配列データの場合】
+	 *   - __VALUED('colors', '<br>')              // 改行タグで連結
+	 *   - __VALUED('colors', "\n", '・')          // 各行に「・」を付けて改行連結
+	 *
+	 * 【スカラデータの場合】
+	 *   - __VALUED('onamae')                      // 通常の値出力
+	 *   - __VALUED('onamae', ' 様')               // 値が存在すれば末尾に「 様」を追加
+	 *   - __VALUED('onamae', ' 様', 'Dear ')      // 頭に「Dear 」末尾に「 様」
+	 *
+	 * 【直接値を渡す場合】
+	 *   - __VALUED([$entry->name])                // [0]の値を直接扱う（※変数では不可）
+	 */
+	function __VALUED($name, $glue=null, $cap=null) { return \VD::valued(...func_get_args()); }
+};
+
+if(!function_exists('__VALUED_RAW')) {
+	/**
+	 * 指定キーのフォーム値をエスケープせずに出力する（メールテンプレートやCSV出力向け）
+	 *
+	 * @param string $name フォーム要素名。配列指定した場合は値そのものとして扱う。
+	 * @param string $glue 配列値の場合の連結文字（省略可）
+	 * @param string $cap  配列値の各行に付ける接頭文字（省略可）
+	 *
+	 * ※ 多階層配列も対応。値はすべてフラット化して連結される。
+	 *
+	 * 【使用例】
+	 *   - \VD::valued_raw('content')     // エスケープなしで出力
+	 *   - __VALUED_RAW('content')        // エイリアス関数（衝突注意）
+	 */
+	function __VALUED_RAW($name, $glue=null, $cap=null) { return \VD::valued_raw(...func_get_args()); }
+};
+
+if(!function_exists('__CHECKED')) {
+	/**
+	 * 条件に一致すれば ' checked' を出力する
+	 *
+	 * @param string      $name  フォーム要素名、または真偽値を直接渡す
+	 * @param string|null $value チェック対象の値（省略時は真偽判定モード）
+	 *
+	 * 複数選択の場合も `[]` の指定は不要。内部で配列を自動的に処理する。
+	 *
+	 * 【使用例】
+	 *   - <input type="checkbox" name="gender" value="女性"<?= \VD::checked('gender', '女性') ?> >
+	 *     // $_POST['gender'] が '女性' の場合に checked を出力
+	 *
+	 *   - <input type="checkbox" name="gender" value="女性"<?= \VD::checked('女性' === @$_POST['gender']) ?> >
+	 *     // 真偽値として直接判定する場合（第1引数のみ）
+	 *
+	 *   - __CHECKED('gender', '女性')             // エイリアス（衝突注意）
+	 *   - __CHECKED('女性' === @$_POST['gender']) // エイリアス＋真偽モード
+	 *
+	 *   - <input type="checkbox" name="colors[]" value="赤"<?= __CHECKED('colors','赤') ?> >
+	 *     // 配列POSTデータでも自動で判定される
+	 */
+	function __CHECKED($name, $value=null) { return \VD::checked(...func_get_args()); }
+};
+
+if(!function_exists('__SELECTED')) {
+	/**
+	 * 条件に一致すれば ' selected' を出力する
+	 *
+	 * @param string      $name  フォーム要素名、または真偽値を直接渡す
+	 * @param string|null $value 選択対象の値（省略時は真偽判定モード）
+	 *
+	 * 【使用例】
+	 *   - <option value="1"<?= \VD::selected('hoge', 1) ?>>1</option>
+	 *     // $_POST['hoge'] が 1 の場合に selected を出力
+	 *
+	 *   - <option value="1"<?= \VD::selected(1 === (int)@$_POST['hoge']) ?>>1</option>
+	 *     // 真偽値として直接判定する場合（第1引数のみ）
+	 *
+	 *   - __SELECTED('hoge', 1)                        // エイリアス（衝突注意）
+	 *   - __SELECTED(1 === (int)@$_POST['hoge'])       // エイリアス＋真偽モード
+	 */
+	function __SELECTED($name, $value) { return \VD::selected(...func_get_args()); }
+};
+
+if(!function_exists('__CSRF_GEN')) {
+	/**
+	 * 指定フォーム用のCSRFトークンを生成して返す
+	 *
+	 * @param string $form_slug フォーム識別子（省略時は 'vd-form'）
+	 *
+	 * 【使用例】
+	 *   - <input type="hidden" name="_csrf" value="<?= __CSRF_TOKEN() ?>">
+	 *     // デフォルト識別子でトークンを出力
+	 *
+	 *   - <input type="hidden" name="_csrf" value="<?= \VD::csrf_generate('contact') ?>">
+	 *     // 'contact' フォーム専用のトークンを出力
+	 */
+	function __CSRF_GEN($form_slug='vd-form') { return \VD::csrf_generate(...func_get_args()); }
+};
+
+if(!function_exists('__CSRF_AUTH')) {
+	/**
+	 * 指定フォーム用のCSRFトークンが有効かを検証する
+	 *
+	 * @param string $csrf_token フォームから送信されたCSRFトークン
+	 * @param string $form_slug  フォーム識別子（省略時は 'vd-form'）
+	 *
+	 * 【使用例】
+	 *   - if (__CSRF_AUTH($formdata['_csrf'], 'contact')) die('CSRF token is invalid');
+	 *     // エイリアス関数で検証（衝突注意）
+	 *
+	 *   - if (\VD::csrf_auth($formdata['_csrf'], 'contact')) die('CSRF token is invalid');
+	 *     // 名前付きフォームのトークンを検証
+	 */
+	function __CSRF_AUTH($csrf_token, $form_slug='vd-form') { return \VD::csrf_auth(...func_get_args()); }
+};
+
+if(!function_exists('__CSRF_CLEAR')) {
+	/**
+	 * 指定フォーム用のCSRFトークンをクリア（破棄）し、削除前のトークンを返す
+	 *
+	 * @param string $form_slug フォーム識別子（省略時は 'vd-form'）
+	 *
+	 * 【使用例】
+	 *   - __CSRF_CLEAR('contact');         // エイリアス関数でトークンを破棄
+	 *   - \VD::csrf_clear('contact');      // 明示的にフォーム識別子を指定して削除
+	 */
+	function __CSRF_CLEAR($form_slug='vd-form') { return \VD::csrf_clear(...func_get_args()); }
+};
