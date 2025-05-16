@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.14');
+define('VALIDY_PHP_VERSION', '1.0.15');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -831,7 +831,7 @@ class VD
 	 *   - \VD::h(@$_POST['onamae'])  // 値をHTMLエスケープ
 	 *   - __H(@$_POST['onamae'])     // エイリアス関数（衝突注意）
 	 */
-	function __H($string) { return \VD::length(...func_get_args()); }
+	function __H($string) { return \VD::h(...func_get_args()); }
 };
 
 if(!function_exists('__LENGTH')) {
