@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.15');
+define('VALIDY_PHP_VERSION', '1.0.16');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -22,13 +22,11 @@ if (debug_backtrace()) {
 	global $formdata;
 	global $rawdata;
 
-	// POST通信ならフォームデータを生成しておく
-	// $formdata = 階層版
-	// $rawdata  = フラット版
-	// ↑ それぞれのデータは同じ値へのリファレンスを持つ
-	if ('POST'===@$_SERVER['REQUEST_METHOD']) {
+	// $_POSTが入っていればフォームデータを生成しておく
+	if(isset($_POST)) {
 		$formdata = $_POST;
 		\VD::flatten_with_reference($formdata, $rawdata);
+		// $formdata=階層版、$rawdata=フラット版 ※それぞれのデータは同じ値へのリファレンスを持つ
 	}
 
 	// 値の正規化（空白トリム、改行コードの統一等）
