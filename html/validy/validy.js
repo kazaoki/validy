@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.19';
+const VALIDY_JS_VERSION       = '1.0.20';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -49,7 +49,7 @@ window.addEventListener('DOMContentLoaded', () => {
 		form.querySelectorAll('[data-vd-cloak]').forEach(element=>element.style.display='');
 	});
 
-	// data-vd-submit が指定されている要素に submit イベントを登録（フォームに data-vd 属性が無くてもOK）
+	// data-vd-submit が指定されている要素に submit イベントを登録。戻る場合など。（フォームに data-vd 属性が無くてもOK）
 	document.querySelectorAll('[data-vd-submit]').forEach(element=>{
 		element.addEventListener('click', event=>{
 			event.preventDefault();
@@ -59,6 +59,15 @@ window.addEventListener('DOMContentLoaded', () => {
 				form.action = element.getAttribute('data-vd-submit');
 				form.dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true, submitter: element })) && form.submit();
 			}
+		});
+	});
+
+	// data-vd-href が指定されている要素に click イベントを登録。GETで移動するボタンなど（フォームに data-vd 属性が無くてもOK）
+	document.querySelectorAll('[data-vd-href]').forEach(element=>{
+		element.addEventListener('click', event=>{
+			event.preventDefault();
+			event.stopPropagation();
+			window.location = element.getAttribute('data-vd-href');
 		});
 	});
 
