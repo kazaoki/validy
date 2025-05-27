@@ -47,6 +47,10 @@ else {
 	$_VD = [];
 	try {
 
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
+		global $VD_RULES;
+
 		// URLに rules クエリがなかったらNG。
 		$rules_query = @$_GET['rules'] ?: @$_GET['rule'];
 		if (@strlen($rules_query)) {
@@ -61,19 +65,19 @@ else {
 		}
 
 		// ルールファイル読み込みに失敗したらNG
-		if (!isset($rules)) $rules = [];
+		if (!isset($VD_RULES)) $VD_RULES = [];
 		$rules_filepath = __DIR__ . '/rules/' . $_VD['rule_file'] . '.php';
 		if (!file_exists($rules_filepath)) throw new \Exception('rules `'.$_VD['rule_file'].'` not found.');
 		include_once $rules_filepath;
 
 		// 受信データのデコード
-		parse_str(@$_POST['encoded_formdata'], $formdata);
-		$_VD['adds'] = $formdata['_vd_adds'] ? json_decode($formdata['_vd_adds'], true) : null;
-		unset($formdata['_vd_adds']);
+		parse_str(@$_POST['encoded_formdata'], $VD_FORMDATA);
+		$_VD['adds'] = $VD_FORMDATA['_vd_adds'] ? json_decode($VD_FORMDATA['_vd_adds'], true) : null;
+		unset($VD_FORMDATA['_vd_adds']);
 
-		// $formdataと$rawdataとのリファレンス連結
-		\VD::flatten_with_reference($formdata, $rawdata);
-		$original_rawdata = unserialize(serialize($rawdata));
+		// $VD_FORMDATA$rawdataとのリファレンス連結
+		\VD::flatten_with_reference($VD_FORMDATA, $VD_RAWDATA);
+		$original_rawdata = unserialize(serialize($VD_RAWDATA));
 
 		// ファイルアップロードの場合はここでPHPシステム設定のファイル制限のチェックを行う
 		$upload_max_filesize = \VD::convert_to_bytes(ini_get('upload_max_filesize'));
@@ -96,7 +100,7 @@ else {
 			}
 		}
 		// バリデート実行
-		$vd = new \VD($formdata, $rawdata, $rules, $_VD['adds']);
+		$vd = new \VD($VD_FORMDATA, $VD_RAWDATA, $VD_RULES, $_VD['adds']);
 		$vd->do_validate();
 		$_VD['rawdata'] = $vd->rawdata;
 		$_VD['formdata_json'] = json_encode($vd->formdata);
@@ -107,7 +111,7 @@ else {
 		foreach ($original_rawdata as $key=>$value) {
 			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if($value!==@$_VD['rawdata'][$key]) {
-				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
+				$_VD['changed'][] = isset($VD_RULES[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
 				;
@@ -117,7 +121,7 @@ else {
 			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
-				$_VD['changed'][] = isset($rules[\VD::remove_brackets($key).'[]'])
+				$_VD['changed'][] = isset($VD_RULES[\VD::remove_brackets($key).'[]'])
 					? preg_replace('/\[[^\[\]]+\]$/', '', $key)
 					: $key
 				;
