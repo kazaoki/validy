@@ -1,9 +1,9 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // テキスト
-$rules['text'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['text'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);
@@ -12,7 +12,7 @@ $rules['text'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // テキストB
-$rules['text_b'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['text_b'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);

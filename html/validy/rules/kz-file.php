@@ -1,9 +1,9 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // 写真
-$rules['photo'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['photo'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	$files = json_decode($value, true);
 	$count = count((array)array_filter($files, function($file){ return $file['state']==='temped'; }));
@@ -12,7 +12,7 @@ $rules['photo'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // 資料
-$rules['documents'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['documents'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	$files = json_decode($value, true);
 	$count = count((array)array_filter($files, function($file){ return $file['state']==='temped'; }));

@@ -1,9 +1,9 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // 予約日
-$rules['reserve_date'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['reserve_date'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return '予約日を選択してください。';

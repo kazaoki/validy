@@ -1,18 +1,18 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 define('__SECRET_KEY', '6LcWmiIaAAAAAOtLA4RykvznOhoIsxop5kTPJS9s'); // for localhost
 
 // 同意
-$rules['agree'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['agree'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return '同意してください。';
 };
 
 // reCAPTCHA
-$rules['g-recaptcha-response'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['g-recaptcha-response'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// チェック必須
 	if(\VD::is_empty($value)) {

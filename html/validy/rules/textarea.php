@@ -1,9 +1,9 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // コメント
-$rules['comment'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['comment'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 
 

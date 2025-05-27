@@ -1,19 +1,19 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // Google reCAPTCHA keys for localhost
 define('__SECRET_KEY', '6LcWmiIaAAAAAOtLA4RykvznOhoIsxop5kTPJS9s');
 
 // お問い合わせの種類
-$rules['about'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['about'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return 'いずれか1つ以上選択してください。';
 };
 
 // お名前
-$rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 全角に変換
 	$value = \VD::to_zen($value);
@@ -22,7 +22,7 @@ $rules['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // お名前（フリガナ）
-$rules['onamae_kana'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['onamae_kana'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 全角カナに変換
 	$value = \VD::to_kata($value);
@@ -34,7 +34,7 @@ $rules['onamae_kana'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // 住所：郵便番号
-$rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['zip'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 半角数字に変換
 	$value['zip1'] = \VD::to_num(@$value['zip1']);
@@ -47,35 +47,35 @@ $rules['zip'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // 住所：都道府県
-$rules['pref'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['pref'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return '都道府県を選択してください。';
 };
 
 // 住所：市区町村・番地
-$rules['address1'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['address1'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 入力必須
 	if(\VD::is_empty($value)) return '市区町村・番地を入力してください。';
 };
 
 // 住所：建物名・部屋番号等
-$rules['address2'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['address2'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 入力必須
 	if(\VD::is_empty($value)) return '建物名・部屋番号等を入力してください。';
 };
 
 // // 性別
-// $rules['gender'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+// $VD_RULES['gender'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 // {
 // 	// 選択必須
 // 	if(\VD::is_empty($value)) return '性別をどちらか選択してください。';
 // };
 
 // 年齢
-$rules['age'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['age'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 半角英数字に変換
 	$value = \VD::to_num($value);
@@ -87,7 +87,7 @@ $rules['age'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // 電話番号
-$rules['tel'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['tel'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 半角数字に変換
 	$value = \VD::to_num(@$value);
@@ -97,7 +97,7 @@ $rules['tel'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // メールアドレス
-$rules['email'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['email'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 半角に変換
 	$value = \VD::to_han($value);
@@ -105,7 +105,7 @@ $rules['email'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 	if(\VD::is_empty($value)) return 'メールアドレスを入力してください。';
 	if(!\VD::is_email($value, 1)) return '正しいメールアドレスを入力してください。';
 };
-$rules['email2'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['email2'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 半角に変換
 	$value = \VD::to_han($value);
@@ -115,21 +115,21 @@ $rules['email2'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // お問い合わせ内容
-$rules['content'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['content'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return 'お問い合わせ内容を入力してください。';
 };
 
 // 同意
-$rules['agree'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['agree'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return 'チェックを入れてください。';
 };
 
 // reCAPTCHA
-$rules['g-recaptcha-response'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['g-recaptcha-response'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// チェック必須
 	if(\VD::is_empty($value)) {

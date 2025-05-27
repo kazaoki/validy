@@ -1,9 +1,9 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // 午前中しか送信できない
-$rules['am_only'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['am_only'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	return 'aaaaaaa';
 };

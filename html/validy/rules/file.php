@@ -1,9 +1,9 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // 添付ファイル１（単数）
-$rules['file1'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['file1'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(
@@ -20,7 +20,7 @@ $rules['file1'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 
 // 添付ファイル２（複数）
-$rules['files2[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['files2[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(

@@ -1,16 +1,16 @@
 <?php
 
-global $rules;
+global $VD_RULES;
 
 // 好きな色（添字なし）
-$rules['colors_A'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['colors_A'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return '好きな色を１つ以上選択してください。';
 };
 
 // 好きな色（キーなし添字 <code>[]</code>）
-$rules['colors_B[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+$VD_RULES['colors_B[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	// 選択必須
 	if(\VD::is_empty($value)) return '好きな色を１つ以上選択してください。';
