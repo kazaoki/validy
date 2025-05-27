@@ -2,7 +2,7 @@
 $ng = [];
 require __DIR__.'/../../validy/validy.php';
 require __DIR__.'/../../validy/rules/relay.php';
-if(!__CSRF_AUTH($formdata['_csrf'], 'relay')) $ng['csrf'] = '失敗';
+if(!__CSRF_AUTH($_POST['_csrf'], 'relay')) $ng['csrf'] = '失敗';
 $errors = \VD::validation();
 if(!\VD::is_empty($errors)) $ng['validation'] = '失敗';
 ?>

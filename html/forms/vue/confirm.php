@@ -5,16 +5,17 @@ require __DIR__.'/../../validy/validy.php';
 $uptmp_dir = '/tmp/uptemp/'.session_id();
 if(!is_dir($uptmp_dir)) @mkdir($uptmp_dir, 0777, true);
 if(count((array)@$_FILES['file']['tmp_name'])) {
-  // $formdata['file_tempname'] = [null]; // 1から始めたいので
-  // $formdata['file_filename'] = [null]; // 1から始めたいので
+  // $_POST['file_tempname'] = [null]; // 1から始めたいので
+  // $_POST['file_filename'] = [null]; // 1から始めたいので
   foreach(@$_FILES['file']['tmp_name'] as $index=>$tmp_name) {
     $tmpname = basename($tmp_name);
     if(move_uploaded_file($tmp_name, $uptmp_dir.'/'.$tmpname)) {
-      $formdata['file_tempname'][$index] = $tmpname;
-      $formdata['file_filename'][$index] = $_FILES['file']['name'][$index];
+      $_POST['file_tempname'][$index] = $tmpname;
+      $_POST['file_filename'][$index] = $_FILES['file']['name'][$index];
     }
   }
 }
+\VD::update($_POST)
 ?>
 <!DOCTYPE html>
 <html lang="ja">

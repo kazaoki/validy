@@ -2,7 +2,7 @@
 $ng = [];
 require __DIR__.'/../../validy/validy.php';
 require __DIR__.'/../../validy/rules/custom.php';
-if(!__CSRF_AUTH($formdata['_csrf'], 'custom')) $ng['csrf'] = '失敗';
+if(!__CSRF_AUTH($_POST['_csrf'], 'custom')) $ng['csrf'] = '失敗';
 $errors = \VD::validation();
 if(!\VD::is_empty($errors)) $ng['validation'] = '失敗';
 ?>

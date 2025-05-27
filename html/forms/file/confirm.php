@@ -1,28 +1,26 @@
 <?php require __DIR__.'/../../validy/validy.php' ?>
 <?php
-
-global $formdata;
-
 // 一時ファイルの移動
 $uptmp_dir = '/tmp/uptemp/'.session_id();
 if(!is_dir($uptmp_dir)) @mkdir($uptmp_dir, 0777, true);
 if(@$_FILES['file1']['tmp_name']) {
   $tmpname = basename($_FILES['file1']['tmp_name']);
   if(move_uploaded_file($_FILES['file1']['tmp_name'], $uptmp_dir.'/'.$tmpname)) {
-    $formdata['file1_temp'] = $tmpname;
-    $formdata['file1_origin'] = $_FILES['file1']['name'];
+    $_POST['file1_temp'] = $tmpname;
+    $_POST['file1_origin'] = $_FILES['file1']['name'];
   }
 }
 if(count((array)@$_FILES['files2']['tmp_name'])) {
-  $formdata['files2_temp'] = [];
+  $_POST['files2_temp'] = [];
   foreach(@$_FILES['files2']['tmp_name'] as $index=>$tmp_name) {
     $tmpname = basename($tmp_name);
     if(move_uploaded_file($tmp_name, $uptmp_dir.'/'.$tmpname)) {
-      $formdata['files2_temp'][] = $tmpname;
-      $formdata['files2_origin'][] = $_FILES['files2']['name'][$index];
+      $_POST['files2_temp'][] = $tmpname;
+      $_POST['files2_origin'][] = $_FILES['files2']['name'][$index];
     }
   }
 }
+\VD::update($_POST);
 ?>
 <!DOCTYPE html>
 <html lang="ja">

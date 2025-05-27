@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.16');
+define('VALIDY_PHP_VERSION', '1.0.17');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -18,28 +18,7 @@ if(function_exists('wp_unslash') && 'POST'===$_SERVER['REQUEST_METHOD']) {
  */
 // require や include されてきた場合
 if (debug_backtrace()) {
-
-	global $formdata;
-	global $rawdata;
-
-	// $_POSTが入っていればフォームデータを生成しておく
-	if(isset($_POST)) {
-		$formdata = $_POST;
-		\VD::flatten_with_reference($formdata, $rawdata);
-		// $formdata=階層版、$rawdata=フラット版 ※それぞれのデータは同じ値へのリファレンスを持つ
-	}
-
-	// 値の正規化（空白トリム、改行コードの統一等）
-	$formdata = (array)$formdata;
-	array_walk_recursive($formdata, function(&$item) {
-		$item = \VD::normalize($item);
-	});
-
-	// POSTリクエストのサイズをチェック
-	$postMaxSize = ini_get('post_max_size');
-	if (isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > \VD::convert_to_bytes($postMaxSize)) {
-		die("エラー: POSTデータのサイズが制限（{$postMaxSize}）を超えています。");
-	}
+	\VD::update($_POST); // $_POSTが書き換わった際に手動で再度呼び出してもOK
 }
 
 // JSからfetchされてきた場合
@@ -181,6 +160,32 @@ class VD
 		$this->groups         = @$adds['groups'] ?: [];
 		$this->files          = @$adds['files'] ?: [];
 		$this->errors         = [];
+	}
+
+	// 初期化
+	public static function update($set_post=null)
+	{
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
+
+		// $_POSTが入っていればフォームデータを生成しておく
+		if(isset($_POST)) {
+			$VD_FORMDATA = $set_post ?: $_POST;
+			\VD::flatten_with_reference($VD_FORMDATA, $VD_RAWDATA);
+			// $VD_FORMDATA=階層版、$VD_RAWDATA=フラット版 ※それぞれのデータは同じ値へのリファレンスを持つ
+		}
+
+		// 値の正規化（空白トリム、改行コードの統一等）
+		$VD_FORMDATA = (array)$VD_FORMDATA;
+		array_walk_recursive($VD_FORMDATA, function(&$item) {
+			$item = \VD::normalize($item);
+		});
+
+		// POSTリクエストのサイズをチェック
+		$postMaxSize = ini_get('post_max_size');
+		if (isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > \VD::convert_to_bytes($postMaxSize)) {
+			die("エラー: POSTデータのサイズが制限（{$postMaxSize}）を超えています。");
+		}
 	}
 
 	// バリデート実行
@@ -347,17 +352,17 @@ class VD
 	public static function validation()
 	{
 		$_vd_adds = @$_POST['_vd_adds'] ? json_decode(stripslashes(trim($_POST['_vd_adds'], '"')), true) : null;
-		global $formdata;
-		global $rawdata;
-		global $rules;
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
+		global $VD_RULES;
 		$vd = new self(
-			$formdata,
-			$rawdata,
-			$rules,
+			$VD_FORMDATA,
+			$VD_RAWDATA,
+			$VD_RULES,
 			$_vd_adds
 		);
 		$vd->do_validate();
-		$_POST = array_merge($_POST, $rawdata);
+		$_POST = array_merge($_POST, $VD_RAWDATA);
 		return $vd->errors;
 	}
 
@@ -393,11 +398,11 @@ class VD
 	// 文字個数を返す → __LENGTH()
 	public static function length($name, $charset='UTF-8')
 	{
-		global $formdata;
-		global $rawdata;
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
 		$data = is_array($name)
 			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
-			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+			: (isset($VD_RAWDATA[$name]) ? $VD_RAWDATA[$name] : @$VD_FORMDATA[$name]) // そうでなければ$_POSTのキー名として扱う
 		;
 		if(is_null($data)) return 0;
 		if(is_scalar($data)) return mb_strlen((string)$data, $charset);
@@ -415,11 +420,11 @@ class VD
 	public static function hiddens($data=null, $prefix='')
 	{
 		// フォームデータ更新
-		global $formdata;
-		global $rawdata;
-		\VD::flatten_with_reference($formdata, $rawdata);
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
+		\VD::flatten_with_reference($VD_FORMDATA, $VD_RAWDATA);
 		// 再帰しながらデータ展開
-		if(!isset($data)) $data = $rawdata;
+		if(!isset($data)) $data = $VD_RAWDATA;
 		$html = '';
 		$_recursive = function($data, $prefix) use(&$html, &$_recursive) {
 			if(!$data) return;
@@ -447,11 +452,11 @@ class VD
 	// 値を出力する → __VALUED()
 	public static function valued($name, $glue=null, $cap=null, $escape=true)
 	{
-		global $formdata;
-		global $rawdata;
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
 		$data = is_array($name)
 			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
-			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+			: (isset($VD_RAWDATA[$name]) ? $VD_RAWDATA[$name] : @$VD_FORMDATA[$name]) // そうでなければ$_POSTのキー名として扱う
 		;
 		if(self::is_empty($data)) return '';
 		// 配列データの場合
@@ -490,11 +495,11 @@ class VD
 	// 有効なら` checked`を出力する → __CHECKED()
 	public static function checked($name, $value=null)
 	{
-		global $formdata;
-		global $rawdata;
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
 		$data = is_array($name)
 			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
-			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+			: (isset($VD_RAWDATA[$name]) ? $VD_RAWDATA[$name] : @$VD_FORMDATA[$name]) // そうでなければ$_POSTのキー名として扱う
 		;
 		if(1===func_num_args()) return $data ? ' checked' : '';
 		if(is_array($data)) {
@@ -507,11 +512,11 @@ class VD
 	// 有効なら` selected`を出力する → __SELECTED()
 	public static function selected($name, $value)
 	{
-		global $formdata;
-		global $rawdata;
+		global $VD_FORMDATA;
+		global $VD_RAWDATA;
 		$data = is_array($name)
 			? $name[0] // 第一引数が配列なら配列[0]を直接のデータ値として扱う
-			: (isset($rawdata[$name]) ? $rawdata[$name] : @$formdata[$name]) // そうでなければ$_POSTのキー名として扱う
+			: (isset($VD_RAWDATA[$name]) ? $VD_RAWDATA[$name] : @$VD_FORMDATA[$name]) // そうでなければ$_POSTのキー名として扱う
 		;
 		if(1===func_num_args()) return !!$name ? ' selected' : '';
 		if(is_array($data)) {
