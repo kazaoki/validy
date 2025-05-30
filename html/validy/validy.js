@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.20';
+const VALIDY_JS_VERSION       = '1.0.21';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -118,15 +118,17 @@ class Validy {
 		this.error_parent_block_tag = form.getAttribute('data-vd-error-parent-tag');
 		this.with_image_size        = form.hasAttribute('data-vd-with-image-size');
 		this.hooks = {
-			ready:        form.getAttribute('data-vd-hook-ready'),
-			formSubmit:   form.getAttribute('data-vd-hook-form-submit'),
-			prepareData:  form.getAttribute('data-vd-hook-prepare-data'),
-			adjustData:   form.getAttribute('data-vd-hook-adjust-data'),
-			beforeFetch:  form.getAttribute('data-vd-hook-before-fetch'),
-			fetched:      form.getAttribute('data-vd-hook-fetched'),
-			beforeUpdate: form.getAttribute('data-vd-hook-before-update'),
-			updated:      form.getAttribute('data-vd-hook-updated'),
-			error:        form.getAttribute('data-vd-hook-error'),
+			ready:             form.getAttribute('data-vd-hook-ready'),
+			formSubmit:        form.getAttribute('data-vd-hook-form-submit'),
+			formSubmitError:   form.getAttribute('data-vd-hook-form-submit-error'),
+			formSubmitSuccess: form.getAttribute('data-vd-hook-form-submit-success'),
+			prepareData:       form.getAttribute('data-vd-hook-prepare-data'),
+			adjustData:        form.getAttribute('data-vd-hook-adjust-data'),
+			beforeFetch:       form.getAttribute('data-vd-hook-before-fetch'),
+			fetched:           form.getAttribute('data-vd-hook-fetched'),
+			beforeUpdate:      form.getAttribute('data-vd-hook-before-update'),
+			updated:           form.getAttribute('data-vd-hook-updated'),
+			error:             form.getAttribute('data-vd-hook-error'),
 		};
 		this.states = {
 			init:  form.getAttribute('data-vd-state-init')  || 'vd-init',
@@ -254,8 +256,15 @@ class Validy {
 						hiddenInput.value = event.submitter.value;
 						this.form.appendChild(hiddenInput);
 					}
+
+					// Hook 'formSubmitSuccess': 全体送信時、エラーがなければ実行
+					await this.hook_run('formSubmitSuccess', this.form);
+
 					this.form.submit();
 				} else {
+
+					// Hook 'formSubmitError': 全体送信時、エラーがあれば実行
+					await this.hook_run('formSubmitError', this.form);
 
 					// 問題あれば最初のエラー要素までスクロール
 					const error_elements = Array.from(this.form.querySelectorAll('[data-vd-error]')).filter(element=>element.textContent.trim()!=='');
