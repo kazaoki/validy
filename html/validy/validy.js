@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.21';
+const VALIDY_JS_VERSION       = '1.0.22';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -352,7 +352,10 @@ class Validy {
 		await this.hook_run('prepareData', this.form);
 
 		// フォームデータ準備
-		const formdata = new FormData(this.form, submitter);
+		const formdata = new FormData(this.form);
+		if (submitter?.name) {
+			formdata.append(submitter.name, submitter.value);
+		}
 		const params = new URLSearchParams();
 		formdata.forEach((value, key) => {
 			params.append(key, value);
