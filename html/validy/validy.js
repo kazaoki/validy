@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.22';
+const VALIDY_JS_VERSION       = '1.0.23';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -479,29 +479,28 @@ class Validy {
 		targets.forEach(name=>{
 			const name_empty_bracket = this.remove_brackets(name)+'[]';
 			const name_no_bracket = this.remove_brackets(name);
-			let done = false;
-			// name そのまま（例：data[XXX][999]
-			if(this.errors[name]) {
-				show_error(name, this.errors[name])
-				done = true;
+			// エラーあるとき
+			if(Object.keys(this.errors).length) {
+				// name そのまま（例：data[XXX][999]
+				if(this.errors[name]) {
+					show_error(name, this.errors[name])
+					return;
+				}
+				// name 空ブラケットに（例：data[]
+				if(this.errors[name_empty_bracket]) {
+					show_error(name, this.errors[name_empty_bracket])
+					return;
+				}
+				// name ブラケット外し（例：data
+				if(this.errors[name_no_bracket]) {
+					show_error(name, this.errors[name_no_bracket])
+					show_error(name_no_bracket, this.errors[name_no_bracket])
+					return;
+				}
 			}
-			if(done) return;
-			// name 空ブラケットに（例：data[]
-			if(this.errors[name_empty_bracket]) {
-				show_error(name, this.errors[name_empty_bracket])
-				done = true;
-			}
-			if(done) return;
-			// name ブラケット外し（例：data
-			if(this.errors[name_no_bracket]) {
-				show_error(name, this.errors[name_no_bracket])
-				show_error(name_no_bracket, this.errors[name_no_bracket])
-				done = true;
-			}
-			if(!done) {
-				clear_errors(name);
-				clear_errors(name_no_bracket);
-			}
+			// エラーない場合はクリア
+			clear_errors(name);
+			clear_errors(name_no_bracket);
 		});
 	}
 
