@@ -1,5 +1,5 @@
 
-const VALIDY_JS_VERSION       = '1.0.23';
+const VALIDY_JS_VERSION       = '1.0.24';
 const VALIDY_ERROR_TEMPLATE   = '<div class="error" aria-live="{ERROR}">{ERROR}</div>';
 const VALIDY_ERROR_PARENT_TAG = 'DIV,TD,DD,LI';
 const VALIDY_WAIT_INTERVAL    = 100; // 画像の情報読み込みで完了したかチェックする間隔(ms)
@@ -50,13 +50,18 @@ window.addEventListener('DOMContentLoaded', () => {
 	});
 
 	// data-vd-submit が指定されている要素に submit イベントを登録。戻る場合など。（フォームに data-vd 属性が無くてもOK）
-	document.querySelectorAll('[data-vd-submit]').forEach(element=>{
+	document.querySelectorAll('[data-vd-submit], [data-vd-submit-force]').forEach(element=>{
 		element.addEventListener('click', event=>{
 			event.preventDefault();
 			event.stopPropagation();
 			const form = element.closest('FORM');
 			if(form) {
-				form.action = element.getAttribute('data-vd-submit');
+				if(element.hasAttribute('data-vd-submit-force')) {
+					form.setAttribute('data-vd-ignore', '');
+					form.action = element.getAttribute('data-vd-submit-force');
+				} else {
+					form.action = element.getAttribute('data-vd-submit');
+				}
 				form.dispatchEvent(new SubmitEvent('submit', { cancelable: true, bubbles: true, submitter: element })) && form.submit();
 			}
 		});
@@ -195,6 +200,11 @@ class Validy {
 
 		// 全体送信(submit)イベントにバリデーション登録
 		this.form.addEventListener('submit', async event=>{
+
+
+			if(this.form.hasAttribute('data-vd-ignore')) {
+				return 
+			}
 
 			// 標準イベント無効
 			event.preventDefault();
