@@ -2,6 +2,13 @@
 
 global $VD_RULES;
 
+// タイプ
+$VD_RULES['type'] = function(&$value, $keys, &$formdata, &$errors, $adds)
+{
+	// 選択必須
+	if(\VD::is_empty($value)) return 'タイプを選択してください。';
+};
+
 // 申し込み人数
 $VD_RULES['count'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {

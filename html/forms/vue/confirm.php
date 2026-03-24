@@ -36,6 +36,10 @@ if(count((array)@$_FILES['file']['tmp_name'])) {
       <?= __HIDDENS() ?>
       <table class="bordered">
         <tr>
+          <th>タイプ<sup>*</sup></th>
+          <td><?= __VALUED('type') ?>人</td>
+        </tr>
+        <tr>
           <th>申し込み人数<sup>*</sup></th>
           <td><?= __VALUED('count') ?>人</td>
         </tr>

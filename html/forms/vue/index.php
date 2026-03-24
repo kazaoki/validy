@@ -5,6 +5,7 @@
     createApp({
       data() {
         return {
+          type: '<?= __VALUED('type') ?>',
           count: <?= __VALUED('count') ?: "''" ?>,
           onamae: <?= json_encode(__VALUED('onamae')) ?>,
           file_tempname: <?= json_encode(__VALUED('file_tempname')) ?>,
@@ -20,6 +21,14 @@
 >
   <input type="hidden" name="_csrf" value="<?= __CSRF_GEN('vue') ?>">
   <table class="bordered">
+    <tr>
+      <th>タイプ<sup>*</sup></th>
+      <td>
+        <label><input type="radio" v-model="type" name="type" value="タイプA">タイプA</label><br>
+        <label><input type="radio" v-model="type" name="type" value="タイプB">タイプB</label><br>
+        <label><input type="radio" v-model="type" name="type" value="タイプC">タイプC</label><br>
+      </td>
+    </tr>
     <tr>
       <th>申し込み人数<sup>*</sup></th>
       <td>
