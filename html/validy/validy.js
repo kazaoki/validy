@@ -288,7 +288,7 @@ class Validy {
 						});
 					} else {
 						// エラーがあるのに要素が見つからない場合、エラー内容をコンソールに出す
-						console.warn('Validy: ', this.errors);
+						if(this.errors.length) console.warn('Validy: ', this.errors);
 					}
 
 					// 画面暗転解除
