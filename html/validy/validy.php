@@ -1,7 +1,7 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.17');
+define('VALIDY_PHP_VERSION', '1.0.18');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
@@ -382,7 +382,7 @@ class VD
 	// CSRFトークン値を認証 →__CSRF_AUTH()
 	public static function csrf_auth($csrf_token, $form_slug='vd-form')
 	{
-		return @$_SESSION['_csrf_token'][$form_slug] === $csrf_token;
+		return strlen((string)$csrf_token) && @$_SESSION['_csrf_token'][$form_slug] === $csrf_token;
 	}
 
 	// CSRFトークン値をクリア →__CSRF_CLEAR()
