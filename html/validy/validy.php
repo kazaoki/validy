@@ -1,11 +1,11 @@
 <?php
 
 // 定数宣言
-define('VALIDY_PHP_VERSION', '1.0.18');
+define('VALIDY_PHP_VERSION', '1.0.19');
 if(!defined('__N')) define('__N', "\n");
 
 // セッション開始 for CSRF token
-@session_start();
+if(PHP_SESSION_NONE===session_status()) session_start();
 
 // WordPressテンプレートから実行する場合、POSTデータのスラッシュを除去
 if(function_exists('wp_unslash') && 'POST'===$_SERVER['REQUEST_METHOD']) {
@@ -396,7 +396,7 @@ class VD
 	// 文字列のエスケープ → __H()
 	public static function h($string)
 	{
-		return htmlspecialchars($string ?: '', ENT_QUOTES, 'UTF-8');
+		return htmlspecialchars((string)$string ?: '', ENT_QUOTES, 'UTF-8');
 	}
 
 	// 文字個数を返す → __LENGTH()
@@ -443,8 +443,8 @@ class VD
 				} else {
 					$html .= sprintf(
 						'<input type="hidden" name="%s" value="%s">' . "\n",
-						htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),
-						htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
+						htmlspecialchars((string)$name, ENT_QUOTES, 'UTF-8'),
+						htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8')
 					);
 				}
 			}
