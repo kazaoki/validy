@@ -151,7 +151,7 @@ window.addEventListener('DOMContentLoaded', function() {
     <!-- reCAPTCHA start -->
     <div id="recaptcha">
       <div class="g-recaptcha"
-        data-sitekey="6LcWmiIaAAAAAPpn8TFZ5HLPY_Zec8gN-Gc-vYUH"
+        data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"
         data-callback="recaptchaCallback"
         data-expired-callback="recaptchaCallback"
       ></div>

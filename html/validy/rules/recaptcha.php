@@ -2,7 +2,7 @@
 
 global $VD_RULES;
 
-define('__SECRET_KEY', '6LcWmiIaAAAAAOtLA4RykvznOhoIsxop5kTPJS9s'); // for localhost
+define('__SECRET_KEY', '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe');
 
 // 同意
 $VD_RULES['agree'] = function(&$value, $keys, &$formdata, &$errors, $adds)

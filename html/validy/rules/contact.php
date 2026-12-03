@@ -3,7 +3,7 @@
 global $VD_RULES;
 
 // Google reCAPTCHA keys for localhost
-define('__SECRET_KEY', '6LcWmiIaAAAAAOtLA4RykvznOhoIsxop5kTPJS9s');
+define('__SECRET_KEY', '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe');
 
 // お問い合わせの種類
 $VD_RULES['about'] = function(&$value, $keys, &$formdata, &$errors, $adds)
