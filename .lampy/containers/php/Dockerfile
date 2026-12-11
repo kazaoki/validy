@@ -14,6 +14,7 @@ RUN apk --update --no-cache add \
     libwebp-dev \
     zlib-dev \
     postfix \
+    zip \
     socat \
     tzdata \
     && (pecl install xdebug || pecl install xdebug-3.3.0 || pecl install xdebug-3.2.1 || pecl install xdebug-3.1.6 || pecl install xdebug-2.9.8 || pecl install xdebug-2.6.1 || pecl install xdebug-2.5.5) \
@@ -22,7 +23,7 @@ RUN apk --update --no-cache add \
       docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp || \
       docker-php-ext-configure gd --with-freetype-dir=/usr/include/ --with-jpeg-dir=/usr/include/ \
     ) \
-    && docker-php-ext-install mysqli pdo_mysql pgsql pdo_pgsql gd \
+    && docker-php-ext-install mysqli pdo_mysql pgsql pdo_pgsql gd exif \
     && sed -i 's/listen = 127.0.0.1:9000/listen = 0.0.0.0:9000/' /usr/local/etc/php-fpm.d/www.conf \
     && cp /usr/share/zoneinfo/Asia/Tokyo /etc/localtime \
     && echo "Asia/Tokyo" > /etc/timezone \

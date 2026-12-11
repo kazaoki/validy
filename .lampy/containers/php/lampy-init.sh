@@ -1,7 +1,7 @@
 #!/bin/sh
 
 # Copy php.ini
-cp /lampy/web/php/php.ini /usr/local/etc/php/php.ini
+cp /lampy/containers/php/php.ini /usr/local/etc/php/php.ini
 
 # Off access log
 sed -i "s|access.log = /proc/self/fd/2|access.log = /dev/null|g" /usr/local/etc/php-fpm.d/docker.conf
@@ -41,22 +41,37 @@ ln -s /var/run/mysqld/mysqld.sock /tmp/mysql.sock
 
 # Xdebug start
 if [ -n "$START_XDEBUG" ]; then
-  sh /lampy/web/php/xon.sh
+  sh /lampy/containers/php/xon.sh
 else
-  sh /lampy/web/php/xoff.sh
+  sh /lampy/containers/php/xoff.sh
 fi
 
 # Display errors start
 if [ -n "$START_DISPLAY_ERROR" ]; then
-  sh /lampy/web/php/eon.sh
+  sh /lampy/containers/php/eon.sh
 else
-  sh /lampy/web/php/eoff.sh
+  sh /lampy/containers/php/eoff.sh
 fi
 
 # php run on html file
 if [ -n "$RUN_ON_HTML" ]; then
   echo 'security.limit_extensions = .php .html' >> /usr/local/etc/php-fpm.d/www.conf
 fi
+
+# Xserver の .user.ini 対策
+mkdir -p /var/lib/mysql/
+ln -s /tmp/mysql.sock /var/lib/mysql/mysql.sock
+
+# # Xserver の .user.ini に書いてあるセッション保存パスを用意
+# mkdir -p /home/xs999999/xxxxxxxx.jp/xserver_php/session
+# chmod 0777 /home/xs999999/xxxxxxxx.jp/xserver_php/session
+
+# 503エラー回避用（pm.max_children 到達で Apache が 503 を返すため）
+# config: php.pm_max_children / pm_start_servers / pm_min_spare_servers / pm_max_spare_servers（既定 20/10/10/10）
+sed -i "s/pm.max_children = .*/pm.max_children = ${PM_MAX_CHILDREN:-20}/" /usr/local/etc/php-fpm.d/www.conf
+sed -i "s/pm.start_servers = .*/pm.start_servers = ${PM_START_SERVERS:-10}/" /usr/local/etc/php-fpm.d/www.conf
+sed -i "s/pm.min_spare_servers = .*/pm.min_spare_servers = ${PM_MIN_SPARE_SERVERS:-10}/" /usr/local/etc/php-fpm.d/www.conf
+sed -i "s/pm.max_spare_servers = .*/pm.max_spare_servers = ${PM_MAX_SPARE_SERVERS:-10}/" /usr/local/etc/php-fpm.d/www.conf
 
 # start php-fpm if not run it. (for php5.5)
 if ! pgrep -x "php-fpm" > /dev/null; then php-fpm; fi

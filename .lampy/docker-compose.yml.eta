@@ -27,14 +27,14 @@ services:
 <% } %>
     volumes:
       - './:/lampy'
-<% if(it.services.httpd.enable_mutagen) { %>
-      - working-data:/WORKING
-<% } %>
-<% if(!it.services.httpd.enable_mutagen) { %>
-<% if(it.working_has_dirnames?.length) { %>
-<% it.working_has_dirnames.forEach(dir=>{ %>
-      - '../<%= dir %>:/WORKING/<%= dir %>'
-<% }) %>
+      - '../:/WORKING'
+      - type: tmpfs
+        target: '/WORKING/.git'
+      - type: tmpfs
+        target: '/WORKING/<%= it.Lampy.config_dirname %>'
+<% if(it.services.httpd.mounts?.length) { %>
+<% for(const mount of it.services.httpd.mounts) { %>
+      - '<%= mount %>'
 <% } %>
 <% } %>
     environment:
@@ -42,13 +42,12 @@ services:
 <% if(it?.with_lampman_mode) { %>
       LAMPMAN_MODE: '<%= it.with_lampman_mode %>'
 <% } %>
-<% if(it.services.httpd.mounts?.length) { %>
-      MOUNTS: '<%= it.services.httpd.mounts.join(';') %>'
-<% } %>
+      LOG_LEVEL: '<%= it.services.httpd?.log_level ? it.services.httpd.log_level : 'warn' %>'
       START_MAILDEV: '<%= it.services.httpd?.start_maildev ? '1' : '' %>'
       START_ADMINER: '<%= it.services.httpd?.start_adminer ? '1' : '' %>'
       ENABLE_SSI: '<%= it.services.httpd?.enable_ssi ? '1' : '' %>'
       RUN_ON_HTML: '<%= it.services.php?.run_on_html ? '1' : '' %>'
+      PROXY_TIMEOUT: '<%= it.services.httpd?.proxy_timeout ? it.services.httpd.proxy_timeout : '' %>'
       MIRROR_FTP_HOST: ${MIRROR_FTP_HOST:-}
       MIRROR_FTP_USER: ${MIRROR_FTP_USER:-}
       MIRROR_FTP_PASS: ${MIRROR_FTP_PASS:-}
@@ -57,7 +56,7 @@ services:
       <%= key %>: '<%= it.services.httpd.envs[key] %>'
 <% }) %>
 <% } %>
-    entrypoint: sh -c "/lampy/web/httpd/lampy-init.sh && exec /usr/local/bin/httpd-foreground"
+    entrypoint: sh -c "/lampy/containers/httpd/lampy-init.sh && exec /usr/local/bin/httpd-foreground"
 
 
 
@@ -71,31 +70,34 @@ services:
       - 'jp.kazaoki.lampy.project=<%= it.project_name %>'
     volumes:
       - './:/lampy'
-<% if(it.services.httpd.enable_mutagen) { %>
-      - working-data:/WORKING
+      - '../:/WORKING'
+      - type: tmpfs
+        target: '/WORKING/.git'
+      - type: tmpfs
+        target: '/WORKING/<%= it.Lampy.config_dirname %>'
+<% if(it.services.php?.mounts && 'SAME_HTTPD'===it.services.php.mounts && it.services.httpd.mounts?.length) { %>
+<% for(const mount of it.services.httpd.mounts) { %>
+      - '<%= mount %>'
 <% } %>
-<% if(!it.services.httpd.enable_mutagen) { %>
-<% if(it.working_has_dirnames?.length) { %>
-<% it.working_has_dirnames.forEach(dir=>{ %>
-      - '../<%= dir %>:/WORKING/<%= dir %>'
-<% }) %>
+<% } else if(it.services.php?.mounts && it.services.php.mounts?.length) { %>
+<% for(const mount of it.services.php.mounts) { %>
+      - '<%= mount %>'
 <% } %>
 <% } %>
 <% for(const [service, mysql] of Object.entries(it.services).filter(([service, mysql])=>service.match(/^mysql/) && mysql.enable_localhost)) { %>
       - '<%= service %>_socket:/var/run/mysqld'
 <% } %>
-    entrypoint: sh -c "/lampy/web/php/lampy-init.sh && exec docker-php-entrypoint php-fpm"
+    entrypoint: sh -c "/lampy/containers/php/lampy-init.sh && exec docker-php-entrypoint php-fpm"
     environment:
       LAMPY_MODE: '<%= it.Lampy.mode %>'
 <% if(it?.with_lampman_mode) { %>
       LAMPMAN_MODE: '<%= it.with_lampman_mode %>'
 <% } %>
-<% if(it.services.php?.mounts && 'SAME_HTTPD'===it.services.php.mounts && it.services.httpd.mounts?.length) { %>
-      MOUNTS: '<%= it.services.httpd.mounts.join(';') %>'
-<% } else if(it.services.php?.mounts && it.services.php.mounts?.length) { %>
-      MOUNTS: '<%= it.services.php.mounts.join(';') %>'
-<% } %>
       RUN_ON_HTML: '<%= it.services.php?.run_on_html ? '1' : '' %>'
+      PM_MAX_CHILDREN: '<%= it.services.php?.pm_max_children ? it.services.php.pm_max_children : '20' %>'
+      PM_START_SERVERS: '<%= it.services.php?.pm_start_servers ? it.services.php.pm_start_servers : '10' %>'
+      PM_MIN_SPARE_SERVERS: '<%= it.services.php?.pm_min_spare_servers ? it.services.php.pm_min_spare_servers : '10' %>'
+      PM_MAX_SPARE_SERVERS: '<%= it.services.php?.pm_max_spare_servers ? it.services.php.pm_max_spare_servers : '10' %>'
       START_DISPLAY_ERROR: '<%= it.services.php?.start_display_error ? '1' : '' %>'
       START_XDEBUG: '<%= it.services.php?.start_xdebug ? '1' : '' %>'
       START_MAILDEV: '<%= it.services.httpd?.start_maildev ? '1' : '' %>'
@@ -223,7 +225,7 @@ services:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <% if(it.services.httpd?.start_maildev) { %>
   maildev:
-    image: 'kazaoki/maildev:latest'
+    image: '<%= it.services.maildev.image %>'
     container_name: '<%= it.project_name %>_maildev'
     labels:
       - 'jp.kazaoki.lampy.project=<%= it.project_name %>'
@@ -236,7 +238,7 @@ services:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <% if(it.services.httpd?.start_adminer) { %>
   adminer:
-    image: 'kazaoki/adminer'
+    image: '<%= it.services.adminer.image %>'
     container_name: '<%= it.project_name %>_adminer'
     labels:
       - 'jp.kazaoki.lampy.project=<%= it.project_name %>'
@@ -253,7 +255,7 @@ services:
 <% for(const [service, postgres] of Object.entries(it.services).filter(([service, postgres])=>service.match(/^postgres/) && postgres.enable_localhost)) { %>
       PORT_FORWARD_POSTGRES: '5432:<%= service %>'
 <% } %>
-    entrypoint: sh -c "/lampy/web/adminer/lampy-init.sh && exec entrypoint.sh php -S [::]:8080 -t /var/www/html"
+    entrypoint: sh -c "/lampy/containers/adminer/lampy-init.sh && exec entrypoint.sh php -S [::]:8080 -t /var/www/html"
 <% } %>
 
 
@@ -261,7 +263,7 @@ services:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Volumes
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-<% if(Object.keys(it.services).filter(service=>service.match(/^(mysql|postgres)/)).length || it.services.httpd.enable_mutagen) { %>
+<% if(Object.keys(it.services).filter(service=>service.match(/^(mysql|postgres)/)).length) { %>
 volumes:
 <% for(const [service, mysql] of Object.entries(it.services).filter(([service])=>service.match(/^mysql/))) { %>
   <%= service %>_data:
@@ -280,9 +282,6 @@ volumes:
     null
 <% } %>
 <% } %>
-<% } %>
-<% if(it.services.httpd.enable_mutagen) { %>
-  working-data:
 <% } %>
 
 

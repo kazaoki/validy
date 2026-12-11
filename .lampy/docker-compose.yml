@@ -10,20 +10,25 @@ services:
       - '9981:9981'
     volumes:
       - './:/lampy'
-      - '../cypress:/WORKING/cypress'
-      - '../html:/WORKING/html'
+      - '../:/WORKING'
+      - type: tmpfs
+        target: /WORKING/.git
+      - type: tmpfs
+        target: /WORKING/.lampy
+      - '../html:/var/www/html'
     environment:
       LAMPY_MODE: default
-      MOUNTS: '../html:/var/www/html'
+      LOG_LEVEL: warn
       START_MAILDEV: '1'
       START_ADMINER: ''
       ENABLE_SSI: ''
       RUN_ON_HTML: ''
+      PROXY_TIMEOUT: ''
       MIRROR_FTP_HOST: '${MIRROR_FTP_HOST:-}'
       MIRROR_FTP_USER: '${MIRROR_FTP_USER:-}'
       MIRROR_FTP_PASS: '${MIRROR_FTP_PASS:-}'
     entrypoint: >-
-      sh -c "/lampy/web/httpd/lampy-init.sh && exec
+      sh -c "/lampy/containers/httpd/lampy-init.sh && exec
       /usr/local/bin/httpd-foreground"
   php:
     image: 'kazaoki/php:8.3.10-fpm-alpine'
@@ -32,18 +37,27 @@ services:
       - jp.kazaoki.lampy.project=lampy-vd2-test
     volumes:
       - './:/lampy'
-      - '../cypress:/WORKING/cypress'
-      - '../html:/WORKING/html'
-    entrypoint: sh -c "/lampy/web/php/lampy-init.sh && exec docker-php-entrypoint php-fpm"
+      - '../:/WORKING'
+      - type: tmpfs
+        target: /WORKING/.git
+      - type: tmpfs
+        target: /WORKING/.lampy
+      - '../html:/var/www/html'
+    entrypoint: >-
+      sh -c "/lampy/containers/php/lampy-init.sh && exec docker-php-entrypoint
+      php-fpm"
     environment:
       LAMPY_MODE: default
-      MOUNTS: '../html:/var/www/html'
       RUN_ON_HTML: ''
+      PM_MAX_CHILDREN: '20'
+      PM_START_SERVERS: '10'
+      PM_MIN_SPARE_SERVERS: '10'
+      PM_MAX_SPARE_SERVERS: '10'
       START_DISPLAY_ERROR: '1'
       START_XDEBUG: '1'
       START_MAILDEV: '1'
   maildev:
-    image: 'kazaoki/maildev:latest'
+    image: 'kazaoki/maildev:2.1.0'
     container_name: lampy-vd2-test_maildev
     labels:
       - jp.kazaoki.lampy.project=lampy-vd2-test

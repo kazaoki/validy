@@ -54,17 +54,19 @@ if [ -n "$MYSQL_ACCOUNT_JSON" ]; then
   for account in $accounts; do
     name=$(echo "$account" | sed -n 's/.*"name":"\([^"]*\)".*/\1/p')
     user=$(echo "$account" | sed -n 's/.*"user":"\([^"]*\)".*/\1/p')
-    pass=$(echo "$account" | sed -n 's/.*"pass":"\([^"]*\)".*/\1/p')
+    pass=$(echo "$account" | sed -n 's/.*"pass":"\([^"]*\)".*/\1/p' | sed 's/&amp;/\&/g' | sed 's/&lt;/\</g' | sed 's/&gt;/\>/g' | sed 's/&quot;/\"/g')
     dump=$(echo "$account" | sed -n 's/.*"dump":"\([^"]*\)".*/\1/p')
-    echo "CREATE DATABASE IF NOT EXISTS \`$name\`;" >> /docker-entrypoint-initdb.d/init.sql
+    INIT_SQL="/docker-entrypoint-initdb.d/init-$name.sql"
+    echo "DROP DATABASE IF EXISTS \`$name\`;" >> $INIT_SQL
+    echo "CREATE DATABASE IF NOT EXISTS \`$name\`;" >> $INIT_SQL
     # MySQLのバージョンによって分岐
     if [ "$major_version" -gt 5 ] || ([ "$major_version" -eq 5 ] && [ "$minor_version" -ge 7 ]); then
       # MySQL 5.7以上の場合
-      echo "CREATE USER IF NOT EXISTS '$user'@'%' IDENTIFIED BY '$pass';" >> /docker-entrypoint-initdb.d/init.sql
-      echo "GRANT ALL PRIVILEGES ON \`$name\`.* TO '$user'@'%' WITH GRANT OPTION;" >> /docker-entrypoint-initdb.d/init.sql
+      echo "CREATE USER IF NOT EXISTS '$user'@'%' IDENTIFIED BY '$pass';" >> $INIT_SQL
+      echo "GRANT ALL PRIVILEGES ON \`$name\`.* TO '$user'@'%' WITH GRANT OPTION;" >> $INIT_SQL
     else
       # MySQL 5.6以下の場合
-      echo "GRANT ALL PRIVILEGES ON \`$name\`.* TO '$user'@'%' IDENTIFIED BY '$pass';" >> /docker-entrypoint-initdb.d/init.sql
+      echo "GRANT ALL PRIVILEGES ON \`$name\`.* TO '$user'@'%' IDENTIFIED BY '$pass';" >> $INIT_SQL
     fi
     dump_path="/dumps/$dump"
     if [ -f "$dump_path" ] && [[ "$dump" == *.sql.gz ]]; then
@@ -74,7 +76,11 @@ if [ -n "$MYSQL_ACCOUNT_JSON" ]; then
       cp "$dump_path" "/tmp/$dump"
     fi
     if [ -f "/tmp/$dump" ]; then
-      echo "USE \`$name\`; SOURCE /tmp/$dump;" >> /docker-entrypoint-initdb.d/init.sql
+      echo "USE \`$name\`; SOURCE /tmp/$dump;" >> $INIT_SQL
     fi
   done
 fi
+
+# ポート番号変更
+# -------------------------
+# echo 'port=3307' >> /etc/mysql/my.cnf

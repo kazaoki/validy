@@ -1,0 +1,32 @@
+# rclone 用フィルタ（上から順に当てはめ、最初にマッチしたものが勝ち）
+# + は取り込む、- は除外する。* は / をまたがない、** はまたぐ。
+# 先頭の / はミラーの起点（REMOTE_DIRECTORY）からのパス。
+# / を含まないパターンは、どの階層の名前にもマッチする。
+
+# --- 既定の除外（旧 lftp の COMMON_OPT 相当）---
+- .git/
+- .github/
+- .git*
+- .DS_Store
+- Thumbs.db
+- *.wpress
+- *.core
+- /.well-known/**
+- backup-*/**
+- updraft/**
+- uploads/**
+- _notes/**
+
+# --- 絞り込みミラーにしたいときの例 ---
+# 下のブロックを使うときは、上の除外ブロックを削除すること。
+# 直下のファイルだけ＋指定フォルダ丸ごと。それ以外は落とさない。
+# + /*
+# + /assets/**
+# + /manage/**
+# + /preview/manage/**
+# - *
+
+# --- 旧 mirror.sh（lftp）から移行した除外ルール ---
+- .editorconfig
+- uploads/
+- /pre/**

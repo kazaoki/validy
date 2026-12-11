@@ -10,7 +10,6 @@ export default {
     // // MySQL(2)
     // mysql_pre: {
     //   image: 'mysql:5.6',
-    //   // enable_localhost: true, // php から localhost で接続可能に（1つの MySQL サービスにしか設定できない）
     //   hosts: [
     //     'pre.mysql.lampy',
     //     'pre.lampy.db',
@@ -18,6 +17,8 @@ export default {
     //   ports: [
     //     '3307:3306',
     //   ],
+    //   // enable_localhost: true, // php から localhost で接続可能に（1つの MySQL サービスにしか設定できない）
+    //   // locked: true,
     //   // query_log:      false,
     //   // query_cache:    false,
     //   accounts: [
@@ -26,15 +27,12 @@ export default {
     //       user: 'user',
     //       pass: 'pass',
     //       dump: 'dump.sql.gz', // 拡張子は ~.sql または ~.sql.gz
-    //       // locked: true,
     //     },
-    //     // TODO: 1コンテナに複数アカウントの設定
     //     // {
     //     //   name: 'hugehuge',
     //     //   user: 'user_b',
     //     //   pass: 'pass_b',
     //     //   dump: 'dump_b.sql.gz', // 拡張子は ~.sql または ~.sql.gz
-    //     //   // locked: true,
     //     // },
     //   ],
     // },
@@ -42,7 +40,6 @@ export default {
     // // PostgreSQL
     // postgres: {
     //   image: 'postgres:latest',
-    //   enable_localhost: true, // php から localhost で接続可能に（1つの PostgreSQL サービスにしか設定できない）
     //   hosts: [
     //     'pg.lampy',
     //     'lampy-postgres.db',
@@ -50,6 +47,10 @@ export default {
     //   ports: [
     //     '5432:5432',
     //   ],
+    //   enable_localhost: true, // php から localhost で接続可能に（1つの PostgreSQL サービスにしか設定できない）
+    //   // locked: true,
+    //   // query_log:      false,
+    //   // query_cache:    false,
     //   accounts: [
     //     {
     //       name: 'sample',
@@ -58,13 +59,11 @@ export default {
     //       dump: 'dump.sql.gz', // 拡張子は ~.sql または ~.sql.gz
     //       locked: true,
     //     },
-    //     // TODO: 1コンテナに複数アカウントの設定
     //     // {
     //     //   name: 'sample_b',
     //     //   user: 'user_b',
     //     //   pass: 'pass_b',
     //     //   dump: 'dump_b.sql', // 拡張子は ~.sql または ~.sql.gz
-    //     //   // locked: true,
     //     // },
     //   ],
     // },
@@ -72,7 +71,6 @@ export default {
     // // PostgreSQL(2)
     // postgres_pre: {
     //   image: 'postgres:12',
-    //   // enable_localhost: true, // php から localhost で接続可能に（1つの mysql サービスにしか設定できない）
     //   hosts: [
     //     'pg2.lampy',
     //     'lampy-postgres2.db',
@@ -80,35 +78,36 @@ export default {
     //   ports: [
     //     '5433:5432',
     //   ],
+    //   // enable_localhost: true, // php から localhost で接続可能に（1つの PostgreSQL サービスにしか設定できない）
+    //   // locked: true,
+    //   // query_log:      false,
+    //   // query_cache:    false,
     //   accounts: [
     //     {
     //       name: 'sample',
     //       user: 'user',
     //       pass: 'pass',
     //       dump: 'dump.sql', // 拡張子は ~.sql または ~.sql.gz
-    //       // locked: true,
     //     },
-    //     // TODO: 1コンテナに複数アカウントの設定
     //     // {
     //     //   name: 'sample_b',
     //     //   user: 'user_b',
     //     //   pass: 'pass_b',
     //     //   dump: 'dump_b.sql', // 拡張子は ~.sql または ~.sql.gz
-    //     //   // locked: true,
     //     // },
     //   ],
     // },
 
     // maildev
     maildev: {
-      image: 'maildev/maildev:latest',
-      build: 'web/maildev/Dockerfile', // ↑ imageが存在しない場合または `lp build` にて強制ビルド可能
+      image: 'kazaoki/maildev:2.1.0',
+      build: 'containers/maildev/Dockerfile', // ↑ imageが存在しない場合または `lp build` にて強制ビルド可能
     },
 
     // adminer
     adminer: {
-      image: 'adminer:latest',
-      build: 'web/adminer/Dockerfile', // ↑ imageが存在しない場合または `lp build` にて強制ビルド可能
+      image: 'kazaoki/adminer:6.3.1',
+      build: 'containers/adminer/Dockerfile', // ↑ imageが存在しない場合または `lp build` にて強制ビルド可能
     },
 
   },
@@ -119,28 +118,28 @@ export default {
     'xon': {
       type: 'cmd_container',
       help: 'PHP Xdebug ON',
-      args: ['php', 'sh', '/lampy/web/php/xon.sh'],
+      args: ['php', 'sh', '/lampy/containers/php/xon.sh'],
     },
 
     // PHPのXdebugを無効に切り替える
     'xoff': {
       type: 'cmd_container',
       help: 'PHP Xdebug OFF',
-      args: ['php', 'sh', '/lampy/web/php/xoff.sh'],
+      args: ['php', 'sh', '/lampy/containers/php/xoff.sh'],
     },
 
     // PHPのエラー表示を有効に切り替える
     'eon': {
       type: 'cmd_container',
       help: 'PHP error display ON',
-      args: ['php', 'sh', '/lampy/web/php/eon.sh'],
+      args: ['php', 'sh', '/lampy/containers/php/eon.sh'],
     },
 
     // PHPのエラー表示を無効に切り替える
     'eoff': {
       type: 'cmd_container',
       help: 'PHP error display OFF',
-      args: ['php', 'sh', '/lampy/web/php/eoff.sh'],
+      args: ['php', 'sh', '/lampy/containers/php/eoff.sh'],
     },
 
     // CGIファイルすべてのパーミッションを0755にする（コンテナ内）
@@ -162,14 +161,29 @@ export default {
       },
     },
 
+    // 外部からローカルにアクセスできるトンネルを貼る（cloudflared コマンド必須）
+    'tunnel': {
+      type: 'cmd_host',
+      help: 'Create a tunnel that allows local access from outside. (require cloudflared command)',
+      args: ['cloudflared', 'tunnel', '--url', 'localhost'],
+    },
+
     // gitの強制クリアコマンド
     'clear': {
       type: 'code',
       help: 'Force clear command for git.',
       // arguments: "<hash1:string> <hash2:string>",
       action: async (options, args, Lampy)=>{
-        const userInput = prompt('未ステージファイルも含めて現行のコミット状態に戻しますか？ (y/N): ');
-        if (userInput?.toLowerCase() !== 'y') {
+        const answer = await Lampy.Select.prompt({
+          message: '未ステージファイルも含めて現行のコミット状態に戻しますか？',
+          options: [
+            { name: 'はい', value: true },
+            { name: 'いいえ', value: false },
+          ],
+          default: false,
+          listPointer: Lampy.Color.yellow('▶'),
+        });
+        if (!answer) {
           console.log('キャンセルしました。');
           return;
         }
