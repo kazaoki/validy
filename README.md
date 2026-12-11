@@ -231,9 +231,23 @@ $VD_RULES['tel'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 
 ## 要素別サンプル
 
-各サンプルでは、HTML、ルール定義、ルールへ渡る `$value` と `$keys` の例を並べます。
+要素ごとに、HTML、ルール定義、ルールへ渡る `$value` と `$keys` の例を並べます。
 
-### テキスト入力
+| 要素                   | `name` の書き方   | `$value` に入る値       |
+| ---------------------- | ----------------- | ----------------------- |
+| テキスト入力           | `onamae`          | 文字列                  |
+| ラジオボタン           | `gender`          | 選択された値            |
+| チェックボックス       | `colors[]`        | 選択された値の配列      |
+| セレクト（単数選択）   | `pref`            | 選択された値            |
+| セレクト（複数選択）   | `prefs[]`         | 選択された値の配列      |
+| テキストエリア         | `message`         | 文字列                  |
+| ファイル要素           | `file1`           | ファイル情報の配列      |
+
+---
+
+### 📝 テキスト入力
+
+**HTML**
 
 ```php
 <div>
@@ -241,6 +255,8 @@ $VD_RULES['tel'] = function(&$value, $keys, &$formdata, &$errors, $adds)
   <input type="text" name="onamae" value="<?= __VALUED('onamae') ?>">
 </div>
 ```
+
+**ルール定義**
 
 ```php
 $VD_RULES['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
@@ -250,13 +266,19 @@ $VD_RULES['onamae'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 ```
 
-```php
-// 「山田 一郎」と入力した場合
-$value => '山田 一郎'
-$keys  => ['onamae']
-```
+> [!TIP]
+> 「山田 一郎」と入力した場合、ルールへは次の値が渡ります。
+>
+> ```php
+> $value => '山田 一郎'
+> $keys  => ['onamae']
+> ```
 
-### ラジオボタン
+---
+
+### 🔘 ラジオボタン
+
+**HTML**
 
 ```php
 <div>
@@ -267,6 +289,8 @@ $keys  => ['onamae']
 </div>
 ```
 
+**ルール定義**
+
 ```php
 $VD_RULES['gender'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
@@ -274,17 +298,21 @@ $VD_RULES['gender'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 ```
 
-```php
-// 「男性」を選択した場合
-$value => '男性'
-$keys  => ['gender']
-```
+> [!TIP]
+> 「男性」を選択した場合、ルールへは次の値が渡ります。未選択の場合は空の値が渡ります。
+>
+> ```php
+> $value => '男性'
+> $keys  => ['gender']
+> ```
 
-未選択の場合は、ルールへ空の値が渡ります。
+---
 
-### チェックボックス
+### ☑️ チェックボックス
 
 複数選択のチェックボックスでは、`name` の末尾に `[]` を付けます。選択された値が配列でルールへ渡ります。
+
+**HTML**
 
 ```php
 <div>
@@ -295,6 +323,8 @@ $keys  => ['gender']
 </div>
 ```
 
+**ルール定義**
+
 ```php
 $VD_RULES['colors'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
@@ -302,13 +332,19 @@ $VD_RULES['colors'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 ```
 
-```php
-// 「赤」と「黄」を選択した場合
-$value => ['赤', '黄']
-$keys  => ['colors']
-```
+> [!TIP]
+> 「赤」と「黄」を選択した場合、ルールへは次の値が渡ります。
+>
+> ```php
+> $value => ['赤', '黄']
+> $keys  => ['colors']
+> ```
 
-### セレクト（単数選択）
+---
+
+### 🔽 セレクト（単数選択）
+
+**HTML**
 
 ```php
 <div>
@@ -322,6 +358,8 @@ $keys  => ['colors']
 </div>
 ```
 
+**ルール定義**
+
 ```php
 $VD_RULES['pref'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
@@ -329,15 +367,21 @@ $VD_RULES['pref'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 ```
 
-```php
-// 「宮城県」を選択した場合
-$value => '宮城県'
-$keys  => ['pref']
-```
+> [!TIP]
+> 「宮城県」を選択した場合、ルールへは次の値が渡ります。
+>
+> ```php
+> $value => '宮城県'
+> $keys  => ['pref']
+> ```
 
-### セレクト（複数選択）
+---
+
+### 📋 セレクト（複数選択）
 
 複数選択のセレクトでは、`name` の末尾に `[]` を付けて `multiple` 属性を指定します。
+
+**HTML**
 
 ```php
 <div>
@@ -350,6 +394,8 @@ $keys  => ['pref']
 </div>
 ```
 
+**ルール定義**
+
 ```php
 $VD_RULES['prefs'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
@@ -357,13 +403,19 @@ $VD_RULES['prefs'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 ```
 
-```php
-// 「宮城県」と「秋田県」を選択した場合
-$value => ['宮城県', '秋田県']
-$keys  => ['prefs']
-```
+> [!TIP]
+> 「宮城県」と「秋田県」を選択した場合、ルールへは次の値が渡ります。
+>
+> ```php
+> $value => ['宮城県', '秋田県']
+> $keys  => ['prefs']
+> ```
 
-### テキストエリア
+---
+
+### 🗒️ テキストエリア
+
+**HTML**
 
 ```php
 <div>
@@ -372,6 +424,8 @@ $keys  => ['prefs']
 </div>
 ```
 
+**ルール定義**
+
 ```php
 $VD_RULES['message'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
@@ -379,9 +433,16 @@ $VD_RULES['message'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 ```
 
-### ファイル要素
+> [!TIP]
+> 入力された文字列がそのまま `$value` へ渡り、`$keys` は `['message']` になります。
+
+---
+
+### 📎 ファイル要素
 
 ファイル要素では、選択されたファイルの名前、サイズ、MIMEタイプがルールへ渡ります。ファイル本体は通常のフォーム送信で送られます。
+
+**HTML**
 
 ```php
 <form action="./confirm.php" method="post" enctype="multipart/form-data"
@@ -393,6 +454,8 @@ $VD_RULES['message'] = function(&$value, $keys, &$formdata, &$errors, $adds)
   <button type="submit">確認画面へ</button>
 </form>
 ```
+
+**ルール定義**
 
 ```php
 $VD_RULES['file1'] = function(&$value, $keys, &$formdata, &$errors, $adds)
@@ -411,7 +474,8 @@ $VD_RULES['files[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 };
 ```
 
-フォームへ `data-vd-with-image-size` 属性を付けると、画像ファイルの幅と高さもファイル情報へ含まれます。確認画面を経由する構成では、アップロード済みファイルの情報を hidden 要素で引き継ぐ処理が別に必要です。実装例は `html/forms/file/` を参照してください。
+> [!NOTE]
+> フォームへ `data-vd-with-image-size` 属性を付けると、画像ファイルの幅と高さもファイル情報へ含まれます。確認画面を経由する構成では、アップロード済みファイルの情報を hidden 要素で引き継ぐ処理が別に必要です。実装例は `html/forms/file/` を参照してください。
 
 ## 配列、グルーピング、カスタムルール
 
