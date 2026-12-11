@@ -2,5 +2,6 @@
 /**/vendor
 /**/node_modules
 /**/*.env
-/cypress/downloads/
-/cypress/screenshots/
+/test-results/
+/playwright-report/
+/playwright/.cache/

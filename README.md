@@ -853,7 +853,9 @@ Vue.js で要素が再生成される場合でも、Validy はDOMの変化を検
 
 - `html/` — テキスト、ラジオ、チェックボックス、セレクト、テキストエリア、ファイル添付、reCAPTCHA、Vue.js、CKEditor、AjaxZip、カレンダー連携の動作サンプルと、汎用お問い合わせフォームの例
 - `html/validy/rules/` — サンプル用のルール定義
-- `cypress/` — Cypress による E2E テスト
+- `tests/` — Playwright による E2E テスト
+
+E2E テストは、Lampy でサイトを起動した状態で実行します。初回だけ `npm install` を実行し、そのあとは `lp test`（または `npx playwright test`）で実行できます。対象URLは環境変数 `VALIDY_BASE_URL` で変更でき、既定値は `https://localhost` です。
 
 ## 注意点
 
