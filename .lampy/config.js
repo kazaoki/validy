@@ -126,7 +126,9 @@ export default {
     'test': {
       type: 'cmd_host',
       help: 'playwright test by chrome',
-      args: ['node', 'node_modules/@playwright/test/cli.js', 'test'],
+      args: 'windows'===Deno.build.os
+        ? ['cmd', '/c', 'node', 'node_modules/@playwright/test/cli.js', 'test']
+        : ['node', 'node_modules/@playwright/test/cli.js', 'test'],
     },
   },
 
