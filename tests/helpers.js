@@ -38,14 +38,13 @@ async function waitVD(page, ms = 0) {
 }
 
 /**
- * 既存の cypress/fixtures/ 配下のファイルパスを返す。
- * fixture は移動せず、そのまま参照する。
+ * tests/fixtures/ 配下のファイルパスを返す。
  *
  * @param {string} name ファイル名
  * @returns {string} 絶対パス
  */
 function fixture(name) {
-	return path.join(__dirname, '..', 'cypress', 'fixtures', name);
+	return path.join(__dirname, 'fixtures', name);
 }
 
 module.exports = { waitVD, fixture };
