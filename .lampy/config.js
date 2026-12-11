@@ -126,7 +126,7 @@ export default {
     'test': {
       type: 'cmd_host',
       help: 'playwright test by chrome',
-      args: ['npx', 'playwright', 'test'],
+      args: ['node', 'node_modules/@playwright/test/cli.js', 'test'],
     },
   },
 
