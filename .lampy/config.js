@@ -130,6 +130,20 @@ export default {
         ? ['cmd', '/c', 'node', 'node_modules/@playwright/test/cli.js', 'test']
         : ['node', 'node_modules/@playwright/test/cli.js', 'test'],
     },
+    'test-headed': {
+      type: 'cmd_host',
+      help: 'playwright test by chrome (headed)',
+      args: 'windows'===Deno.build.os
+        ? ['cmd', '/c', 'node', 'node_modules/@playwright/test/cli.js', 'test', '--headed']
+        : ['node', 'node_modules/@playwright/test/cli.js', 'test', '--headed'],
+    },
+    'test-ui': {
+      type: 'cmd_host',
+      help: 'playwright test ui mode',
+      args: 'windows'===Deno.build.os
+        ? ['cmd', '/c', 'node', 'node_modules/@playwright/test/cli.js', 'test', '--ui']
+        : ['node', 'node_modules/@playwright/test/cli.js', 'test', '--ui'],
+    },
   },
 
   // 起動完了時に実行するカスタムコマンド
