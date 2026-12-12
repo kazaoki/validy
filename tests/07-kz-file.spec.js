@@ -79,12 +79,12 @@ test.describe('パーツテスト：kz-file', () => {
 			await kzFileInput(form, 'photo').setInputFiles(fixture('17.6.png'));
 			await waitVD(page, 100);
 			await expect(
-				form.locator('[data-vd-error="photo"]'),
+				form.locator('kz-file[name="photo"] .message-error'),
 			).toContainText(
 				/エラー: POSTデータの合計サイズが制限（\d+M）を超えています。/,
 			);
 			await expect(
-				form.locator('[data-vd-error="photo"]'),
+				form.locator('kz-file[name="photo"] .message-error'),
 			).toBeVisible();
 		});
 	});
