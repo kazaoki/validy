@@ -84,7 +84,8 @@ if [ "$MIRROR_USE_SFTP" = "1" ]; then
   fi
   CONN_FLAGS="--sftp-host=$MIRROR_SFTP_HOST --sftp-user=$MIRROR_SFTP_USER --sftp-port=$MIRROR_SFTP_PORT"
   if [ "$MIRROR_FTP_CHARSET_IS_SJIS" = "on" ]; then
-    ENCODING_FLAGS="--sftp-encoding Raw --local-encoding Raw"
+    # --sftp-encoding は rclone の版によって存在しないため付けない
+    ENCODING_FLAGS="--local-encoding Raw"
   else
     ENCODING_FLAGS=""
   fi
