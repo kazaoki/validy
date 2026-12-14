@@ -483,7 +483,8 @@ class Validy {
 		// テンプレ等用意
 		const template = this.error_template || VALIDY_ERROR_TEMPLATE;
 		const clear_errors = name=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML='');
-		const show_error = (name, error)=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML=template.replace(/\{ERROR\}/g, error));
+		const escape_html = text=>String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+		const show_error = (name, error)=>this.form.querySelectorAll(`[data-vd-error="${name}"]`).forEach(el=>el.innerHTML=template.replace(/\{ERROR\}/g, escape_html(error)));
 
 		// エラー表示の反映
 		targets.forEach(name=>{

@@ -71,8 +71,11 @@ else {
 		include_once $rules_filepath;
 
 		// 受信データのデコード
-		parse_str(@$_POST['encoded_formdata'], $VD_FORMDATA);
-		$_VD['adds'] = $VD_FORMDATA['_vd_adds'] ? json_decode($VD_FORMDATA['_vd_adds'], true) : null;
+		$encoded_formdata = $_POST['encoded_formdata'] ?? '';
+		parse_str(is_string($encoded_formdata) ? $encoded_formdata : '', $VD_FORMDATA);
+		$vd_adds = $VD_FORMDATA['_vd_adds'] ?? null;
+		$_VD['adds'] = is_string($vd_adds) ? json_decode($vd_adds, true) : null;
+		if (!is_array($_VD['adds'])) $_VD['adds'] = null;
 		unset($VD_FORMDATA['_vd_adds']);
 
 		// $VD_FORMDATA$rawdataとのリファレンス連結
@@ -83,10 +86,11 @@ else {
 		$upload_max_filesize = \VD::convert_to_bytes(ini_get('upload_max_filesize'));
 		$post_max_size = \VD::convert_to_bytes(ini_get('post_max_size'));
 		$toal_size = 0;
-		if(count((array)$_VD['adds']['files'])) {
+		if(!empty($_VD['adds']['files']) && is_array($_VD['adds']['files'])) {
 			foreach ($_VD['adds']['files'] as $name=>$data) {
-				if(!isset($data['files'])) continue;
+				if(!isset($data['files']) || !is_array($data['files'])) continue;
 				foreach($data['files'] as $info) {
+					if(!isset($info['size']) || !is_numeric($info['size']) || $info['size'] < 0) continue;
 					// 個々のファイルサイズについて
 					if($info['size'] > $upload_max_filesize) {
 						$_VD['errors'][$name] = 'ファイルサイズがサーバの設定を超えています。（１ファイルにつき ' . ini_get('upload_max_filesize') . 'B まで）';

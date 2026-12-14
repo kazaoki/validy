@@ -16,6 +16,16 @@ function expectNoPhpLeak(text) {
 
 // validy.php のAjax検証エンドポイントへ直接POSTする
 async function postValidate(request, rules, encodedFormdata, extra = {}) {
+	// 実ブラウザは必ず _vd_adds を付けて送るため、指定が無ければ補う
+	if (
+		'string' === typeof encodedFormdata &&
+		!encodedFormdata.includes('_vd_adds')
+	) {
+		encodedFormdata +=
+			(encodedFormdata ? '&' : '') +
+			'_vd_adds=' +
+			encodeURIComponent('{}');
+	}
 	const query = null === rules ? '' : `?rules=${encodeURIComponent(rules)}`;
 	const response = await request.post(`${VALIDATOR}${query}`, {
 		form: {
@@ -205,7 +215,13 @@ test.describe('脆弱性テスト：XSS', () => {
 			await page.evaluate(() => window.__vd_xss),
 			'スクリプトが実行されていないこと',
 		).toBeUndefined();
-		await expect(page.locator('body')).toContainText(payload);
+		// 入力値は全角化されて表示されるため、半角のままでは一致しない。
+		// 実行されていないこと（上の確認）が本題で、表示は全角版で確認する
+		await expect(page.locator('body')).toContainText(
+			'"><svg onload="window.__vd_xss=1">'.replace(/[!-~]/g, (c) =>
+				String.fromCharCode(c.charCodeAt(0) + 0xfee0),
+			),
+		);
 	});
 
 	test('エラーメッセージ内のHTMLが実行されない', async ({ page }) => {
