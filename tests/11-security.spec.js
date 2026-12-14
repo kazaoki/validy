@@ -40,7 +40,8 @@ async function postValidate(request, rules, encodedFormdata, extra = {}) {
 	try {
 		json = JSON.parse(text);
 	} catch {
-		// JSONで返らないこと自体が問題なので、呼び出し側で検出できるようnullを返す
+		// JSONで返らない場合は応答本文を出して原因が分かるようにする
+		expect(json, `JSONで返ること。応答: ${text.slice(0, 500)}`).not.toBeNull();
 	}
 	return { response, text, json };
 }
@@ -218,8 +219,10 @@ test.describe('脆弱性テスト：XSS', () => {
 		// 入力値は全角化されて表示されるため、半角のままでは一致しない。
 		// 実行されていないこと（上の確認）が本題で、表示は全角版で確認する
 		await expect(page.locator('body')).toContainText(
-			'"><svg onload="window.__vd_xss=1">'.replace(/[!-~]/g, (c) =>
-				String.fromCharCode(c.charCodeAt(0) + 0xfee0),
+			'"><svg onload="window.__vd_xss=1">'.replace(/[!-~ ]/g, (c) =>
+				' ' === c
+					? '　'
+					: String.fromCharCode(c.charCodeAt(0) + 0xfee0),
 			),
 		);
 	});

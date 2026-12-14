@@ -79,6 +79,8 @@ else {
 		unset($VD_FORMDATA['_vd_adds']);
 
 		// $VD_FORMDATA$rawdataとのリファレンス連結
+		if (!is_array($VD_FORMDATA)) $VD_FORMDATA = [];
+		$VD_RAWDATA = [];
 		\VD::flatten_with_reference($VD_FORMDATA, $VD_RAWDATA);
 		$original_rawdata = unserialize(serialize($VD_RAWDATA));
 
