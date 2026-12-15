@@ -219,11 +219,12 @@ test.describe('脆弱性テスト：XSS', () => {
 		// 入力値は全角化されて表示されるため、半角のままでは一致しない。
 		// 実行されていないこと（上の確認）が本題で、表示は全角版で確認する
 		await expect(page.locator('body')).toContainText(
-			'"><svg onload="window.__vd_xss=1">'.replace(/[!-~ ]/g, (c) =>
-				' ' === c
-					? '　'
-					: String.fromCharCode(c.charCodeAt(0) + 0xfee0),
-			),
+			// ダブルクォートは全角化されない
+			'"><svg onload="window.__vd_xss=1">'.replace(/[!-~ ]/g, (c) => {
+				if (' ' === c) return '　';
+				if ('"' === c) return c;
+				return String.fromCharCode(c.charCodeAt(0) + 0xfee0);
+			}),
 		);
 	});
 

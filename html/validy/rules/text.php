@@ -24,7 +24,7 @@ $VD_RULES['position'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 // 追加メール先（[1][2][3]）※配列受けルール
 $VD_RULES['mail[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
-	foreach($value as $index=>$input) {
+	foreach((array)$value as $index=>$input) {
 		// 全角に変換
 		$value[$index] = \VD::to_zen($input);
 		// 入力必須
@@ -36,7 +36,7 @@ $VD_RULES['mail[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 $VD_RULES['mailB[]'] = function(&$value, $keys, &$formdata, &$errors, $adds)
 {
 	$count = 0;
-	foreach($value as $index=>$input) {
+	foreach((array)$value as $index=>$input) {
 		// 全角に変換
 		$value[$index] = \VD::to_zen($input);
 		// 入力必須
