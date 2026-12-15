@@ -114,7 +114,7 @@ else {
 
 		// 差分情報を見つける
 		$_VD['changed'] = [];
-		foreach ($original_rawdata as $key=>$value) {
+		foreach ((array)$original_rawdata as $key=>$value) {
 			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if($value!==@$_VD['rawdata'][$key]) {
 				$_VD['changed'][] = isset($VD_RULES[\VD::remove_brackets($key).'[]'])
@@ -123,7 +123,7 @@ else {
 				;
 			}
 		}
-		foreach ($_VD['rawdata'] as $key=>$value) {
+		foreach ((array)$_VD['rawdata'] as $key=>$value) {
 			if(isset($_VD['adds']['files'][\VD::remove_brackets($key)])) continue; // file要素は除外
 			if(!array_key_exists($key, $original_rawdata) && \VD::is_empty($value)) continue;
 			if(!array_key_exists($key, $original_rawdata) || $original_rawdata[$key]!==$value) {
@@ -335,7 +335,7 @@ class VD
 		}
 
 		// フォームデータの再バインド
-		$this->rawdata = null;
+		$this->rawdata = [];
 		\VD::flatten_with_reference($this->formdata, $this->rawdata);
 
 	}
