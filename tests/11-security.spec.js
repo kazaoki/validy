@@ -9,8 +9,8 @@ const VALIDATOR = '/validy/validy.php';
 
 // PHPの警告・エラー・スタックトレースが応答に混ざっていないことを確認する
 function expectNoPhpLeak(text) {
-	expect(text).not.toMatch(
-		/Warning:|Fatal error|Parse error|Deprecated:|Stack trace|on line \d+/,
+	expect(text, `警告が漏れていないこと。応答: ${text.slice(0, 500)}`).not.toMatch(
+		/Warning|Fatal error|Parse error|Deprecated|Stack trace|on line/,
 	);
 }
 
@@ -106,7 +106,10 @@ test.describe('脆弱性テスト：リクエスト形式', () => {
 		});
 		const text = await response.text();
 		expectNoPhpLeak(text);
-		expect(() => JSON.parse(text), 'JSONで返ること').not.toThrow();
+		expect(
+			() => JSON.parse(text),
+			`JSONで返ること。応答: ${text.slice(0, 500)}`,
+		).not.toThrow();
 	});
 
 	test('encoded_formdataが壊れていても警告を漏らさない', async ({
